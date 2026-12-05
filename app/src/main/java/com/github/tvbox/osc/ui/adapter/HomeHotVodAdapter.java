@@ -71,21 +71,20 @@ public class HomeHotVodAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHol
             }
         }
 
-        TextView tvNote = helper.getView(R.id.tvNote);
-        if (item.note == null || item.note.isEmpty()) {
-        //    tvNote.setVisibility(View.GONE);
-            tvNote.setText("暂无信息");
-            tvNote.setVisibility(View.VISIBLE);    
-        } else {
-            tvNote.setText(item.note);
-            tvNote.setVisibility(View.VISIBLE);      
-        }
-        if (TextUtils.isEmpty(item.name)) {
-            helper.setText(R.id.tvName, "聚汇影视");
-        } else {
-            helper.setText(R.id.tvName, item.name);
-        }
-  //      helper.setText(R.id.tvName, item.name);
+        TextView tvNote = helper.getView(R.id.tvNote);  //xuameng 去掉无效字符
+        String note = item.note == null ? "" : item.note
+                .replaceAll("<[^>]+>", "")
+                .replace("&nbsp;", " ")
+                .trim();
+        tvNote.setText(note.isEmpty() ? "暂无信息" : note);
+
+        TextView tvName = helper.getView(R.id.tvName); //xuameng 去掉无效字符
+        String name = item.name == null ? "" : item.name
+                .replaceAll("<[^>]+>", "")
+                .replace("&nbsp;", " ")
+                .trim();
+        tvName.setText(name.isEmpty() ? "聚汇影视" : name);
+
         ImageView ivThumb = helper.getView(R.id.ivThumb);
 
         int newWidth;
