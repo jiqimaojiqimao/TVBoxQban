@@ -29,7 +29,7 @@ import me.jessyan.autosize.utils.AutoSizeUtils;
  * 如果不传 style 则保留旧的默认风格（XML 中 item_grid.xml 定义的尺寸）。
  */
 public class GridAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHolder> {
-	private int defaultWidth;
+    private int defaultWidth;
     private final boolean showList;   // xuameng 全局showlist判断
     public ImgUtil.Style style; // 动态风格，传入时调整图片宽高比
 
@@ -52,7 +52,7 @@ public class GridAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHolder> {
     @Override
     protected void convert(BaseViewHolder helper, Movie.Video item) {
         TextView tvYear = helper.getView(R.id.tvYear);
-        if (item.year <= 0) {
+        if (item.year <= 0 || showList) {
             tvYear.setVisibility(View.GONE);
         } else {
             tvYear.setText(String.valueOf(item.year));
@@ -60,34 +60,23 @@ public class GridAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHolder> {
         }
         TextView tvLang = helper.getView(R.id.tvLang);
         tvLang.setVisibility(View.GONE);
-        /*if (TextUtils.isEmpty(item.lang)) {
-            tvLang.setVisibility(View.GONE);
-        } else {
-            tvLang.setText(item.lang);
-            tvLang.setVisibility(View.VISIBLE);
-        }*/
+
         TextView tvArea = helper.getView(R.id.tvArea);
         tvArea.setVisibility(View.GONE);
-        /*if (TextUtils.isEmpty(item.area)) {
-            tvArea.setVisibility(View.GONE);
-        } else {
-            tvArea.setText(item.area);
-            tvArea.setVisibility(View.VISIBLE);
-        }*/
-        if (TextUtils.isEmpty(item.note)) {
-        //    helper.setVisible(R.id.tvNote, false);
-			helper.setText(R.id.tvNote, "暂无信息");
-        } else {
-            helper.setVisible(R.id.tvNote, true);
-            helper.setText(R.id.tvNote, item.note);
-        }
-        if (TextUtils.isEmpty(item.name)) {
-            helper.setText(R.id.tvName, "聚汇影视");
-        } else {
-            helper.setText(R.id.tvName, item.name);
-        }
- //       helper.setText(R.id.tvName, item.name);
- //       helper.setText(R.id.tvActor, item.actor);
+
+        TextView tvNote = helper.getView(R.id.tvNote);  //xuameng 去掉无效字符
+        String note = item.note == null ? "" : item.note
+                .replaceAll("<[^>]+>", "")
+                .replace("&nbsp;", " ")
+                .trim();
+        tvNote.setText(note.isEmpty() ? "暂无信息" : note);
+
+        TextView tvName = helper.getView(R.id.tvName); //xuameng 去掉无效字符
+        String name = item.name == null ? "" : item.name
+                .replaceAll("<[^>]+>", "")
+                .replace("&nbsp;", " ")
+                .trim();
+        tvName.setText(name.isEmpty() ? "聚汇影视" : name);
 
         int newWidth;
         int newHeight;
@@ -132,7 +121,7 @@ public class GridAdapter extends BaseQuickAdapter<Movie.Video, BaseViewHolder> {
             // ivThumb.setImageResource(R.drawable.img_loading_placeholder);
             ivThumb.setImageDrawable(ImgUtil.createTextDrawable(item.name, showList));  //xuameng加判断是否显示列表
         }
-		applyStyleToImage(ivThumb);//动态设置宽高
+        applyStyleToImage(ivThumb);//动态设置宽高
     }
 	    /**
      * 根据传入的 style 动态设置 ImageView 的高度：高度 = 宽度 / ratio
