@@ -34,7 +34,7 @@ public class HistoryAdapter extends BaseQuickAdapter<VodInfo, BaseViewHolder> {
         super(R.layout.item_grid, new ArrayList<>());
     }
 
-    private String removeHtmlTag(String info) {
+    private String removeHtmlTag(String info) { //xuameng 去掉无效字符
         if (TextUtils.isEmpty(info))
             return "";
         String text = info.replaceAll("\\[a=cr:(?:\\{.*?\\}|\\[.*?\\])\\/](.*?)\\[\\/a]", "$1");
@@ -54,46 +54,26 @@ public class HistoryAdapter extends BaseQuickAdapter<VodInfo, BaseViewHolder> {
             tvDel.setVisibility(View.GONE);
         }
     
-        TextView tvYear = helper.getView(R.id.tvYear);
-        /*if (item.year <= 0) {
-            tvYear.setVisibility(View.GONE);
-        } else {
-            tvYear.setText(String.valueOf(item.year));
-            tvYear.setVisibility(View.VISIBLE);
-        }*/
-        tvYear.setText(ApiConfig.get().getSource(item.sourceKey).getName());
-        /*TextView tvLang = helper.getView(R.id.tvLang);
-        if (TextUtils.isEmpty(item.lang)) {
-            tvLang.setVisibility(View.GONE);
-        } else {
-            tvLang.setText(item.lang);
-            tvLang.setVisibility(View.VISIBLE);
-        }
-        TextView tvArea = helper.getView(R.id.tvArea);
-        if (TextUtils.isEmpty(item.area)) {
-            tvArea.setVisibility(View.GONE);
-        } else {
-            tvArea.setText(item.area);
-            tvArea.setVisibility(View.VISIBLE);
-        }
-
-        TextView tvNote = helper.getView(R.id.tvNote);
-        if (TextUtils.isEmpty(item.note)) {
-            tvNote.setVisibility(View.GONE);
-        } else {
-            tvNote.setText(item.note);
-            tvNote.setVisibility(View.VISIBLE);
-        }*/
         helper.setVisible(R.id.tvLang, false);
         helper.setVisible(R.id.tvArea, false);
-        if (item.note == null || item.note.isEmpty()) {
-            helper.setVisible(R.id.tvNote, false);
-        } else {
-            helper.setText(R.id.tvNote, item.note);
-        }
-//        helper.setText(R.id.tvName, item.name);
-        helper.setText(R.id.tvName, removeHtmlTag(item.name));
-        // helper.setText(R.id.tvActor, item.actor);
+
+        TextView tvYear = helper.getView(R.id.tvYear);
+        tvYear.setText(ApiConfig.get().getSource(item.sourceKey).getName());
+
+        TextView tvNote = helper.getView(R.id.tvNote);  //xuameng 去掉无效字符
+        String note = item.note == null ? "" : item.note
+                .replaceAll("<[^>]+>", "")
+                .replace("&nbsp;", " ")
+                .trim();
+        tvNote.setText(note.isEmpty() ? "暂无信息" : note);
+
+        TextView tvName = helper.getView(R.id.tvName); //xuameng 去掉无效字符
+        String name = item.name == null ? "" : item.name
+                .replaceAll("<[^>]+>", "")
+                .replace("&nbsp;", " ")
+                .trim();
+        tvName.setText(name.isEmpty() ? "聚汇影视" : removeHtmlTag(name));
+
         ImageView ivThumb = helper.getView(R.id.ivThumb);
 
         int radius = AutoSizeUtils.mm2px(mContext, 5);  //xuameng Base64 图片 圆角设置
