@@ -2129,7 +2129,7 @@ public class VodController extends BaseController {
         }
     }
 
-    private void initialVisualizer() {   //xuameng 初始化音柱
+    public void initialVisualizer() {   //xuameng 初始化音柱
         try {
             musicAnimation = mPlayerConfig.getBoolean("music");  //xuameng音乐播放动画获取设置
         } catch (JSONException e) {
