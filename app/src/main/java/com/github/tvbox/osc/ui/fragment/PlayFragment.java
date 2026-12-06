@@ -552,6 +552,8 @@ public class PlayFragment extends BaseLazyFragment {
             @Override
             public void setTextSize(int size) {
                 mController.mSubtitleView.setTextSize(size);
+        mController.mExoSubtitleView.setApplyEmbeddedFontSizes(false);
+        mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_PX, size);
                 mController.mLrcView.setNormalTextSize(size);  //xuameng 设置LRC歌词字体大小
                 mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词字体大小
             }
