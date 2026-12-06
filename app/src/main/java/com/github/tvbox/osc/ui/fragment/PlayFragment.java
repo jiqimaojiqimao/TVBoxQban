@@ -1159,7 +1159,7 @@ public class PlayFragment extends BaseLazyFragment {
                 if (selectedSubtitleTrack != null && selectedSubtitleTrack.name != null) {
                     try {
                         String name = selectedSubtitleTrack.name.toLowerCase();
-                        isPgsSelected = name.contains("pgs") || name.contains("vobsub") || name.contains("dvb" || name.contains("ass" || name.contains("ssa");
+                        isPgsSelected = name.contains("pgs") || name.contains("vobsub") || name.contains("dvb") || name.contains("ass") || name.contains("ssa");
                     } catch (Exception e) {
                     // 处理可能的异常情况
                         isPgsSelected = false;
