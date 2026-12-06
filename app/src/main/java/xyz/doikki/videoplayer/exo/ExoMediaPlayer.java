@@ -407,7 +407,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             Color.BLACK,        // 边缘颜色（黑色边框）
             null                // 字体族
             );
-            subtitleView.setApplyEmbeddedFontSizes(false);
+            subtitleView.setApplyEmbeddedFontSizes(false);  //xuameng 可以调整字体大小
             subtitleView.setStyle(style);
         }
     }
