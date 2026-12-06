@@ -692,6 +692,7 @@ public class PlayFragment extends BaseLazyFragment {
                         @Override
                         public void run() {
                             mediaPlayer.seekTo(progress);
+                            mController.initialVisualizer();  //xuameng切换音轨必须重载音柱，因为AudioSessionId会变
                         }
                     }, 200);
                     dialog.dismiss();
