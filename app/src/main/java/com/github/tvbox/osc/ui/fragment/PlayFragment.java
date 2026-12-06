@@ -13,7 +13,6 @@ import android.text.Html;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Message;
-import android.util.TypedValue; //xuameng 新增给vod显示旋转图片用
 import android.text.TextUtils;
 import android.view.KeyEvent;
 import android.view.View;
@@ -174,6 +173,7 @@ public class PlayFragment extends BaseLazyFragment {
     public void refresh(RefreshEvent event) {
         if (event.type == RefreshEvent.TYPE_SUBTITLE_SIZE_CHANGE) {
             mController.mSubtitleView.setTextSize((int) event.obj);
+            mController.mExoSubtitleView.setFixedTextSize((int) event.obj);
             mController.mLrcView.setNormalTextSize((int) event.obj);   //xuameng 设置LRC歌词 全屏非全屏状态同步
             mController.mLrcView.setHighlightTextSize((int) event.obj);  //xuameng 设置LRC歌词 全屏非全屏状态同步
         } else if (event.type == RefreshEvent.TYPE_PAUSE_VOD) {
@@ -553,8 +553,7 @@ public class PlayFragment extends BaseLazyFragment {
             @Override
             public void setTextSize(int size) {
                 mController.mSubtitleView.setTextSize(size);
-        mController.mExoSubtitleView.setApplyEmbeddedFontSizes(false);
-        mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_PX, size);
+                mController.mExoSubtitleView.setFixedTextSize(size);
                 mController.mLrcView.setNormalTextSize(size);  //xuameng 设置LRC歌词字体大小
                 mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词字体大小
             }
@@ -1160,7 +1159,7 @@ public class PlayFragment extends BaseLazyFragment {
                 if (selectedSubtitleTrack != null && selectedSubtitleTrack.name != null) {
                     try {
                         String lang = selectedSubtitleTrack.name.toLowerCase();
-                        isPgsSelected = lang.contains("pgs") || lang.contains("vobsub") || lang.contains("dvb");
+                        isPgsSelected = lang.contains("pgs") || lang.contains("vobsub") || lang.contains("dvb" || lang.contains("ass" || lang.contains("ssa");
                     } catch (Exception e) {
                     // 处理可能的异常情况
                         isPgsSelected = false;
@@ -1232,6 +1231,8 @@ public class PlayFragment extends BaseLazyFragment {
                                         boolean isPgsSelected = subtitleTrackInfoBean.name != null 
                                                 && (subtitleTrackInfoBean.name.toLowerCase().contains("pgs")
                                                 || subtitleTrackInfoBean.name.toLowerCase().contains("vobsub")
+                                                || subtitleTrackInfoBean.name.toLowerCase().contains("ass")
+                                                || subtitleTrackInfoBean.name.toLowerCase().contains("ssa")
                                                 || subtitleTrackInfoBean.name.toLowerCase().contains("dvb"));
                                         if (isPgsSelected) {
                                             // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
@@ -1262,6 +1263,8 @@ public class PlayFragment extends BaseLazyFragment {
                                     boolean isPgsSelected = subtitleTrackList.get(0) != null 
                                             && (subtitleTrackList.get(0).name.toLowerCase().contains("pgs")
                                             || subtitleTrackList.get(0).name.toLowerCase().contains("vobsub")
+                                            || subtitleTrackList.get(0).name.toLowerCase().contains("ass")
+                                            || subtitleTrackList.get(0).name.toLowerCase().contains("ssa")
                                             || subtitleTrackList.get(0).name.toLowerCase().contains("dvb"));
                                     if (isPgsSelected) {
                                         // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
