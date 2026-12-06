@@ -30,7 +30,7 @@ public class CollectAdapter extends BaseQuickAdapter<VodCollect, BaseViewHolder>
         super(R.layout.item_grid, new ArrayList<>());
     }
 
-    private String removeHtmlTag(String info) {
+    private String removeHtmlTag(String info) {  //xuameng 去掉无效字符
         if (TextUtils.isEmpty(info))
             return "";
         String text = info.replaceAll("\\[a=cr:(?:\\{.*?\\}|\\[.*?\\])\\/](.*?)\\[\\/a]", "$1");
@@ -52,13 +52,19 @@ public class CollectAdapter extends BaseQuickAdapter<VodCollect, BaseViewHolder>
         
         helper.setVisible(R.id.tvLang, false);
         helper.setVisible(R.id.tvArea, false);
-	//	helper.setVisible(R.id.tvNote, false);
-        helper.setText(R.id.tvNote, "⭐我的收藏");
-    //    helper.setText(R.id.tvName, item.name);
-        helper.setText(R.id.tvName, removeHtmlTag(item.name));
+
         TextView tvYear = helper.getView(R.id.tvYear);
         SourceBean source = ApiConfig.get().getSource(item.sourceKey);
         tvYear.setText(source!=null?source.getName():"🔍搜索影片");
+
+        helper.setText(R.id.tvNote, "⭐我的收藏");
+
+        TextView tvName = helper.getView(R.id.tvName); //xuameng 去掉无效字符
+        String name = item.name == null ? "" : item.name
+                .replaceAll("<[^>]+>", "")
+                .replace("&nbsp;", " ")
+                .trim();
+        tvName.setText(name.isEmpty() ? "聚汇影视" : removeHtmlTag(name));
         
         ImageView ivThumb = helper.getView(R.id.ivThumb);
 
@@ -80,13 +86,13 @@ public class CollectAdapter extends BaseQuickAdapter<VodCollect, BaseViewHolder>
                                 .roundRadius(AutoSizeUtils.mm2px(mContext, 10), RoundTransformation.RoundType.ALL))
                         .placeholder(R.drawable.img_loading_placeholder)
                         .noFade()
-                       // .error(R.drawable.img_loading_placeholder)
-					    .error(ImgUtilCollect.createTextDrawable(item.name))
+                        // .error(R.drawable.img_loading_placeholder)
+                        .error(ImgUtilCollect.createTextDrawable(item.name))
                         .into(ivThumb);
             }
         } else {
-           // ivThumb.setImageResource(R.drawable.img_loading_placeholder);
-			ivThumb.setImageDrawable(ImgUtilCollect.createTextDrawable(item.name));
+            // ivThumb.setImageResource(R.drawable.img_loading_placeholder);
+            ivThumb.setImageDrawable(ImgUtilCollect.createTextDrawable(item.name));
         }
     }
 }
