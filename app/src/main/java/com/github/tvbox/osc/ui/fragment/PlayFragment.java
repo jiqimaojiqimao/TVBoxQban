@@ -34,7 +34,7 @@ import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.FrameLayout;  //xuameng 音柱全屏与小窗口时大小变化
 import android.widget.FrameLayout.LayoutParams; //xuameng 音柱全屏与小窗口时大小变化
-import android.util.TypedValue;
+import android.util.TypedValue;  //xuameng EXO调整字幕大小
 import com.github.tvbox.osc.util.parser.SuperParse;
 
 import androidx.annotation.NonNull;
@@ -174,7 +174,7 @@ public class PlayFragment extends BaseLazyFragment {
     public void refresh(RefreshEvent event) {
         if (event.type == RefreshEvent.TYPE_SUBTITLE_SIZE_CHANGE) {
             mController.mSubtitleView.setTextSize((int) event.obj);
-            mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, (int) event.obj);
+            mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, (int) event.obj); //xuameng EXO调整字幕大小
             mController.mLrcView.setNormalTextSize((int) event.obj);   //xuameng 设置LRC歌词 全屏非全屏状态同步
             mController.mLrcView.setHighlightTextSize((int) event.obj);  //xuameng 设置LRC歌词 全屏非全屏状态同步
         } else if (event.type == RefreshEvent.TYPE_PAUSE_VOD) {
@@ -554,7 +554,7 @@ public class PlayFragment extends BaseLazyFragment {
             @Override
             public void setTextSize(int size) {
                 mController.mSubtitleView.setTextSize(size);
-                mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size);
+                mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整字幕大小
                 mController.mLrcView.setNormalTextSize(size);  //xuameng 设置LRC歌词字体大小
                 mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词字体大小
             }
