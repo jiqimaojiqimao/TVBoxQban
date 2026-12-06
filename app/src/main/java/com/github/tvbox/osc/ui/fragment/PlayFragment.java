@@ -13,6 +13,7 @@ import android.text.Html;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Message;
+import android.util.TypedValue; //xuameng 新增给vod显示旋转图片用
 import android.text.TextUtils;
 import android.view.KeyEvent;
 import android.view.View;
