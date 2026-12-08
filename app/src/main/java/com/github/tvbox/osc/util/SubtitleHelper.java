@@ -46,4 +46,12 @@ public class SubtitleHelper {
         return Hawk.get(HawkConfig.SUBTITLE_TEXT_STYLE, 1); //xuameng 获取字幕颜色信息 默认样式为1（0xFF02F8E1, // 青色）
     }
 
+    public static void setTextOffset(int offset) {  //xuameng 存储字幕上下偏移位置 正数=上移 负数=下移
+        Hawk.put(HawkConfig.SUBTITLE_TEXT_OFFSET, offset);
+    }
+
+    public static int getTextOffset() {
+        return Hawk.get(HawkConfig.SUBTITLE_TEXT_OFFSET, 0); //xuameng 获取字幕上下偏移位置 默认0 不偏移
+    }
+
 }
