@@ -173,10 +173,12 @@ public class PlayFragment extends BaseLazyFragment {
     @Subscribe(threadMode = ThreadMode.MAIN)
     public void refresh(RefreshEvent event) {
         if (event.type == RefreshEvent.TYPE_SUBTITLE_SIZE_CHANGE) {
-            mController.mSubtitleView.setTextSize((int) event.obj);
-            mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, (int) event.obj); //xuameng EXO调整字幕大小
-            mController.mLrcView.setNormalTextSize((int) event.obj);   //xuameng 设置LRC歌词 全屏非全屏状态同步
-            mController.mLrcView.setHighlightTextSize((int) event.obj);  //xuameng 设置LRC歌词 全屏非全屏状态同步
+            int size = (int) event.obj;
+            mController.mSubtitleView.setTextSize(size);
+            mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整非图形字幕大小
+            applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕也能跟着字幕字号变大小
+            mController.mLrcView.setNormalTextSize(size);   //xuameng 设置LRC歌词 全屏非全屏状态同步
+            mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词 全屏非全屏状态同步
         } else if (event.type == RefreshEvent.TYPE_PAUSE_VOD) {
             mController.mPauseIngXu();   //xuameng 全屏时如果是暂停状态就显示暂停图标
         } else if (event.type == RefreshEvent.TYPE_SET_DANMU_SETTINGS) { //xuameng 弹幕
@@ -554,7 +556,8 @@ public class PlayFragment extends BaseLazyFragment {
             @Override
             public void setTextSize(int size) {
                 mController.mSubtitleView.setTextSize(size);
-                mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整字幕大小
+                mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整非图形字幕大小
+                applyExoPgsScale(size);  // xuameng 让 EXO 的 PGS等图形字幕也能跟着字号变大小
                 mController.mLrcView.setNormalTextSize(size);  //xuameng 设置LRC歌词字体大小
                 mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词字体大小
             }
@@ -1067,6 +1070,7 @@ public class PlayFragment extends BaseLazyFragment {
     }
 
     private void initAudioView() {    //xuameng默认音轨
+        if (mVideoView == null) return;
         AbstractPlayer mediaPlayer = mVideoView.getMediaPlayer();
 
         TrackInfo trackInfo = null;
@@ -1104,6 +1108,7 @@ public class PlayFragment extends BaseLazyFragment {
     }
 
     private void initSubtitleView() {  //xuameng默认字幕
+        if (mVideoView == null) return;
         TrackInfo trackInfo = null;
 
         // xuameng应用保存的字幕颜色
@@ -1170,6 +1175,7 @@ public class PlayFragment extends BaseLazyFragment {
                 if (isPgsSelected) {
                     // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
                     ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);   //xuameng绑定Exo字幕视图
+                    applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕也能跟着字幕字号变大小
                     mController.mExoSubtitleView.setVisibility(View.VISIBLE);
                     mController.mSubtitleView.setVisibility(View.GONE);
                     HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
@@ -1237,6 +1243,7 @@ public class PlayFragment extends BaseLazyFragment {
                                         if (isPgsSelected) {
                                             // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
                                             ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);   //xuameng绑定Exo字幕视图
+                                            applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕也能跟着字幕字号变大小
                                             mController.mExoSubtitleView.setVisibility(View.VISIBLE);
                                             mController.mSubtitleView.setVisibility(View.GONE);
                                             HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
@@ -1269,6 +1276,7 @@ public class PlayFragment extends BaseLazyFragment {
                                     if (isPgsSelected) {
                                         // 当前选中的是 PGS 字幕，使用 ExoPlayer 内置视图
                                         ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);   //xuameng绑定Exo字幕视图
+                                        applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕也能跟着字幕字号变大小
                                         mController.mExoSubtitleView.setVisibility(View.VISIBLE);
                                         mController.mSubtitleView.setVisibility(View.GONE);
                                         HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
@@ -1309,6 +1317,50 @@ public class PlayFragment extends BaseLazyFragment {
         }
     
         return false;
+    }
+
+    // xuameng 让 EXO 的 PGS等图形字幕也能跟着字号变大小并通过抬升字幕位置防止大字幕时下部被裁切
+    private static final float EXO_PGS_BASE_SIZE  = 28f;    //28号字号为图形字幕的默认大小
+    private static final float EXO_PGS_LIFT_START = 30f;      // 30号及以下不抬升
+    private static final float EXO_PGS_LIFT_PER_SP = 0.0040f;  // 每sp抬升0.40%
+    private static final float EXO_PGS_LIFT_MAX    = 0.120f;   //最大抬升12%
+
+    private void applyExoPgsScale(int textSize) {
+        if (mVideoView == null) return;
+        AbstractPlayer mp = mVideoView.getMediaPlayer();
+        if (!(mp instanceof EXOmPlayer)) return;
+
+        EXOmPlayer exo = (EXOmPlayer) mp;
+
+        float scale = textSize / EXO_PGS_BASE_SIZE;
+        if (scale < 0.3f) scale = 0.3f;
+        if (scale > 3.0f) scale = 3.0f;
+
+        float lift = 0f;
+        // 只有严格大于 30 才开始计算 lift
+        if (textSize > EXO_PGS_LIFT_START) {
+            lift = (textSize - EXO_PGS_LIFT_START) * EXO_PGS_LIFT_PER_SP;
+        }
+    
+        if (lift < 0f) lift = 0f;
+        if (lift > EXO_PGS_LIFT_MAX) lift = EXO_PGS_LIFT_MAX;
+
+        exo.setBitmapSubtitleScale(scale, lift);
+    }
+
+    // xuameng 让 EXO 的 PGS等图形字幕也能跟着字幕字号变大小
+    private void applyExoPgsSubtitleSize() {
+        if (mActivity != null){
+            // xuameng 获取当前设置的字号大小
+            int subtitleTextSize = SubtitleHelper.getTextSize(mActivity);
+            if (fullPreview){
+                applyExoPgsScale(subtitleTextSize);   
+            }else{
+                //xuameng小窗口时字号最大50
+				if (subtitleTextSize >= 50) subtitleTextSize = 50;
+                applyExoPgsScale(subtitleTextSize); 
+            } 
+        }
     }
 
     private void initViewModel() {
