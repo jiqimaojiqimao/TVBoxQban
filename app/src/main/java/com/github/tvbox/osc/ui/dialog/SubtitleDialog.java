@@ -25,11 +25,9 @@ public class SubtitleDialog extends BaseDialog {
     private TextView subtitleTimePlus;
     private TextView subtitleStyleOne;
     private TextView subtitleStyleTwo;
-
     private TextView subtitlePosDown;
     private TextView subtitlePosText;
     private TextView subtitlePosUp;
-
 
     private SearchSubtitleListener mSearchSubtitleListener;
     private LocalFileChooserListener mLocalFileChooserListener;
@@ -58,11 +56,9 @@ public class SubtitleDialog extends BaseDialog {
         subtitleTimePlus = findViewById(R.id.subtitleTimePlus);
         subtitleStyleOne = findViewById(R.id.subtitleStyleOne);
         subtitleStyleTwo = findViewById(R.id.subtitleStyleTwo);
-
-    // initView 里绑定
-    subtitlePosDown = findViewById(R.id.subtitlePosDown);
-    subtitlePosText = findViewById(R.id.subtitlePosText);
-    subtitlePosUp = findViewById(R.id.subtitlePosUp);
+        subtitlePosDown = findViewById(R.id.subtitlePosDown);
+        subtitlePosText = findViewById(R.id.subtitlePosText);
+        subtitlePosUp = findViewById(R.id.subtitlePosUp);
 
 
         // xuameng读取保存的样式 字幕颜色信息
