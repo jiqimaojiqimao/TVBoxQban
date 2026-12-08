@@ -78,6 +78,7 @@ import com.github.tvbox.osc.api.ApiConfig; //xuameng播放音频切换图片
 import com.github.tvbox.osc.ui.tv.widget.MusicVisualizerView;  //xuameng音乐播放动画
 import android.media.audiofx.Visualizer;  //xuameng音乐播放动画
 import android.util.Log; //xuameng音乐播放动画
+import android.util.TypedValue;  //xuameng EXO调整字幕大小
 import android.os.Looper; //xuameng音乐播放动画
 import android.media.AudioManager;  //xuameng音乐播放动画
 
@@ -1721,6 +1722,7 @@ public class VodController extends BaseController {
     void initSubtitleInfo() {
         int subtitleTextSize = SubtitleHelper.getTextSize(mActivity);
         mSubtitleView.setTextSize(subtitleTextSize);
+        mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, subtitleTextSize); //xuameng EXO非图形字幕默认大小
         mLrcView.setNormalColor(Color.WHITE);      //xuameng LRC歌词字幕 默认颜色
         mLrcView.setHighlightColor(Color.parseColor("#ff02f8e1"));  //xuameng LRC歌词字幕 高亮颜色
         mLrcView.setNormalTextSize(subtitleTextSize);  //xuameng LRC歌词字幕  默认字体大小
