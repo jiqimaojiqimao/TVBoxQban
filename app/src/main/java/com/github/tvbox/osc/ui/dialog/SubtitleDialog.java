@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.content.Context;
 import android.view.View;
 import android.widget.TextView;
-import com.github.tvbox.osc.base.App;  //xuameng toast
 import androidx.annotation.NonNull;
 
 import com.github.tvbox.osc.R;
@@ -26,6 +25,11 @@ public class SubtitleDialog extends BaseDialog {
     private TextView subtitleTimePlus;
     private TextView subtitleStyleOne;
     private TextView subtitleStyleTwo;
+
+    private TextView subtitlePosDown;
+    private TextView subtitlePosText;
+    private TextView subtitlePosUp;
+
 
     private SearchSubtitleListener mSearchSubtitleListener;
     private LocalFileChooserListener mLocalFileChooserListener;
@@ -54,6 +58,12 @@ public class SubtitleDialog extends BaseDialog {
         subtitleTimePlus = findViewById(R.id.subtitleTimePlus);
         subtitleStyleOne = findViewById(R.id.subtitleStyleOne);
         subtitleStyleTwo = findViewById(R.id.subtitleStyleTwo);
+
+    // initView 里绑定
+    subtitlePosDown = findViewById(R.id.subtitlePosDown);
+    subtitlePosText = findViewById(R.id.subtitlePosText);
+    subtitlePosUp = findViewById(R.id.subtitlePosUp);
+
 
         // xuameng读取保存的样式 字幕颜色信息
         currentStyle = SubtitleHelper.getTextStyle();
@@ -170,7 +180,6 @@ public class SubtitleDialog extends BaseDialog {
                 //dismiss();
                 mSubtitleViewListener.setTextStyle(currentStyle);
                 SubtitleHelper.setTextStyle(currentStyle);  // 保存样式 xuameng字幕颜色信息
-                App.showToastShort(getContext(), "设置字幕颜色成功");
             }
         });
 
@@ -181,7 +190,33 @@ public class SubtitleDialog extends BaseDialog {
                 //dismiss();
                 mSubtitleViewListener.setTextStyle(currentStyle);
                 SubtitleHelper.setTextStyle(currentStyle);  // xuameng字幕颜色信息 保存样式
-                App.showToastShort(getContext(), "设置字幕颜色成功");
+            }
+        });
+
+        // xuameng读取已保存字幕上下移动的档位并显示
+        subtitlePosText.setText(Integer.toString(SubtitleHelper.getTextOffset()));
+
+        // xuameng字幕向下移动
+        subtitlePosDown.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                int cur = Integer.parseInt(subtitlePosText.getText().toString());
+                if (cur > -60) cur -= 1;               // 下移下限 -60
+                subtitlePosText.setText(Integer.toString(cur));
+                SubtitleHelper.setTextOffset(cur);
+                mSubtitleViewListener.setSubtitleOffset(cur);
+            }
+        });
+
+        // xuameng字幕向上移动
+        subtitlePosUp.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                int cur = Integer.parseInt(subtitlePosText.getText().toString());
+                if (cur < 60) cur += 1;                // 上移上限 60
+                subtitlePosText.setText(Integer.toString(cur));
+                SubtitleHelper.setTextOffset(cur);
+                mSubtitleViewListener.setSubtitleOffset(cur);
             }
         });
     }
@@ -211,6 +246,7 @@ public class SubtitleDialog extends BaseDialog {
         void setSubtitleDelay(int milliseconds);
         void selectInternalSubtitle();
         void setTextStyle(int style);
+        void setSubtitleOffset(int offset);      // xuameng 字幕上下移动
     }
 
     public void updateStyleButtons(int selectedStyle, int[] subtitleColors) {  //xuameng更新 subtitleDialog中字幕按键颜色
