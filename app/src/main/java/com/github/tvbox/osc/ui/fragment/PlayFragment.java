@@ -579,7 +579,6 @@ public class PlayFragment extends BaseLazyFragment {
                 }
             }
 
-
             @Override
             //xuameng 字幕位移
             public void setSubtitleOffset(int offset) {
