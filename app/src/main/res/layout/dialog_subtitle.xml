@@ -170,6 +170,54 @@
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/vs_10">
+                <TextView
+                    android:textSize="@dimen/ts_22"
+                    android:textColor="@color/color_FFFFFF"
+                    android:gravity="center"
+                    android:layout_gravity="center"
+                    android:id="@+id/subtitlePosUp"
+                    android:background="@drawable/button_dialog_main"
+                    android:paddingTop="@dimen/vs_10"
+                    android:paddingBottom="@dimen/vs_10"
+                    android:focusable="true"
+                    android:layout_width="@dimen/vs_170"
+                    android:layout_height="wrap_content"
+                    android:text="字幕上移"
+                    android:maxLines="1"/>
+                <TextView
+                    android:textSize="@dimen/ts_40"
+                    android:textStyle="bold"
+                    android:textColor="@color/color_CC000000"
+                    android:gravity="center"
+                    android:layout_gravity="center"
+                    android:id="@+id/subtitlePosText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:maxLines="1"
+                    android:layout_weight="1.0"/>
+                <TextView
+                    android:textSize="@dimen/ts_22"
+                    android:textColor="@color/color_FFFFFF"
+                    android:gravity="center"
+                    android:layout_gravity="center"
+                    android:id="@+id/subtitlePosDown"
+                    android:background="@drawable/button_dialog_main"
+                    android:paddingTop="@dimen/vs_10"
+                    android:paddingBottom="@dimen/vs_10"
+                    android:focusable="true"
+                    android:layout_width="@dimen/vs_170"
+                    android:layout_height="wrap_content"
+                    android:text="字幕下移"
+                    android:maxLines="1"/>
+            </LinearLayout>
+            <LinearLayout
+                android:gravity="center_vertical"
+                android:layout_gravity="center"
+                android:orientation="horizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/vs_10">
                 <com.github.tvbox.osc.ui.tv.widget.MarqueeTextView
                     android:textSize="@dimen/ts_26"
                     android:textColor="@color/color_85000000"
@@ -180,7 +228,7 @@
                     android:focusableInTouchMode="false"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="字幕延时仅对外挂字幕有效，要显示图形字幕（PGS等）的默认大小：请改字号为28即可！ "
+                    android:text="字幕延时仅对外挂字幕有效，要显示图形字幕（PGS等）的默认大小：请改字号为28即可，改变字幕颜色只对非特效字幕有效！ "
                     android:singleLine="true"
                     android:marqueeRepeatLimit="marquee_forever"/>
             </LinearLayout>
