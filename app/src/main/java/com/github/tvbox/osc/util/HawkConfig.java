@@ -61,6 +61,7 @@ public class HawkConfig {
     public static final String VOD_SWITCHPLAYER = "vod_switchplayer";  //xuameng播放器切换
     public static final String LIVE_FAVORITE_CHANNELS = "live_favorite_channels"; // xuameng存储收藏频道列表的键
     public static final String SUBTITLE_TEXT_STYLE = "subtitle_text_style";   //xuameng 存储字幕颜色信息
+    public static final String SUBTITLE_TEXT_OFFSET = "subtitle_text_offset";   //xuameng 字幕上下偏移位置 正=上移 负=下移
     public static final String REMOTE_TV_LIST = "remote_tv_list";  //xuameng  存储远端聚汇影视列表
     public static final String API_LINE_LIST = "api_line_list";  //xuameng 多仓
     public static final String API_LINE_SOURCE = "api_line_source"; //xuameng 多仓
