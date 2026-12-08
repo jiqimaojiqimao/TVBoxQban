@@ -415,9 +415,20 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
     // ===================== xuameng PGS 等位图字幕缩放 非图形字幕由 playfragment中exo的 setFixedTextSize控制=====================
     private float mBitmapCueScale = 1f;  //位图字幕当前缩放倍数
-    private float mPgsLift = 0f; //位图字幕垂直抬升量
     private List<Cue> mLastCues; //缓存最近一次接收到的原始字幕 Cue 列表
     private boolean mForceCenterBitmap = true; //是否强制将位图字幕水平居中显示
+    private boolean mHasBitmapCue = false; //xuameng 当前是否显示位图(PGS)字幕，供上下移选择位移基准
+    private Runnable mOnBitmapCueStateChanged; //xuameng 位图/文本判定变化回调，供PlayFragment立即重算字幕位移
+
+    /** xuameng 当前显示的是否为位图(PGS)字幕：true=图形字幕(用播放区高度作位移基准)，false=文本字幕(用字号) */
+    public boolean hasBitmapCues() {
+        return mHasBitmapCue;
+    }
+
+    /** xuameng 注册位图/文本判定变化监听：PGS 第一个 cue 到达、hasBitmapCues 由 false 变 true 时立刻回调 */
+    public void setOnBitmapCueStateChangedListener(Runnable listener) {
+        mOnBitmapCueStateChanged = listener;
+    }
 
     private List<Cue> scaleBitmapCues(List<Cue> cues) {
         if (cues == null || cues.isEmpty()) return cues;
@@ -427,8 +438,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         if (s < 0.3f) s = 0.3f;
         if (s > 3.0f) s = 3.0f;
 
-        final float lift = mPgsLift;
-
         List<Cue> out = new ArrayList<>(cues.size());
 
         for (Cue cue : cues) {
@@ -437,7 +446,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 continue;
             }
 
-            // ===== 水平处理保持不变 =====
+            // ===== 水平方向处理 =====
             final int anchor = Cue.ANCHOR_TYPE_MIDDLE;
             float w = cue.size;
             if (w == Cue.DIMEN_UNSET || w <= 0f) w = 0.75f;
@@ -459,63 +468,60 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                     .setPosition(pos)
                     .setPositionAnchor(anchor);
 
-            // ========== 垂直处理核心修复 ==========
-            // 策略：
-            // 1. 如果 lift 为 0，完全不碰垂直字段，保留片源所有原始设置（Line, Anchor, Type）。
-            // 2. 如果 lift > 0，我们只在原有线段基础上做微小偏移，且【不改变锚点类型】。
-            
-            if (lift > 0f) {
-                // 获取片源原始的 line 和 anchor
-                float originalLine = cue.line;
-                int originalLineAnchor = cue.lineAnchor;
-                int originalLineType = cue.lineType;
+            // ========== 垂直方向处理 ==========
+            float oldH = (cue.bitmapHeight == Cue.DIMEN_UNSET) ? 0f : cue.bitmapHeight;
+            float newH = oldH * s;
 
-                // 如果片源没有指定 line，给一个默认值（通常 PGS 都有，但以防万一）
-                if (originalLine == Cue.DIMEN_UNSET) {
-                    originalLine = 0.9f; 
-                    originalLineAnchor = Cue.ANCHOR_TYPE_END; // 兜底时假设是底部对齐
-                    originalLineType = Cue.LINE_TYPE_FRACTION;
+            int originalLineType = cue.lineType;
+            if (originalLineType == Cue.TYPE_UNSET) {
+                originalLineType = Cue.LINE_TYPE_FRACTION;
+            }
+
+            if (originalLineType == Cue.LINE_TYPE_FRACTION) {
+                float originalLine = (cue.line == Cue.DIMEN_UNSET) ? 0f : cue.line;
+                int originalLineAnchor = cue.lineAnchor;
+
+                float factor;
+                if (originalLineAnchor == Cue.ANCHOR_TYPE_END) {
+                    factor = 0f;            // 底边固定
+                } else if (originalLineAnchor == Cue.ANCHOR_TYPE_MIDDLE) {
+                    factor = 0.5f;          // 中心固定
+                } else {
+                    factor = 1f;            // START（PGS 默认）
                 }
 
-                // 关键：直接在原始 line 基础上减去 lift，【不改变 anchor】
-                // 这样无论片源原来是 START, END 还是 MIDDLE，字幕都只会相对于原位置向上平移 lift 的距离
-                float newLine = originalLine - lift;
-                
-                // 边界保护
-                if (newLine < 0.05f) newLine = 0.05f;
+                float newLine = originalLine + (oldH - newH) * factor;
+
+                // 边界保护：line 是相对视图高度的比例，越界会直接画到视图外
+                if (newLine < 0.0f) newLine = 0.0f;
                 if (newLine > 1f) newLine = 1f;
 
-                // 应用新的 line，但保留原始的 anchor 和 type
-                b.setLine(newLine, originalLineType);
-                b.setLineAnchor(originalLineAnchor);
+                b.setLine(newLine, Cue.LINE_TYPE_FRACTION);
+                b.setLineAnchor(
+                        originalLineAnchor == Cue.TYPE_UNSET
+                                ? Cue.ANCHOR_TYPE_START
+                                : originalLineAnchor);
             }
-            // 如果 lift == 0，这里什么都不做，b 会自动继承 cue 的原始 line/anchor/type
-            // ======================================
+            // ========== 方向处理完成 ===========
 
             if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
-                b.setBitmapHeight(cue.bitmapHeight * s);
+                b.setBitmapHeight(newH);
             }
             out.add(b.build());
         }
         return out;
     }
 
-    /** xuameng 设置位图字幕(PGS)缩放倍数 + 垂直抬高量  在playfragment.java中调用 防止大字幕时下部被裁切*/
-    public void setBitmapSubtitleScale(float scale, float lift) {
+    /** xuameng 设置位图字幕(PGS)缩放倍数  在playfragment.java中调用 防止大字幕时下部被裁切 */
+    public void setBitmapSubtitleScale(float scale) {
         if (scale <= 0f) scale = 1f;
-        if (scale < 0.3f) scale = 0.3f;                 // ★ 跟上面保持一致
+        if (scale < 0.3f) scale = 0.3f;                 //跟上面保持一致
         if (scale > 3.0f) scale = 3.0f;
-        
-        // 统一封顶逻辑，与 PlayFragment 中的计算上限对齐 最大抬升12%
-        if (lift < 0f) lift = 0f;
-        if (lift > 0.120f) lift = 0.120f;                 
 
-        boolean changed = Math.abs(scale - mBitmapCueScale) >= 0.001f
-                || Math.abs(lift - mPgsLift) >= 0.001f;
+        boolean changed = Math.abs(scale - mBitmapCueScale) >= 0.001f;
         mBitmapCueScale = scale;
-        mPgsLift = lift;
 
-        // 只要参数变了，就立即重绘字幕
+        // 只要参数变了，就立即重设 cue 刷新字幕，不重设画面不会更新
         if (changed) {
             repostBitmapCues();
         }
@@ -532,6 +538,27 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     @Override
     public void onCues(@NonNull List<Cue> cues) {
         mLastCues = cues;                     // 存"原始"cue，永远从原始再算，避免多次缩放叠加
+
+        // xuameng 记录当前是否位图(PGS)字幕，供 PlayFragment 的上下移选择位移基准
+        boolean has = false;
+        if (cues != null) {
+            for (Cue c : cues) {
+                if (c.bitmap != null) { has = true; break; }
+            }
+        }
+        boolean prevHasBitmap = mHasBitmapCue;
+        if (has) {
+            mHasBitmapCue = true;
+        } else if (cues != null && !cues.isEmpty()) {
+            // 只有"非空且非位图"的字幕才判定为文本；空列表是字幕间隙，维持上一次判断，避免 PGS 在间隙被误判成文本
+            mHasBitmapCue = false;
+        }
+
+        // xuameng 判定由文本变为位图(PGS 第一个 cue 到达)时立刻回调，让播放页按正确基准重算字幕位移
+        if (mHasBitmapCue != prevHasBitmap && mOnBitmapCueStateChanged != null) {
+            mOnBitmapCueStateChanged.run();
+        }
+
         if (mExoSubtitleView != null) {
             mExoSubtitleView.setCues(scaleBitmapCues(cues));
         }
