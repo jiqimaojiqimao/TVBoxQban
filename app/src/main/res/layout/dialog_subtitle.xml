@@ -170,15 +170,19 @@
                 android:layout_width="fill_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/vs_10">
-                <TextView
+                <com.github.tvbox.osc.ui.tv.widget.MarqueeTextView
                     android:textSize="@dimen/ts_26"
                     android:textColor="@color/color_85000000"
                     android:gravity="center"
                     android:layout_gravity="center"
-                    android:layout_width="fill_parent"
+                    android:ellipsize="marquee"
+                    android:focusable="false"
+                    android:focusableInTouchMode="false"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="字幕延时仅对外挂字幕有效"
-                    android:maxLines="1"/>
+                    android:text="字幕延时仅对外挂字幕有效，要显示图形字幕（PGS等）的默认大小：请改字号为28即可！ "
+                    android:singleLine="true"
+                    android:marqueeRepeatLimit="marquee_forever"/>
             </LinearLayout>
             <LinearLayout
                 android:gravity="center_vertical"
