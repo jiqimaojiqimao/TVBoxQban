@@ -461,7 +461,7 @@ public class VodController extends BaseController {
                         MxuamengMusic.setVisibility(GONE);
                     }
                 } else {
-                    noHaveVideo = true;   //xuameng 判断是否有视频
+					if (!noHaveVideo) return; //xuameng 判断有视频直接返回
                     if(MxuamengMusic.getVisibility() == View.GONE) { //xuameng播放音乐背景
                         MxuamengMusic.setVisibility(VISIBLE);
                     }
@@ -509,6 +509,7 @@ public class VodController extends BaseController {
                     iv_circle_bg.setLayoutParams(params);
                 }
             } else {
+                MxuamengMusic.setVisibility(GONE);
                 iv_circle_bg.setVisibility(GONE);
             } //xuameng音乐播放时图标判断完
             if(mLrcView.getVisibility() == View.VISIBLE) {  
@@ -2150,6 +2151,7 @@ public class VodController extends BaseController {
         MxuamengMusic.setVisibility(GONE);  //xuameng播放音乐背景
         iv_circle_bg.setVisibility(GONE); //xuameng音乐播放时图标
         customVisualizer.setVisibility(GONE); //xuameng播放音乐柱状图
+		mLrcView.setVisibility(View.GONE);  //xuameng LRC歌词字幕
         mPlayLoadNetSpeed.setVisibility(View.GONE); //xuameng 网速显示
         noHaveVideo = false;   //xuameng 判断是否有视频
     }
@@ -2565,6 +2567,7 @@ public class VodController extends BaseController {
             iv_circle_bg.setVisibility(GONE); //xuameng音乐播放时图标
             MxuamengMusic.setVisibility(GONE); //xuameng播放音乐背景
             customVisualizer.setVisibility(GONE);  //xuameng播放音乐柱状图
+		    mLrcView.setVisibility(View.GONE);  //xuameng LRC歌词字幕
             return true;
         }
         if(isBottomVisible() && (System.currentTimeMillis() - DOUBLE_CLICK_TIME > 300)) { //xuameng按返回键退出
