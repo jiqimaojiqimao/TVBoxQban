@@ -410,6 +410,23 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             );
             subtitleView.setApplyEmbeddedFontSizes(false);  //xuameng 可以调整非图形字幕的字体大小
             subtitleView.setStyle(style);
+
+            // xuameng 视图尺寸(宽高比)变化时重算位图缩放：全屏/小窗切换或首次布局后，
+            // 位图高度占视图的比例会变，不重算会出现放大后底部被裁或位置偏移（同一实例只绑一次）
+            if (mViewportLayoutBoundView != subtitleView) {
+                mViewportLayoutBoundView = subtitleView;
+                subtitleView.addOnLayoutChangeListener(new android.view.View.OnLayoutChangeListener() {
+                    @Override
+                    public void onLayoutChange(android.view.View v,
+                                               int left, int top, int right, int bottom,
+                                               int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                        if ((right - left) != (oldRight - oldLeft)
+                                || (bottom - top) != (oldBottom - oldTop)) {
+                            repostBitmapCues();
+                        }
+                    }
+                });
+            }
         }
     }
 
@@ -417,6 +434,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private float mBitmapCueScale = 1f;  //位图字幕当前缩放倍数
     private List<Cue> mLastCues; //缓存最近一次接收到的原始字幕 Cue 列表
     private boolean mForceCenterBitmap = true; //是否强制将位图字幕水平居中显示
+    private SubtitleView mViewportLayoutBoundView; //xuameng 已绑定尺寸变化监听的字幕视图，避免重复绑定
     private boolean mHasBitmapCue = false; //xuameng 当前是否显示位图(PGS)字幕，供上下移选择位移基准
     private Runnable mOnBitmapCueStateChanged; //xuameng 位图/文本判定变化回调，供PlayFragment立即重算字幕位移
 
@@ -428,6 +446,28 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     /** xuameng 注册位图/文本判定变化监听：PGS 第一个 cue 到达、hasBitmapCues 由 false 变 true 时立刻回调 */
     public void setOnBitmapCueStateChangedListener(Runnable listener) {
         mOnBitmapCueStateChanged = listener;
+    }
+
+    /** xuameng 取当前字幕视图的“宽/高”比：用于把位图高度换算成占视图高度的比例；拿不到(未布局)返回0 */
+    private float getSubtitleViewportAspect() {
+        if (mExoSubtitleView == null) return 0f;
+        int vw = 0;
+        int vh = 0;
+        // 2.18 起 SubtitleView 是 FrameLayout，真正绘制的是它内部的子 View，优先取子 View 尺寸更精确
+        if (mExoSubtitleView instanceof android.view.ViewGroup
+                && ((android.view.ViewGroup) mExoSubtitleView).getChildCount() > 0) {
+            android.view.View child = ((android.view.ViewGroup) mExoSubtitleView).getChildAt(0);
+            if (child != null) {
+                vw = child.getWidth();
+                vh = child.getHeight();
+            }
+        }
+        if (vw <= 0 || vh <= 0) {
+            vw = mExoSubtitleView.getWidth();
+            vh = mExoSubtitleView.getHeight();
+        }
+        if (vw <= 0 || vh <= 0) return 0f;
+        return (float) vw / (float) vh;
     }
 
     private List<Cue> scaleBitmapCues(List<Cue> cues) {
@@ -469,8 +509,35 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                     .setPositionAnchor(anchor);
 
             // ========== 垂直方向处理 ==========
-            float oldH = (cue.bitmapHeight == Cue.DIMEN_UNSET) ? 0f : cue.bitmapHeight;
-            float newH = oldH * s;
+            // ExoPlayer 绘制位图字幕时(SubtitlePainter.setupBitmapLayout)：
+            //   顶边 anchorY = parentTop + parentHeight * line
+            //   y = (lineAnchor==END ? anchorY-height : lineAnchor==MIDDLE ? anchorY-height/2 : anchorY)
+            // 即默认(START/PGS)时 line 表示“顶边”的比例，位图只会向下生长；
+            // 而且位图这条分支没有任何越界钳制（文本才有），所以放大的位图底部一旦越过视图底边就会被整块裁掉。
+            // 修复关键：算出放大后位图到底“长高了多少（占视图高度的比例）”，把 line 相应上移，保持底边不动。
+            boolean bitmapHeightSet = (cue.bitmapHeight != Cue.DIMEN_UNSET);
+
+            float oldH;
+            float newH;
+            if (bitmapHeightSet) {
+                // 原有逻辑：cue 自带了高度比例，直接按倍数缩放（这部分保持原样，不影响其它位图字幕）
+                oldH = cue.bitmapHeight;
+                newH = oldH * s;
+            } else {
+                // PGS/VobSub 等未设置 bitmapHeight 的位图：ExoPlayer 会用“绘制宽度 × 位图宽高比”推算高度，
+                // 必须借字幕视图的宽高比把像素高度换算成“占视图高度的比例”，否则算不出高度增量（这正是原来放大被裁的原因）。
+                float viewportAspect = getSubtitleViewportAspect();   // 视图 宽/高，未布局时返回 0
+                if (viewportAspect > 0f && cue.bitmap.getWidth() > 0) {
+                    float bitmapAspect = (float) cue.bitmap.getHeight() / (float) cue.bitmap.getWidth();
+                    // 高度比例 = (视图宽 × 宽度比例 × 位图高宽比) / 视图高 = 宽度比例 × 视图宽高比 × 位图高宽比
+                    oldH = w * viewportAspect * bitmapAspect;       // w 为原始宽度比例
+                    newH = newW * viewportAspect * bitmapAspect;    // newW 为缩放后宽度比例
+                } else {
+                    // 拿不到视图尺寸（还没布局）时退回原行为，等布局完成后由视图尺寸监听触发重绘
+                    oldH = 0f;
+                    newH = 0f;
+                }
+            }
 
             int originalLineType = cue.lineType;
             if (originalLineType == Cue.TYPE_UNSET) {
@@ -487,7 +554,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 } else if (originalLineAnchor == Cue.ANCHOR_TYPE_MIDDLE) {
                     factor = 0.5f;          // 中心固定
                 } else {
-                    factor = 1f;            // START（PGS 默认）
+                    factor = 1f;            // START（PGS 默认）：改为按底边固定
                 }
 
                 float newLine = originalLine + (oldH - newH) * factor;
@@ -495,6 +562,12 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 // 边界保护：line 是相对视图高度的比例，越界会直接画到视图外
                 if (newLine < 0.0f) newLine = 0.0f;
                 if (newLine > 1f) newLine = 1f;
+
+                // 位图额外兜底：保证整张位图底边不越过视图底边，彻底避免放大后“下面被裁一块”
+                if (newH > 0f && newH <= 1f && newLine + newH > 1f) {
+                    newLine = 1f - newH;
+                }
+                if (newLine < 0.0f) newLine = 0.0f;
 
                 b.setLine(newLine, Cue.LINE_TYPE_FRACTION);
                 b.setLineAnchor(
@@ -504,7 +577,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             }
             // ========== 方向处理完成 ===========
 
-            if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
+            if (bitmapHeightSet) {
                 b.setBitmapHeight(newH);
             }
             out.add(b.build());
