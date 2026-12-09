@@ -1635,18 +1635,14 @@ public class DetailActivity extends BaseActivity {
     ViewGroup.LayoutParams windowsPreview = null;
     ViewGroup.LayoutParams windowsFull = null;
 
-    void toggleFullPreview() {
-        setFullPreview(!fullWindows);
-    }
-
     void enterFullPreview() {
-        playFragment.isFullPreview(true);   //xuameng 非小窗口模式返回后播放BUG
+        if (playFragment != null) playFragment.isFullPreview(true);   //xuameng 非小窗口模式返回后播放BUG
         setFullPreview(true);
         setMusicImageSize(true);
     }
 
     void exitFullPreview() {
-        playFragment.isFullPreview(false);   //xuameng 非小窗口模式返回后播放BUG
+        if (playFragment != null) playFragment.isFullPreview(true);   //xuameng 非小窗口模式返回后播放BUG
         setFullPreview(false);
         setMusicImageSize(false);
     }
