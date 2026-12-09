@@ -1115,7 +1115,7 @@ public class DetailActivity extends BaseActivity {
                             llPlayerFragmentContainer.setVisibility(View.VISIBLE);
                             llPlayerFragmentContainerBlock.setVisibility(View.VISIBLE);
                             toggleSubtitleTextSize();
-                            setMusicImageSize(false);
+                            setMusicImageSize(false);  //xuameng 音柱、音乐图标全屏与小窗口时大小变化
                         }else{
                             if (isPushUrl && fullWindows) {  //xuameng 判断推送内容 如是 不执行保存 播放成功后会自动保存
                                 jumpToPlay();
@@ -1636,15 +1636,13 @@ public class DetailActivity extends BaseActivity {
     ViewGroup.LayoutParams windowsFull = null;
 
     void enterFullPreview() {
-        if (playFragment != null) playFragment.isFullPreview(true);   //xuameng 非小窗口模式返回后播放BUG
         setFullPreview(true);
-        setMusicImageSize(true);
+        setMusicImageSize(true); //xuameng 音柱、音乐图标全屏与小窗口时大小变化
     }
 
     void exitFullPreview() {
-        if (playFragment != null) playFragment.isFullPreview(true);   //xuameng 非小窗口模式返回后播放BUG
         setFullPreview(false);
-        setMusicImageSize(false);
+        setMusicImageSize(false); //xuameng 音柱、音乐图标全屏与小窗口时大小变化
     }
 
     void setFullPreview(boolean full) {
@@ -1661,6 +1659,12 @@ public class DetailActivity extends BaseActivity {
         mGridView.setVisibility(fullWindows ? View.GONE : View.VISIBLE);
         mGridViewFlag.setVisibility(fullWindows ? View.GONE : View.VISIBLE);
         mSeriesGroupView.setVisibility(fullWindows ? View.GONE : View.VISIBLE);
+
+        if (fullWindows){
+            if (playFragment != null) playFragment.isFullPreview(true);   //xuameng 非小窗口模式返回后播放BUG
+        } else {
+	        if (playFragment != null) playFragment.isFullPreview(false);   //xuameng 非小窗口模式返回后播放BUG
+        }
 
         //全屏下禁用详情页几个按键的焦点 防止上键跑过来
         tvPlay.setFocusable(!fullWindows);
