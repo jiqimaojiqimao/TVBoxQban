@@ -12,6 +12,12 @@ import com.github.tvbox.osc.util.SubtitleHelper;
 
 import org.jetbrains.annotations.NotNull;
 
+/**
+ * @author xuameng
+ * @date :2026/12/09 新增字幕移动
+ * @description:
+ */
+
 public class SubtitleDialog extends BaseDialog {
 
     public TextView selectInternal;
