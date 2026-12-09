@@ -432,78 +432,103 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         mOnBitmapCueStateChanged = listener;
     }
 
-private List<Cue> scaleBitmapCues(List<Cue> cues) {
-    if (cues == null || cues.isEmpty()) return cues;
+    private List<Cue> scaleBitmapCues(List<Cue> cues) {
+        if (cues == null || cues.isEmpty()) return cues;
 
-    float s = mBitmapCueScale;
-    if (s <= 0f) s = 1f;
-    if (s < 0.3f) s = 0.3f;
-    if (s > 3.0f) s = 3.0f;
+        float s = mBitmapCueScale;
+        if (s <= 0f) s = 1f;
+        if (s < 0.3f) s = 0.3f;
+        if (s > 3.0f) s = 3.0f;
 
-    List out = new ArrayList<>(cues.size());
+        List<Cue> out = new ArrayList<>(cues.size());
 
-    for (Cue cue : cues) {
-        if (cue.bitmap == null) { out.add(cue); continue; }
+        for (Cue cue : cues) {
+            if (cue.bitmap == null) {
+                out.add(cue);
+                continue;
+            }
 
-        // ---- 垂直：先算原始高度比例 H0 ----
-        float H0 = (cue.bitmapHeight != Cue.DIMEN_UNSET && cue.bitmapHeight > 0f)
-                ? cue.bitmapHeight
-                : naturalHeightFraction(cue);
-        if (H0 <= 0f) H0 = 0.1f;
+            // ===== 1. 原始“高度占字幕区比例”H0 =====
+            // 优先用解码器给的 bitmapHeight；VobSub 等取不到时，用位图宽高比 + 画面宽高比换算
+            float h0 = (cue.bitmapHeight != Cue.DIMEN_UNSET && cue.bitmapHeight > 0f)
+                    ? cue.bitmapHeight
+                    : naturalHeightFraction(cue);
+            if (h0 <= 0f) h0 = 0.1f;
 
-        float line = (cue.line == Cue.DIMEN_UNSET) ? 0f : cue.line;
-        float bottom0;
-        switch (cue.lineAnchor) {
-            case Cue.ANCHOR_TYPE_END:    bottom0 = line;           break; // line 就是底边
-            case Cue.ANCHOR_TYPE_MIDDLE: bottom0 = line + H0 / 2f; break; // line 是中线
-            default:                     bottom0 = line + H0;      break; // line 是顶边
+            // ===== 2. 水平方向 =====
+            float w = cue.size;
+            if (w == Cue.DIMEN_UNSET || w <= 0f) w = 0.75f;
+            float newW = w * s;
+            // 整幅子图（VobSub，H0 接近 1）放开 0.95 上限，否则宽度封顶、高度继续长会被纵向压扁
+            float maxW = (h0 >= 0.8f) ? 3.0f : 0.95f;
+            if (newW > maxW) newW = maxW;
+            if (newW < 0.08f) newW = 0.08f;
+
+            float pos = 0.5f;
+            if (!mForceCenterBitmap) {
+                float c = cue.position;
+                if (c == Cue.DIMEN_UNSET) c = 0.5f;
+                if (c < newW / 2f) c = newW / 2f;
+                if (c > 1f - newW / 2f) c = 1f - newW / 2f;
+                pos = c;
+            }
+
+            Cue.Builder b = cue.buildUpon()
+                    .setSize(newW)
+                    .setPosition(pos)
+                    .setPositionAnchor(Cue.ANCHOR_TYPE_MIDDLE);
+
+            // ===== 3. 垂直方向：底边钉死、向上放大 =====
+            int originalLineType = cue.lineType;
+            if (originalLineType == Cue.TYPE_UNSET) {
+                originalLineType = Cue.LINE_TYPE_FRACTION;
+            }
+
+            if (originalLineType == Cue.LINE_TYPE_FRACTION) {
+                // 位图字幕的 line 恒按“占视图高度的比例”使用，谁贴线由 lineAnchor 决定；
+                // 先统一折算成“底边位置”，再改用 END 锚点，底边就固定不动、只向上生长
+                float line = (cue.line == Cue.DIMEN_UNSET) ? 0f : cue.line;
+                float bottom0;
+                switch (cue.lineAnchor) {
+                    case Cue.ANCHOR_TYPE_END:      // line 就是底边
+                        bottom0 = line;
+                        break;
+                    case Cue.ANCHOR_TYPE_MIDDLE:   // line 是垂直中心
+                        bottom0 = line + h0 / 2f;
+                        break;
+                    default:                        // START / TYPE_UNSET：line 是顶边
+                        bottom0 = line + h0;
+                        break;
+                }
+                if (bottom0 < 0f) bottom0 = 0f;
+                if (bottom0 > 1f) bottom0 = 1f;
+
+                b.setLine(bottom0, Cue.LINE_TYPE_FRACTION);
+                b.setLineAnchor(Cue.ANCHOR_TYPE_END);
+                b.setBitmapHeight(h0 * s);
+            } else if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
+                b.setBitmapHeight(h0 * s);
+            }
+
+            out.add(b.build());
         }
-        if (bottom0 < 0f) bottom0 = 0f;
-        if (bottom0 > 1f) bottom0 = 1f;
+        return out;
+    }
 
-        // ---- 水平：整幅位图（VobSub）放开宽度上限，保证等比放大 ----
+    /** 解码器没给 bitmapHeight 时，用位图宽高比 + 画面宽高比，从宽度比例换算高度比例 */
+    private float naturalHeightFraction(Cue cue) {
         float w = (cue.size == Cue.DIMEN_UNSET || cue.size <= 0f) ? 0.75f : cue.size;
-        float maxW = (H0 >= 0.8f) ? 3.0f : 0.95f;   // 小位图(PGS)仍用 0.95，行为不变
-        float newW = w * s;
-        if (newW > maxW) newW = maxW;
-        if (newW < 0.08f) newW = 0.08f;
-
-        float pos = 0.5f;
-        if (!mForceCenterBitmap) {
-            float c = cue.position;
-            if (c == Cue.DIMEN_UNSET) c = 0.5f;
-            if (c < newW / 2f) c = newW / 2f;
-            if (c > 1f - newW / 2f) c = 1f - newW / 2f;
-            pos = c;
+        int bw = cue.bitmap.getWidth();
+        int bh = cue.bitmap.getHeight();
+        if (bw <= 0 || bh <= 0) return 0.1f;
+        float viewRatio = 16f / 9f;
+        if (mExoSubtitleView != null
+                && mExoSubtitleView.getWidth() > 0
+                && mExoSubtitleView.getHeight() > 0) {
+            viewRatio = (float) mExoSubtitleView.getWidth() / mExoSubtitleView.getHeight();
         }
-
-        // ---- 组装：sEff 恒为 s，底边钉死、向上放大 ----
-        Cue.Builder b = cue.buildUpon()
-                .setSize(newW)
-                .setPosition(pos)
-                .setPositionAnchor(Cue.ANCHOR_TYPE_MIDDLE)
-                .setLine(bottom0, Cue.LINE_TYPE_FRACTION)
-                .setLineAnchor(Cue.ANCHOR_TYPE_END)
-                .setBitmapHeight(H0 * s);
-
-        out.add(b.build());
+        return w * ((float) bh / bw) * viewRatio;
     }
-    return out;
-}
-
-private float naturalHeightFraction(Cue cue) {
-    float w = (cue.size == Cue.DIMEN_UNSET || cue.size <= 0f) ? 0.75f : cue.size;
-    int bw = cue.bitmap.getWidth();
-    int bh = cue.bitmap.getHeight();
-    if (bw <= 0 || bh <= 0) return 0.1f;
-    float viewRatio = 16f / 9f;
-    if (mExoSubtitleView != null
-            && mExoSubtitleView.getWidth() > 0 && mExoSubtitleView.getHeight() > 0) {
-        viewRatio = (float) mExoSubtitleView.getWidth() / mExoSubtitleView.getHeight();
-    }
-    return w * ((float) bh / bw) * viewRatio;
-}
-
 
     /** xuameng 设置位图字幕(PGS)缩放倍数  在playfragment.java中调用 防止大字幕时下部被裁切 */
     public void setBitmapSubtitleScale(float scale) {
@@ -536,13 +561,7 @@ private float naturalHeightFraction(Cue cue) {
         boolean has = false;
         if (cues != null) {
             for (Cue c : cues) {
-            if (c.bitmap != null) {
-                Log.d("VOBSUB", "line=" + c.line + " type=" + c.lineType
-                        + " anchor=" + c.lineAnchor + " size=" + c.size
-                        + " bh=" + c.bitmapHeight
-                        + " bmp=" + c.bitmap.getWidth() + "x" + c.bitmap.getHeight());
-                break;
-            }
+                if (c.bitmap != null) { has = true; break; }
             }
         }
         boolean prevHasBitmap = mHasBitmapCue;
