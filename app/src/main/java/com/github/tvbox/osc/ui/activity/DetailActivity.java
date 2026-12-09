@@ -676,7 +676,6 @@ public class DetailActivity extends BaseActivity {
         });
         mGridView.setOnFocusChangeListener((view, b) -> onGridViewFocusChange(view, b));
 
-
         setLoadSir(llLayout);
         if (fullWindows) {
             setFullPreview(true);
