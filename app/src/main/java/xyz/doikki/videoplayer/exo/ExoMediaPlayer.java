@@ -455,17 +455,19 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                     : naturalHeightFraction(cue);
             if (h0 <= 0f) h0 = 0.1f;
 
-            // ===== 2. 水平方向 =====
+            // ===== 2. 水平方向：宽、高必须共用同一个倍数 =====
+            // 曾经这里按 h0 分支把宽度封顶（h0<0.8 卡 0.95），PGS 是“满宽矮条”（size=1.0、h0≈0.06），
+            // 于是宽度被钉在 0.95、高度却继续乘 s，结果只长高不长宽、字幕被纵向拉扁；
+            // VobSub 因 h0≈1 走了 3.0 分支才没暴露。现在宽度不再单独封顶，和高度同用 sEff，天然等比。
             float w = cue.size;
             if (w == Cue.DIMEN_UNSET || w <= 0f) w = 0.75f;
-            float newW = w * s;
-            // 整幅子图（VobSub，H0 接近 1）放开 0.95 上限，否则宽度封顶、高度继续长会被纵向压扁
-            float maxW = (h0 >= 0.8f) ? 3.0f : 0.95f;
-            if (newW > maxW) newW = maxW;
-            if (newW < 0.08f) newW = 0.08f;
+
+            float sEff = s;
+            if (w * sEff < 0.08f) sEff = 0.08f / w;   // 仅保留一个宽度下限，避免缩小到看不见
+            float newW = w * sEff;
 
             float pos = 0.5f;
-            if (!mForceCenterBitmap) {
+            if (!mForceCenterBitmap && newW < 1f) {
                 float c = cue.position;
                 if (c == Cue.DIMEN_UNSET) c = 0.5f;
                 if (c < newW / 2f) c = newW / 2f;
@@ -478,7 +480,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                     .setPosition(pos)
                     .setPositionAnchor(Cue.ANCHOR_TYPE_MIDDLE);
 
-            // ===== 3. 垂直方向：底边钉死、向上放大 =====
+            // ===== 3. 垂直方向：底边钉死、向上放大（高度同样用 sEff，与宽度锁死同一比例） =====
             int originalLineType = cue.lineType;
             if (originalLineType == Cue.TYPE_UNSET) {
                 originalLineType = Cue.LINE_TYPE_FRACTION;
@@ -505,9 +507,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
                 b.setLine(bottom0, Cue.LINE_TYPE_FRACTION);
                 b.setLineAnchor(Cue.ANCHOR_TYPE_END);
-                b.setBitmapHeight(h0 * s);
+                b.setBitmapHeight(h0 * sEff);
             } else if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
-                b.setBitmapHeight(h0 * s);
+                b.setBitmapHeight(h0 * sEff);
             }
 
             out.add(b.build());
