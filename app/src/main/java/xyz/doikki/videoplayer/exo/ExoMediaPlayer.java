@@ -430,87 +430,96 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         mOnBitmapCueStateChanged = listener;
     }
 
-    private List<Cue> scaleBitmapCues(List<Cue> cues) {
-        if (cues == null || cues.isEmpty()) return cues;
+private List<Cue> scaleBitmapCues(List<Cue> cues) {
+    if (cues == null || cues.isEmpty()) return cues;
 
-        float s = mBitmapCueScale;
-        if (s <= 0f) s = 1f;
-        if (s < 0.3f) s = 0.3f;
-        if (s > 3.0f) s = 3.0f;
+    float s = mBitmapCueScale;
+    if (s <= 0f) s = 1f;
+    if (s < 0.3f) s = 0.3f;
+    if (s > 3.0f) s = 3.0f;
 
-        List<Cue> out = new ArrayList<>(cues.size());
+    List out = new ArrayList<>(cues.size());
 
-        for (Cue cue : cues) {
-            if (cue.bitmap == null) {
-                out.add(cue);
-                continue;
-            }
-
-            // ===== 水平方向处理 =====
-            final int anchor = Cue.ANCHOR_TYPE_MIDDLE;
-            float w = cue.size;
-            if (w == Cue.DIMEN_UNSET || w <= 0f) w = 0.75f;
-            float newW = w * s;
-            if (newW > 0.95f) newW = 0.95f;
-            if (newW < 0.08f) newW = 0.08f;
-
-            float pos = 0.5f;
-            if (!mForceCenterBitmap) {
-                float c = cue.position;
-                if (c == Cue.DIMEN_UNSET) c = 0.5f;
-                if (c < newW / 2f) c = newW / 2f;
-                if (c > 1f - newW / 2f) c = 1f - newW / 2f;
-                pos = c;
-            }
-
-            Cue.Builder b = cue.buildUpon()
-                    .setSize(newW)
-                    .setPosition(pos)
-                    .setPositionAnchor(anchor);
-
-            // ========== 垂直方向处理 ==========
-            float oldH = (cue.bitmapHeight == Cue.DIMEN_UNSET) ? 0f : cue.bitmapHeight;
-            float newH = oldH * s;
-
-            int originalLineType = cue.lineType;
-            if (originalLineType == Cue.TYPE_UNSET) {
-                originalLineType = Cue.LINE_TYPE_FRACTION;
-            }
-
-            if (originalLineType == Cue.LINE_TYPE_FRACTION) {
-                float originalLine = (cue.line == Cue.DIMEN_UNSET) ? 0f : cue.line;
-                int originalLineAnchor = cue.lineAnchor;
-
-                float factor;
-                if (originalLineAnchor == Cue.ANCHOR_TYPE_END) {
-                    factor = 0f;            // 底边固定
-                } else if (originalLineAnchor == Cue.ANCHOR_TYPE_MIDDLE) {
-                    factor = 0.5f;          // 中心固定
-                } else {
-                    factor = 1f;            // START（PGS 默认）
-                }
-
-                float newLine = originalLine + (oldH - newH) * factor;
-
-                // 边界保护：line 是相对视图高度的比例，越界会直接画到视图外
-                if (newLine < 0.0f) newLine = 0.0f;
-                if (newLine > 1f) newLine = 1f;
-
-                b.setLine(newLine, Cue.LINE_TYPE_FRACTION);
-                b.setLineAnchor(
-                        originalLineAnchor == Cue.TYPE_UNSET
-                                ? Cue.ANCHOR_TYPE_START
-                                : originalLineAnchor);
-            }
-            // ========== 方向处理完成 ===========
-
-            if (cue.bitmapHeight != Cue.DIMEN_UNSET) {
-                b.setBitmapHeight(newH);
-            }
-            out.add(b.build());
+    for (Cue cue : cues) {
+        if (cue.bitmap == null) {
+            out.add(cue);
+            continue;
         }
-        return out;
+
+        // 1. 原始“高度占字幕区比例”H0：优先用解码器给的 bitmapHeight
+        float H0 = (cue.bitmapHeight != Cue.DIMEN_UNSET && cue.bitmapHeight > 0f)
+                ? cue.bitmapHeight
+                : naturalHeightFraction(cue);
+        if (H0 <= 0f) H0 = 0.1f;
+
+        // 2. 原始“底边”位置（0~1）；注意位图字幕 line 恒为比例
+        float line = (cue.line == Cue.DIMEN_UNSET) ? 0f : cue.line;
+        float bottom0;
+        switch (cue.lineAnchor) {
+            case Cue.ANCHOR_TYPE_END:
+                bottom0 = line;              // line 就是底边
+                break;
+            case Cue.ANCHOR_TYPE_MIDDLE:
+                bottom0 = line + H0 / 2f;    // line 是中心
+                break;
+            default:                          // START / TYPE_UNSET：line 是顶边
+                bottom0 = line + H0;
+                break;
+        }
+        if (bottom0 < 0f) bottom0 = 0f;
+        if (bottom0 > 1f) bottom0 = 1f;
+
+        // 3. 放大到顶边为止（想要“顶边允许被裁”就删掉这段，直接用 s）
+        float sEff = s;
+        if (H0 * sEff > bottom0) {
+            sEff = bottom0 / H0;
+            if (sEff < 0.3f) sEff = 0.3f;
+        }
+
+        // 4. 水平方向：沿用你原来的写法
+        float w = (cue.size == Cue.DIMEN_UNSET || cue.size <= 0f) ? 0.75f : cue.size;
+        float newW = w * sEff;
+        if (newW > 0.95f) newW = 0.95f;
+        if (newW < 0.08f) newW = 0.08f;
+
+        float pos = 0.5f;
+        if (!mForceCenterBitmap) {
+            float c = cue.position;
+            if (c == Cue.DIMEN_UNSET) c = 0.5f;
+            if (c < newW / 2f) c = newW / 2f;
+            if (c > 1f - newW / 2f) c = 1f - newW / 2f;
+            pos = c;
+        }
+
+        // 5. 底边钉死、向上放大
+        Cue.Builder b = cue.buildUpon()
+                .setSize(newW)
+                .setPosition(pos)
+                .setPositionAnchor(Cue.ANCHOR_TYPE_MIDDLE)
+                .setLine(bottom0, Cue.LINE_TYPE_FRACTION)
+                .setLineAnchor(Cue.ANCHOR_TYPE_END)
+                .setBitmapHeight(H0 * sEff);
+
+        out.add(b.build());
     }
+    return out;
+}
+
+// 解码器没给 bitmapHeight 时，用位图宽高比 + 字幕区宽高比，从宽度比例换算高度比例
+private float naturalHeightFraction(Cue cue) {
+    float w = (cue.size == Cue.DIMEN_UNSET || cue.size <= 0f) ? 0.75f : cue.size;
+    int bw = cue.bitmap.getWidth();
+    int bh = cue.bitmap.getHeight();
+    if (bw <= 0 || bh <= 0) return 0.1f;
+    float viewRatio = 16f / 9f;
+    if (mExoSubtitleView != null
+            && mExoSubtitleView.getWidth() > 0
+            && mExoSubtitleView.getHeight() > 0) {
+        viewRatio = (float) mExoSubtitleView.getWidth() / mExoSubtitleView.getHeight();
+    }
+    return w * ((float) bh / bw) * viewRatio;
+}
+
 
     /** xuameng 设置位图字幕(PGS)缩放倍数  在playfragment.java中调用 防止大字幕时下部被裁切 */
     public void setBitmapSubtitleScale(float scale) {
