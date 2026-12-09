@@ -509,7 +509,6 @@ public class VodController extends BaseController {
                     iv_circle_bg.setLayoutParams(params);
                 }
             } else {
-                MxuamengMusic.setVisibility(GONE);
                 iv_circle_bg.setVisibility(GONE);
             } //xuameng音乐播放时图标判断完
             if(mLrcView.getVisibility() == View.VISIBLE) {  
