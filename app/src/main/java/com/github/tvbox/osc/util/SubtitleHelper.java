@@ -4,6 +4,12 @@ import android.app.Activity;
 
 import com.orhanobut.hawk.Hawk;
 
+/**
+ * @author xuameng
+ * @date :2026/12/09 新增字幕移动
+ * @description:
+ */
+
 public class SubtitleHelper {
 
     public static int getSubtitleTextAutoSize(Activity activity) {
