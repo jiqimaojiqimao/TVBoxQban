@@ -178,9 +178,9 @@ public class PlayFragment extends BaseLazyFragment {
             mController.mSubtitleView.setTextSize(size);
             mController.mExoSubtitleView.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, size); //xuameng EXO调整非图形字幕大小
             applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
+            applySubtitleOffset(SubtitleHelper.getTextOffset()); //xuameng 全屏/小窗切换后按新尺寸重算字幕上下偏移
             mController.mLrcView.setNormalTextSize(size);   //xuameng 设置LRC歌词 全屏非全屏状态同步
             mController.mLrcView.setHighlightTextSize(size);  //xuameng 设置LRC歌词 全屏非全屏状态同步
-            applySubtitleOffset(SubtitleHelper.getTextOffset()); //xuameng 全屏/小窗切换后按新尺寸重算字幕上下偏移
         } else if (event.type == RefreshEvent.TYPE_PAUSE_VOD) {
             mController.mPauseIngXu();   //xuameng 全屏时如果是暂停状态就显示暂停图标
         } else if (event.type == RefreshEvent.TYPE_SET_DANMU_SETTINGS) { //xuameng 弹幕
