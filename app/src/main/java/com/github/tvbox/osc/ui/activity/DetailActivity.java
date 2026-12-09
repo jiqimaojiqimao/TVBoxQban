@@ -1640,14 +1640,14 @@ public class DetailActivity extends BaseActivity {
     }
 
     void enterFullPreview() {
-        setFullPreview(true);
         playFragment.isFullPreview(true);   //xuameng 非小窗口模式返回后播放BUG
+        setFullPreview(true);
         setMusicImageSize(true);
     }
 
     void exitFullPreview() {
-        setFullPreview(false);
         playFragment.isFullPreview(false);   //xuameng 非小窗口模式返回后播放BUG
+        setFullPreview(false);
         setMusicImageSize(false);
     }
 
