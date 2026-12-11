@@ -362,6 +362,7 @@ public class VideoActivity extends BaseActivity {
                 FastClickCheckUtil.check(v);
                 // 调用提取的方法
                 switchToPlayingSourceAndScroll();   //xuameng长按播放滚动
+                App.showToastShort(VideoActivity.this, "已滚动到当前播放剧集！");
                 return true;
             }
         });
@@ -1673,7 +1674,7 @@ public class VideoActivity extends BaseActivity {
         tvDesc.setFocusable(!fullWindows);      //xuameng 内容简介
         tvPush.setFocusable(!fullWindows);    //xuameng 远程推送
         llPlayerFragmentContainerBlock.setFocusable(!fullWindows);
-        if (!showPreview && !fullWindows && playFragment != null) {    //xuameng如果显示小窗口播放就释放视频，修复退出还显示暂停图标等图标的BUG
+        if (!showPreview && !fullWindows && playFragment != null) {     //xuameng如果不显示小窗口就释放视频，修复退出还显示暂停图标等图标的BUG
             try {
                 playFragment.pauseForHidden();
                 isPushUrl = false;
@@ -1814,7 +1815,6 @@ public class VideoActivity extends BaseActivity {
     
         // 4. 立即检查是否需要直接执行选择（避免滚动不触发）
         safeSelectMGridView(vodInfo.playIndex); 
-        App.showToastShort(VideoActivity.this, "已滚动到当前播放剧集！");
     }
 
     private void switchTomGridViewFlag() {  //xuameng 自动滚动到当前播放源
