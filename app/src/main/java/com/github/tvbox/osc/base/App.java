@@ -106,7 +106,7 @@ public class App extends MultiDexApplication {
         // Hawk
         Hawk.init(this).build();
         Hawk.put(HawkConfig.DEBUG_OPEN, false);      //xuameng调试模式  默认关闭   2222开启
-        Hawk.put(HawkConfig.PLAYER_IS_LIVE, false);
+        Hawk.put(HawkConfig.PLAYER_IS_LIVE, false);  //判断是否是直播界面
         putDefault(HawkConfig.PLAY_TYPE, 1);         //播放器: 0=系统, 1=IJK, 2=Exo
         putDefault(HawkConfig.HOME_REC, 0);          // Home Rec 0=豆瓣, 1=推荐, 2=历史
         putDefault(HawkConfig.IJK_CODEC, "硬解码");  // IJK Render 软解码, 硬解码
@@ -120,7 +120,7 @@ public class App extends MultiDexApplication {
         putDefault(HawkConfig.HOME_REC_STYLE, true);    //xuameng 首页多行  默认开启
         putDefault(HawkConfig.HOME_DEFAULT_SHOW, false);    //xuameng 直进直播  默认关闭
         putDefault(HawkConfig.M3U8_PURIFY, false);    //xuameng 去除广告  默认关闭
-        putDefault(HawkConfig.PLAY_RENDER, 0);       //xuameng 渲染方式 0 TextureView 1 SurfaceView
+        putDefault(HawkConfig.PLAY_RENDER, 1);       //xuameng 渲染方式 0 TextureView 1 SurfaceView
         putDefault(HawkConfig.LIVE_MUSIC_ANIMATION, false);       //xuameng 直播音乐动画  默认关闭
         putDefault(HawkConfig.VOD_MUSIC_ANIMATION, false);       //xuameng 点播音乐动画   默认关闭
         putDefault(HawkConfig.EXO_PLAY_SELECTCODE, 0);       //xuameng exo解码动态选择  默认0为不选择
@@ -159,7 +159,7 @@ public class App extends MultiDexApplication {
     public static P2PClass getp2p() {
         try {
             if (p == null) {
-				// p = new P2PClass(instance.getExternalCacheDir().getAbsolutePath());     
+                // p = new P2PClass(instance.getExternalCacheDir().getAbsolutePath());     
                 p = new P2PClass(instance.getCacheDir().getAbsolutePath());  //xuameng修复某些设备不能建立cachedir目录
             }
             return p;
