@@ -147,10 +147,19 @@ public class DetailActivity extends BaseActivity {
     private String preFlag="";
     private String realUrl="";
     private V7GridLayoutManager mGridViewLayoutMgr = null;
+
+    // xuameng 各处 postDelayed 递归重试的次数上限计数
+    private static final int MAX_POST_RETRY = 50;  //重试的次数上限计数
+    private int mPostRetryCount = 0;        // postDelayedWithRetry
+    private int mScrollRetryCount = 0;      // customSeriesScrollPos
+    private int mRefreshListRetryCount = 0; // safeRefreshList
+    private int mSelectRetryCount = 0;      // safeSelectMGridView
+    private int mSelectFlagRetryCount = 0;  // safeSelectMGridViewFlag
     private HashMap<String, String> mCheckSources = null;
     private final ArrayList<String> seriesGroupOptions = new ArrayList<>();
     private View currentSeriesGroupView;
     private int GroupCount;
+    private android.view.ViewTreeObserver.OnGlobalFocusChangeListener mGlobalFocusChangeListener;  //xuameng 焦点锁定期兜底
     private Handler mHandler = new Handler();  //xuameng 新增推送
     private volatile boolean isActivityDestroyed = false;  //xuameng判断页面是否已关闭
     boolean showPreview = Hawk.get(HawkConfig.SHOW_PREVIEW, true);  //xuameng true是显示小窗口,false是不显示小窗口
@@ -266,6 +275,10 @@ public class DetailActivity extends BaseActivity {
         };
         mSeriesGroupView.setAdapter(seriesGroupAdapter);
 
+        //xuameng 记录节目源、节目组供焦点锁定期间临时屏蔽子项、解锁后还原
+        mFlagDescendantFocusability = mGridViewFlag.getDescendantFocusability();
+        mGroupDescendantFocusability = mSeriesGroupView.getDescendantFocusability();
+
         //禁用播放地址焦点
         tvPlayUrl.setFocusable(false);
 
@@ -294,7 +307,12 @@ public class DetailActivity extends BaseActivity {
                     }
 
                     vodInfo.reverse();
-                    vodInfo.playIndex=(vodInfo.seriesMap.get(vodInfo.playFlag).size()-1)-vodInfo.playIndex;
+                    List<VodInfo.VodSeries> sortList = vodInfo.seriesMap.get(vodInfo.playFlag);
+                    if (sortList != null) {
+                        vodInfo.playIndex = (sortList.size() - 1) - vodInfo.playIndex;
+                        if (vodInfo.playIndex < 0) vodInfo.playIndex = 0;
+                        if (vodInfo.playIndex >= sortList.size()) vodInfo.playIndex = sortList.size() - 1;
+                    }
 			   
                     setSeriesGroupOptions();
                     seriesAdapter.notifyDataSetChanged();
@@ -303,17 +321,8 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        tvSort.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override         //xuameng许大师制作焦点变大
-	        public void onFocusChange(View v, boolean hasFocus){
-                if (hasFocus){
-                    v.animate().scaleX(1.10f).scaleY(1.10f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }else{
-                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }
-            }
-        });
-        //xuameng : end
+        bindBottomButtonFocus(tvSort);  //xuameng 图标放大动画
+
         ivThumb.setOnClickListener(new View.OnClickListener() {         //xuameng播放窗口点击图片播放视频
             @Override
             public void onClick(View v) {
@@ -331,17 +340,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-       tvPush.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override         //xuameng许大师制作焦点变大
-            public void onFocusChange(View v, boolean hasFocus){
-                if (hasFocus){
-                    v.animate().scaleX(1.10f).scaleY(1.10f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }else{
-                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }
-            }
-        });
-        //xuameng : end
+        bindBottomButtonFocus(tvPush); //xuameng 图标放大动画
 
         tvPlay.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -381,17 +380,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        tvPlay.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override         //xuameng许大师制作焦点变大
-            public void onFocusChange(View v, boolean hasFocus){
-                if (hasFocus){
-                    v.animate().scaleX(1.10f).scaleY(1.10f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }else{
-                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }
-            }
-        });
-        //xuameng : end
+        bindBottomButtonFocus(tvPlay);  //xuameng 图标放大动画
 
         tvQuickSearch.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -426,17 +415,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        tvQuickSearch.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override         //xuameng许大师制作焦点变大
-            public void onFocusChange(View v, boolean hasFocus){
-                if (hasFocus){
-                    v.animate().scaleX(1.10f).scaleY(1.10f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }else{
-                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }
-            }
-        });
-        //xuameng : end
+        bindBottomButtonFocus(tvQuickSearch); //xuameng 图标放大动画
 
         tvCollect.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -455,17 +434,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        tvCollect.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override         //xuameng许大师制作焦点变大
-            public void onFocusChange(View v, boolean hasFocus){
-                if (hasFocus){
-                    v.animate().scaleX(1.10f).scaleY(1.10f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }else{
-                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }
-            }
-        });
-        //xuameng : end
+        bindBottomButtonFocus(tvCollect);  //xuameng 图标放大动画
 
         tvPlayUrl.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -486,6 +455,7 @@ public class DetailActivity extends BaseActivity {
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
+                        if (mVideo == null) return;
                         DescDialog dialog = new DescDialog(mContext);
                         //  dialog.setTip("内容简介");
                         dialog.setDescribe(removeHtmlTag(mVideo.des));
@@ -495,17 +465,7 @@ public class DetailActivity extends BaseActivity {
             }
         });
 
-        tvDesc.setOnFocusChangeListener(new View.OnFocusChangeListener() {
-            @Override         //xuameng许大师制作焦点变大
-            public void onFocusChange(View v, boolean hasFocus){
-                if (hasFocus){
-                    v.animate().scaleX(1.10f).scaleY(1.10f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }else{
-                    v.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300).setInterpolator(new BounceInterpolator()).start();
-                }
-            }
-        });
-        //xuameng : end
+        bindBottomButtonFocus(tvDesc); //xuameng 图标放大动画
 
         tvDesc.setOnLongClickListener(new View.OnLongClickListener() {  //xuameng内容简介长按复制
             @Override
@@ -515,6 +475,7 @@ public class DetailActivity extends BaseActivity {
                     @Override
                     public void run() {
                         FastClickCheckUtil.check(v);
+                        if (mVideo == null) return;
                         ClipboardManager clipprofile = (ClipboardManager)getSystemService(mContext.CLIPBOARD_SERVICE);
                         String cpContent = removeHtmlTag(mVideo.des);
                         ClipData clipData = ClipData.newPlainText(null, cpContent);
@@ -544,7 +505,11 @@ public class DetailActivity extends BaseActivity {
 
         mGridViewFlag.setOnItemListener(new TvRecyclerView.OnItemListener() {
             private void refresh(View itemView, int position) {
-                if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
+                if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+                    return;
+                }
+                //xuameng 焦点锁定期间不能刷新防止死循环
+                if (mGridFocusHolding) {
                     return;
                 }
                 String newFlag = seriesFlagAdapter.getData().get(position).name;
@@ -600,16 +565,20 @@ public class DetailActivity extends BaseActivity {
             @Override
             public void onItemClick(BaseQuickAdapter adapter, View view, int position) {
                 FastClickCheckUtil.check(view);
-                if (vodInfo != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
+                if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null && vodInfo.seriesMap.get(vodInfo.playFlag) != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
                     boolean reload = false;
-                    for (int j = 0; j < vodInfo.seriesMap.get(vodInfo.playFlag).size(); j++) {
+                    int dataCount = seriesAdapter.getData().size();
+                    int loopCount = Math.min(vodInfo.seriesMap.get(vodInfo.playFlag).size(), dataCount); //xuameng 取adapter与seriesMap较小长度防越界
+                    for (int j = 0; j < loopCount; j++) {
                         seriesAdapter.getData().get(j).selected = false;
                         seriesAdapter.notifyItemChanged(j);
                     }
                     //解决倒叙不刷新
                     if (vodInfo.playIndex != position) {
-                        seriesAdapter.getData().get(position).selected = true;
-                        seriesAdapter.notifyItemChanged(position);
+                        if (position >= 0 && position < dataCount) { //xuameng 切源瞬间adapter可能短于seriesMap，防越界
+                            seriesAdapter.getData().get(position).selected = true;
+                            seriesAdapter.notifyItemChanged(position);
+                        }
                         vodInfo.playIndex = position;
 
                         reload = true;
@@ -619,8 +588,10 @@ public class DetailActivity extends BaseActivity {
                         reload = true;
                     }
 
-                    seriesAdapter.getData().get(vodInfo.playIndex).selected = true;
-                    seriesAdapter.notifyItemChanged(vodInfo.playIndex);
+                    if (vodInfo.playIndex >= 0 && vodInfo.playIndex < dataCount) { //xuameng 防止越界
+                        seriesAdapter.getData().get(vodInfo.playIndex).selected = true;
+                        seriesAdapter.notifyItemChanged(vodInfo.playIndex);
+                    }
                     //选集全屏 想选集不全屏的注释下面一行
                     if (showPreview && !fullWindows){
                         enterFullPreview();
@@ -642,9 +613,10 @@ public class DetailActivity extends BaseActivity {
 
             @Override
             public void onItemSelected(TvRecyclerView parent, View itemView, int position) {
+                if (mGridFocusHolding) return;   //xuameng 锁定期间避免触发刷新
                 TextView txtView = itemView.findViewById(R.id.tvSeriesGroup);
                 txtView.setTextColor(mContext.getResources().getColor(R.color.color_02F8E1));
-                if (vodInfo != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
+                if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null && vodInfo.seriesMap.get(vodInfo.playFlag) != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
                     int targetPos = position * GroupCount+1;
                     customSeriesScrollPos(targetPos);
                 }
@@ -662,7 +634,7 @@ public class DetailActivity extends BaseActivity {
                 FastClickCheckUtil.check(view);
                 TextView newTxtView = view.findViewById(R.id.tvSeriesGroup);
                 newTxtView.setTextColor(mContext.getResources().getColor(R.color.color_02F8E1));
-                if (vodInfo != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
+                if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null && vodInfo.seriesMap.get(vodInfo.playFlag) != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
                     int targetPos =  position * GroupCount+1;
 //                    mGridView.scrollToPosition(targetPos);
                     customSeriesScrollPos(targetPos);
@@ -677,6 +649,15 @@ public class DetailActivity extends BaseActivity {
         });
         mGridView.setOnFocusChangeListener((view, b) -> onGridViewFocusChange(view, b));
 
+        //xuameng 焦点锁定期兜底
+        mGlobalFocusChangeListener = (oldFocus, newFocus) -> {
+            if (!mGridFocusHolding) return;
+            if (newFocus == null || isInGridView(newFocus)) return;
+            mFocusHandler.removeCallbacks(mPullFocusBackRunnable);
+            mFocusHandler.post(mPullFocusBackRunnable);
+        };
+        mGridView.getViewTreeObserver().addOnGlobalFocusChangeListener(mGlobalFocusChangeListener);
+
         setLoadSir(llLayout);
         if (fullWindows) {
             setFullPreview(true);
@@ -686,15 +667,18 @@ public class DetailActivity extends BaseActivity {
     //解决类似海贼王的超长动漫 焦点滚动失败的问题
     void customSeriesScrollPos(int targetPos) {   //xuameng 确保一定滚动
         // 如果 LayoutManager 为空，延迟重试
-        if (mGridViewLayoutMgr == null || mGridView == null) {
+        if (mGridView == null) return;
+        if (mGridViewLayoutMgr == null) {
+            if (mScrollRetryCount++ >= MAX_POST_RETRY) { mScrollRetryCount = 0; return; } //xuameng 限制重试次数，避免无限递归
             mGridView.postDelayed(new Runnable() {
                 @Override
                 public void run() {
                     customSeriesScrollPos(targetPos);
                 }
-            }, 100); // 延迟100ms重试
+            }, 20); // 延迟20ms重试
             return;
         }
+        mScrollRetryCount = 0;
     
         // 正常执行滚动逻辑
         mGridViewLayoutMgr.scrollToPositionWithOffset(targetPos>10?targetPos - 10:0, 0);
@@ -704,13 +688,194 @@ public class DetailActivity extends BaseActivity {
                 mGridViewLayoutMgr.startSmoothScroll(smoothScroller);
                 mGridView.smoothScrollToPosition(targetPos);
             }
-        }, 50);
+        }, 20);
     }
 
     private void onGridViewFocusChange(View view, boolean hasFocus) {
         if (llPlayerFragmentContainerBlock.getVisibility() != View.VISIBLE) return;
+        //xuameng 锁定期间避免获取焦点
+        if (mGridFocusHolding) {
+            llPlayerFragmentContainerBlock.setFocusable(false);
+            return;
+        }
         llPlayerFragmentContainerBlock.setFocusable(!hasFocus);
     }
+
+    // ==================== xuameng 焦点防闪跳处理 ====================
+    private final Handler mFocusHandler = new Handler(Looper.getMainLooper());
+
+    private boolean mGridFocusHolding = false;   // 是否正处于焦点锁定状态中
+
+    private int mPullFocusBackCount = 0;         //xuameng 兜底拉回次数上限
+    private int mGridFocusHoldRetry = 0;
+    private int mGridFocusHoldStable = 0;
+
+    //详情页节目源、节目组焦点
+    private int mFlagDescendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS;  
+    private int mGroupDescendantFocusability = ViewGroup.FOCUS_AFTER_DESCENDANTS;
+
+    private static final int FOCUS_HOLD_MAX_RETRY = 200;    // 最长约 4 秒
+    private static final long FOCUS_HOLD_INTERVAL = 20L;    // 重试间隔
+    private static final int FOCUS_HOLD_STABLE_NEED = 4;    // 连续 4 帧（约 80ms）稳定才开闸
+
+    //详情页按键统一开关焦点
+    private void setDetailButtonsFocusable(boolean focusable) {
+        if (tvPlay != null) tvPlay.setFocusable(focusable);
+        if (tvSort != null) tvSort.setFocusable(focusable);
+        if (tvCollect != null) tvCollect.setFocusable(focusable);
+        if (tvQuickSearch != null) tvQuickSearch.setFocusable(focusable);
+        if (tvDesc != null) tvDesc.setFocusable(focusable);
+        if (tvPush != null) tvPush.setFocusable(focusable);
+        if (llPlayerFragmentContainerBlock != null) {
+            //与 onGridViewFocusChange 的规则保持一致：网格不持焦且播放区可见时才可聚焦
+            llPlayerFragmentContainerBlock.setFocusable(focusable
+                    && llPlayerFragmentContainerBlock.getVisibility() == View.VISIBLE
+                    && (mGridView == null || !mGridView.hasFocus()));
+        }
+    }
+
+    //xuameng 图标放大动画
+    private void bindBottomButtonFocus(final View v) {
+        v.setOnFocusChangeListener((view, hasFocus) -> {
+            if (hasFocus) {
+                view.animate().scaleX(1.10f).scaleY(1.10f).setDuration(300)
+                        .setInterpolator(new BounceInterpolator()).start();
+            } else {
+                view.animate().scaleX(1.0f).scaleY(1.0f).setDuration(300)
+                        .setInterpolator(new BounceInterpolator()).start();
+            }
+        });
+    }
+
+    //节目源、节目组焦点开关
+    private void setSideListsFocusable(boolean focusable) {
+        if (mGridViewFlag != null) {
+            mGridViewFlag.setFocusable(focusable);
+            mGridViewFlag.setDescendantFocusability(focusable
+                    ? mFlagDescendantFocusability
+                    : ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        }
+        if (mSeriesGroupView != null) {
+            mSeriesGroupView.setFocusable(focusable);
+            mSeriesGroupView.setDescendantFocusability(focusable
+                    ? mGroupDescendantFocusability
+                    : ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        }
+    }
+
+    //xuameng焦点锁定控制
+    private void holdFocusOnGrid() {
+        mGridFocusHolding = true;
+        mGridFocusHoldRetry = 0;
+        mGridFocusHoldStable = 0;
+        mPullFocusBackCount = 0;
+        if (mGridView != null) {
+            mGridView.setFocusable(true);
+            if (mGridView.getVisibility() == View.VISIBLE && !mGridView.hasFocus()) {
+                mGridView.requestFocus();
+            }
+        }
+        setDetailButtonsFocusable(false);
+        setSideListsFocusable(false);
+        mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
+        mFocusHandler.removeCallbacks(mPullFocusBackRunnable);
+        mFocusHandler.post(mGridFocusHoldRunnable);
+    }
+
+    private final Runnable mGridFocusHoldRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (mGridView == null || mGridView.getVisibility() != View.VISIBLE) {
+                //网格不可见解除锁定
+                mGridFocusHolding = false;
+                mGridFocusHoldStable = 0;
+                if (!fullWindows) {                   // 小窗口下网格不可见属异常，直接把闸开回来
+                    setDetailButtonsFocusable(true);
+                    setSideListsFocusable(true);
+                }
+                return;
+            }
+            if (isActivityDestroyed || isFinishing()) {
+                mGridFocusHolding = false;
+                mGridFocusHoldStable = 0;
+                return;
+            }
+            if (!mGridView.hasFocus()) {
+                mGridView.requestFocus();
+            }
+            boolean stableNow = mGridView.hasFocus()
+                    && !mGridView.isComputingLayout()
+                    && !mGridView.isScrolling()
+                    && mGridView.getChildCount() > 0;
+            if (stableNow) {
+                mGridFocusHoldStable++;
+                if (mGridFocusHoldStable >= FOCUS_HOLD_STABLE_NEED) {
+                    mGridFocusHolding = false;
+                    mGridFocusHoldStable = 0;
+                    if (!mGridView.hasFocus()) mGridView.requestFocus();
+                    setDetailButtonsFocusable(true);
+                    setSideListsFocusable(true);
+                    return;
+                }
+            } else {
+                mGridFocusHoldStable = 0;
+            }
+            if (mGridFocusHoldRetry++ < FOCUS_HOLD_MAX_RETRY) {
+                mFocusHandler.removeCallbacks(this);
+                mFocusHandler.postDelayed(this, FOCUS_HOLD_INTERVAL);
+            } else {
+                mGridFocusHolding = false;
+                mGridFocusHoldStable = 0;
+                if (getCurrentFocus() == null) {
+                    mGridView.requestFocus();
+                }
+                setDetailButtonsFocusable(true);
+                setSideListsFocusable(true);
+            }
+        }
+    };
+
+    //锁定期把焦点拉回选集网格的兜底任务
+    private final Runnable mPullFocusBackRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (mGridView == null || mGridView.getVisibility() != View.VISIBLE){
+                mGridFocusHolding = false;
+                mGridFocusHoldStable = 0;
+                if (!fullWindows) {                   // 小窗口下网格不可见属异常，直接把闸开回来
+                    setDetailButtonsFocusable(true);
+                    setSideListsFocusable(true);
+                }
+				return;
+            }
+            if (!mGridFocusHolding) return;
+            if (mGridView.hasFocus()) return;
+            if (mPullFocusBackCount++ > 60) return;   //最多拉回 60 次，异常情况下也不会无限拉
+            mGridView.requestFocus();
+        }
+    };
+
+    //是否是方向键 / 确定键
+    private boolean isDpadKey(int keyCode) {
+        return keyCode == KeyEvent.KEYCODE_DPAD_UP
+                || keyCode == KeyEvent.KEYCODE_DPAD_DOWN
+                || keyCode == KeyEvent.KEYCODE_DPAD_LEFT
+                || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
+                || keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                || keyCode == KeyEvent.KEYCODE_ENTER;
+    }
+
+    //判断子 View 是否位于选集网格这棵子树里
+    private boolean isInGridView(View v) {
+        View cur = v;
+        while (cur != null) {
+            if (cur == mGridView) return true;
+            android.view.ViewParent p = cur.getParent();
+            cur = (p instanceof View) ? (View) p : null;
+        }
+        return false;
+    }
+    // ==================== xuameng 焦点防闪跳处理 END ====================
 
     private void initCheckedSourcesForSearch() {
         mCheckSources = SearchHelper.getSourcesForSearch();
@@ -718,31 +883,53 @@ public class DetailActivity extends BaseActivity {
 
     private List<Runnable> pauseRunnable = null;
 
+    //xuameng按当前选中的源 + 当前集数，把那一集的安全取出来,避免越界闪退
+    private VodInfo.VodSeries currentSeries() {
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) return null;
+        List<VodInfo.VodSeries> sl = vodInfo.seriesMap.get(vodInfo.playFlag);
+        if (sl == null || sl.isEmpty()) return null;
+        int i = vodInfo.playIndex;
+        if (i < 0 || i >= sl.size()) { i = vodInfo.playIndex = 0; }
+        return sl.get(i);
+    }
+    //xuameng按当前选中的源 + 当前集数，把那一集的安全取出来,避免越界闪退
+    private VodInfo.VodSeries currentSeries(String flag, int index) {
+        if (vodInfo == null || vodInfo.seriesMap == null || flag == null) return null;
+        List<VodInfo.VodSeries> sl = vodInfo.seriesMap.get(flag);
+        if (sl == null || sl.isEmpty()) return null;
+        int i = index;
+        if (i < 0 || i >= sl.size()) i = 0;
+        return sl.get(i);
+    }
+
     private void jumpToPlay() {
-        if (vodInfo != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
-            preFlag = vodInfo.playFlag;
-            //更新播放地址
-            setTextShow(tvPlayUrl, "播放地址：", vodInfo.seriesMap.get(vodInfo.playFlag).get(vodInfo.playIndex).url);
-            // 新增：记录当前播放的源和剧集索引
-            vodInfo.currentPlayFlag = vodInfo.playFlag;
-            vodInfo.currentPlayIndex = vodInfo.playIndex;
-            Bundle bundle = new Bundle();
-            if (!TextUtils.isEmpty(realUrl) && !realUrl.startsWith("push://")) {
-                HISTORY_EXECUTOR.execute(() -> insertVod(firstsourceKey, vodInfo)); //xuameng 历史保存用线程池 解决卡顿
-            }
-            bundle.putString("sourceKey", sourceKey);
-            bundle.putString("videoPic", mVideo.pic);   //xuameng 新增给vod显示旋转图片用
-//            bundle.putSerializable("VodInfo", vodInfo);
-            App.getInstance().setVodInfo(vodInfo);
-            if (showPreview) {
-                ensurePlayFragment();
-                updatePreviewVodInfo();
-                App.getInstance().setVodInfo(previewVodInfo);
-                if (playFragment != null) playFragment.setData(bundle);
-            } else {
-                ensurePlayFragment();
-                if (playFragment != null) playFragment.setData(bundle);
-                enterFullPreview();
+        if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null) {
+            VodInfo.VodSeries seriesItem = currentSeries();
+            if (seriesItem != null) {
+                preFlag = vodInfo.playFlag;
+                //更新播放地址
+                setTextShow(tvPlayUrl, "播放地址：", seriesItem.url);
+                // 新增：记录当前播放的源和剧集索引
+                vodInfo.currentPlayFlag = vodInfo.playFlag;
+                vodInfo.currentPlayIndex = vodInfo.playIndex;
+                Bundle bundle = new Bundle();
+                if (!TextUtils.isEmpty(realUrl) && !realUrl.startsWith("push://")) {
+                    HISTORY_EXECUTOR.execute(() -> insertVod(firstsourceKey, vodInfo)); //xuameng 历史保存用线程池 解决卡顿
+                }
+                bundle.putString("sourceKey", sourceKey);
+                bundle.putString("videoPic", mVideo.pic);   //xuameng 新增给vod显示旋转图片用
+                //bundle.putSerializable("VodInfo", vodInfo);
+                App.getInstance().setVodInfo(vodInfo);
+                if (showPreview) {
+                    ensurePlayFragment();
+                    updatePreviewVodInfo();
+                    App.getInstance().setVodInfo(previewVodInfo);
+                    if (playFragment != null) playFragment.setData(bundle);
+                } else {
+                    ensurePlayFragment();
+                    if (playFragment != null) playFragment.setData(bundle);
+                    enterFullPreview();
+                }
             }
         }
     }
@@ -764,30 +951,32 @@ public class DetailActivity extends BaseActivity {
     }
 
     private void isReverseXu() {       //xuameng 解决倒叙剧集播放错误问题
-        if (vodInfo != null && vodInfo.seriesMap.get(vodInfo.playFlag).size() > 0) {
-            preFlag = vodInfo.playFlag;
-            // 新增：记录当前播放的源和剧集索引
-            vodInfo.currentPlayFlag = vodInfo.playFlag;
-            vodInfo.currentPlayIndex = vodInfo.playIndex;
-            Bundle bundle = new Bundle();
-            if (!TextUtils.isEmpty(realUrl) && !realUrl.startsWith("push://")) {
-                HISTORY_EXECUTOR.execute(() -> insertVod(firstsourceKey, vodInfo)); //xuameng 历史保存用线程池 解决卡顿
+        if (vodInfo != null && vodInfo.seriesMap != null && vodInfo.playFlag != null) {
+            VodInfo.VodSeries seriesItem = currentSeries();
+            if (seriesItem != null) {
+                preFlag = vodInfo.playFlag;
+                // 新增：记录当前播放的源和剧集索引
+                vodInfo.currentPlayFlag = vodInfo.playFlag;
+                vodInfo.currentPlayIndex = vodInfo.playIndex;
+                Bundle bundle = new Bundle();
+                if (!TextUtils.isEmpty(realUrl) && !realUrl.startsWith("push://")) {
+                    HISTORY_EXECUTOR.execute(() -> insertVod(firstsourceKey, vodInfo)); //xuameng 历史保存用线程池 解决卡顿
+                }
+                bundle.putString("sourceKey", sourceKey);
+                App.getInstance().setVodInfo(vodInfo);
+                if (showPreview) {
+                    updatePreviewVodInfo();
+                    App.getInstance().setVodInfo(previewVodInfo); 
+                }
+                // xuameng刷新列表，这会根据当前显示源和播放源的关系设置正确的高亮
+                safeRefreshList(); 
             }
-            bundle.putString("sourceKey", sourceKey);
-            App.getInstance().setVodInfo(vodInfo);
-            if (showPreview) {
-                updatePreviewVodInfo();
-                App.getInstance().setVodInfo(previewVodInfo); 
-            }
-            // xuameng刷新列表，这会根据当前显示源和播放源的关系设置正确的高亮
-            safeRefreshList(); 
         }
     }
 
     @SuppressLint("NotifyDataSetChanged")
     void refreshList() {     //xuameng 不同源选集不准确及 自动播放源不对等问题 切换回正在播放的源可以恢复到正确状态等BUG
-
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
             return;
         }
 
@@ -795,7 +984,9 @@ public class DetailActivity extends BaseActivity {
             vodInfo.playIndex = 0;
         }	
 
-        if (vodInfo.seriesMap.get(vodInfo.playFlag).size() <= vodInfo.playIndex) {
+        List<VodInfo.VodSeries> refreshList = vodInfo.seriesMap.get(vodInfo.playFlag);
+        if (refreshList == null) return;
+        if (refreshList.size() <= vodInfo.playIndex) {
             vodInfo.playIndex = 0;
         }
 
@@ -859,51 +1050,62 @@ public class DetailActivity extends BaseActivity {
     private void safeRefreshList() {     //xuameng 修复我的收藏滚动闪退   频道高亮
         // 检查 RecyclerView 是否处于安全状态
         if (mGridView.isComputingLayout() || mGridView.isScrolling()) {
+            if (mRefreshListRetryCount++ >= MAX_POST_RETRY) { mRefreshListRetryCount = 0; return; } //xuameng 限制重试次数，避免无限递归
             // 延迟执行，避免在布局计算或滚动过程中操作
-            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            mFocusHandler.postDelayed(new Runnable() {
                 @Override
                 public void run() {
+                    if (isActivityDestroyed) { mRefreshListRetryCount = 0; return; } //xuameng 页面已销毁则终止重试
                     safeRefreshList(); 
                 }
             }, 20);
             return;
         }
+        mRefreshListRetryCount = 0;
         refreshList(); 
     }
 
     private void safeSelectMGridView(int i) {     //xuameng 修复我的收藏滚动闪退   频道高亮
         // 检查 RecyclerView 是否处于安全状态
         if (mGridView.isComputingLayout() || mGridView.isScrolling()) {
+            if (mSelectRetryCount++ >= MAX_POST_RETRY) { mSelectRetryCount = 0; return; } //xuameng 限制重试次数，避免无限递归
             // 延迟执行，避免在布局计算或滚动过程中操作
-            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            mFocusHandler.postDelayed(new Runnable() {
                 @Override
                 public void run() {
+                    if (isActivityDestroyed) { mSelectRetryCount = 0; return; } //xuameng 页面已销毁则终止重试
                     safeSelectMGridView(i); 
                 }
             }, 20);
             return;
         }
+        mSelectRetryCount = 0;
         mGridView.setSelection(i);
     }
 
     private void safeSelectMGridViewFlag(int i) {     //xuameng 修复我的收藏滚动闪退   频道高亮
         // 检查 RecyclerView 是否处于安全状态
-        if (mGridView.isComputingLayout() || mGridView.isScrolling()) {
+        if (mGridViewFlag.isComputingLayout() || mGridViewFlag.isScrolling()) {
+            if (mSelectFlagRetryCount++ >= MAX_POST_RETRY) { mSelectFlagRetryCount = 0; return; } //xuameng 限制重试次数，避免无限递归
             // 延迟执行，避免在布局计算或滚动过程中操作
-            new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+            mFocusHandler.postDelayed(new Runnable() {
                 @Override
                 public void run() {
+                    if (isActivityDestroyed) { mSelectFlagRetryCount = 0; return; } //xuameng 页面已销毁则终止重试
                     safeSelectMGridViewFlag(i); 
                 }
             }, 20);
             return;
         }
+        mSelectFlagRetryCount = 0;
         mGridViewFlag.setSelection(i);
     }
 
     @SuppressLint("NotifyDataSetChanged")
     private void setSeriesGroupOptions(){
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) return;
         List<VodInfo.VodSeries> list = vodInfo.seriesMap.get(vodInfo.playFlag);
+        if (list == null) return;
         int listSize = list.size();
         int offset = mGridViewLayoutMgr.getSpanCount();
         seriesGroupOptions.clear();
@@ -970,9 +1172,8 @@ public class DetailActivity extends BaseActivity {
                     }
                     mVideo = absXml.movie.videoList.get(0);
                     mVideo.id = vodId;
-
-                    if (mVideo.sourceKey.contains("配置中心") 
-                        || mVideo.sourceKey.toLowerCase().contains("config")) {  //xuameng 配置中心判断如是就返回
+                    //xuameng 配置中心判断如是就返回
+                    if (mVideo.sourceKey != null && (mVideo.sourceKey.contains("配置中心") || mVideo.sourceKey.toLowerCase().contains("config"))) { 
                         showConfig();
                         return;
                     }
@@ -988,7 +1189,8 @@ public class DetailActivity extends BaseActivity {
 
                     //tvName.setText(mVideo.name);
                     tvName.setText(removeHtmlTag(mVideo.name));
-                    setTextShow(tvSite, "来源：", ApiConfig.get().getSource(firstsourceKey).getName());
+                    SourceBean siteSource = ApiConfig.get().getSource(firstsourceKey);
+                    setTextShow(tvSite, "来源：", siteSource != null ? siteSource.getName() : "🥇聚汇影视");
                     setTextShow(tvYear, "年份：", mVideo.year == 0 ? "" : String.valueOf(mVideo.year));
                     setTextShow(tvArea, "地区：", mVideo.area);
                     setTextShow(tvLang, "语言：", mVideo.lang);
@@ -1082,25 +1284,16 @@ public class DetailActivity extends BaseActivity {
                                 flag.selected = false;
                         }
                         //设置播放地址
-                        setTextShow(tvPlayUrl, "播放地址：", vodInfo.seriesMap.get(vodInfo.playFlag).get(0).url);
-                        realUrl = vodInfo.seriesMap.get(vodInfo.playFlag).get(0).url;
+                        if (vodInfo.seriesMap.get(vodInfo.playFlag) != null && !vodInfo.seriesMap.get(vodInfo.playFlag).isEmpty()) { //xuameng 防止首集列表为空越界
+                            setTextShow(tvPlayUrl, "播放地址：", vodInfo.seriesMap.get(vodInfo.playFlag).get(0).url);
+                            realUrl = vodInfo.seriesMap.get(vodInfo.playFlag).get(0).url;
+                        }
+
+                        //xuameng焦点锁定控制
+                        holdFocusOnGrid();
                         seriesFlagAdapter.setNewData(vodInfo.seriesFlags);
                         mGridViewFlag.scrollToPosition(flagScrollTo);
-
-                        safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
-                        mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
-                            @Override
-                            public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
-                                super.onScrollStateChanged(recyclerView, newState);
-                                if (newState == mGridView.SCROLL_STATE_IDLE) {   //xuameng剧集滚动完成后焦点选择为剧集
-                                    // 滚动已经停止，执行你需要的操作
-                                    //	mGridView.requestFocus();
-                                    safeSelectMGridView(vodInfo.playIndex);
-                                    mGridView.removeOnScrollListener(this);    //xuameng删除滚动监听
-                                }
-                            }
-                        });
-                        safeSelectMGridView(vodInfo.playIndex);
+                        safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
 
                         tvPlay.setNextFocusUpId(R.id.mGridView);   //xuameng上面焦点是选剧集
                         tvQuickSearch.setNextFocusUpId(R.id.mGridView); 
@@ -1128,9 +1321,6 @@ public class DetailActivity extends BaseActivity {
                             App.showToastShort(DetailActivity.this, "接收到推送数据错误！");
                             EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_PLAY_PUSH_ERROR, null));   //xuameng远程推送解析数据为空判断
                         }
-                        if (fullWindows) {
-                            exitFullPreview();
-                        }
                         mGridViewFlag.setVisibility(View.GONE);
                         mGridView.setVisibility(View.GONE);
                         mSeriesGroupView.setVisibility(View.GONE);
@@ -1143,15 +1333,15 @@ public class DetailActivity extends BaseActivity {
                         tvPlayUrl.setEnabled(false);
                         tvPlayUrl.setFocusable(false);
                         mEmptyPlayList.setVisibility(View.VISIBLE);
+                        if (fullWindows) {
+                            exitFullPreview();
+                        }
                     }
                 } else {
                     if (isPushUrl) {  //xuameng 判断推送恢复初始
                         isPushUrl = false;
                         App.showToastShort(DetailActivity.this, "接收到推送数据为空！");
                         EventBus.getDefault().post(new RefreshEvent(RefreshEvent.TYPE_PLAY_PUSH_ERROR, null));   //xuameng远程推送解析数据为空判断
-                    }
-                    if (fullWindows) {
-                        exitFullPreview();
                     }
                     if (isShowConfig){ //xuameng 配置中心判断
                         showConfig();
@@ -1182,6 +1372,9 @@ public class DetailActivity extends BaseActivity {
                     llPlayerFragmentContainer.setVisibility(View.GONE);
                     llPlayerFragmentContainerBlock.setVisibility(View.GONE);
                     ivThumb.setVisibility(View.GONE); 
+                    if (fullWindows) {
+                        exitFullPreview();
+                    }
                 }
             }
         });
@@ -1252,10 +1445,11 @@ public class DetailActivity extends BaseActivity {
                             String originalDisplayFlag = vodInfo.playFlag;
                     
                             // 2. 重要：绝对不改变 currentPlayFlag，保持原来的播放源
-                            if (vodInfo.currentPlayFlag == null) {
-                                vodInfo.currentPlayFlag = vodInfo.playFlag;
-                            }
-                    
+                            if (vodInfo.currentPlayFlag == null) { 
+                                vodInfo.currentPlayFlag = vodInfo.playFlag; 
+                                if (vodInfo.currentPlayFlag == null) return; 
+                            }   
+							
                             // 3. 更新当前播放源的索引
                             vodInfo.currentPlayIndex = newIndex;
                     
@@ -1307,10 +1501,10 @@ public class DetailActivity extends BaseActivity {
                                     }
                                 }
                             }
-                    
+							
                             // 7. 关键修复：确保UI刷新 - 无论显示源和播放源是否相同，都要刷新UI
                             updateSeriesAdapterData();
-                    
+
                             // 8. 关键修复：保存历史记录时使用临时变量确保正确性
                             // 创建临时VodInfo副本，确保保存时使用正确的播放源信息
                             VodInfo saveVodInfo = new VodInfo();
@@ -1347,6 +1541,7 @@ public class DetailActivity extends BaseActivity {
                             }
                         }
                     } else if (event.obj instanceof JSONObject) {    //xuameng保存播放器配置
+                        if (vodInfo == null) return;
                         vodInfo.playerCfg = ((JSONObject) event.obj).toString();
                         //保存历史
                         if (!TextUtils.isEmpty(realUrl) && !realUrl.startsWith("push://")) {
@@ -1391,6 +1586,7 @@ public class DetailActivity extends BaseActivity {
         if (event.type == RefreshEvent.TYPE_PUSH_VOD) {
             if (event.obj != null) {
                 List<String> data = (List<String>) event.obj;
+                if (data == null || data.size() < 2) return;
                 OkGo.getInstance().cancelTag("pushVod");
                 OkGo.<String>post("http://" + data.get(0) + ":" + data.get(1) + "/action")
                         .tag("pushVod")
@@ -1524,7 +1720,12 @@ public class DetailActivity extends BaseActivity {
                 playIndexForNote = vodInfo.playIndex;
             }
         
-            vodInfo.playNote = vodInfo.seriesMap.get(playFlagForNote).get(playIndexForNote).name;
+            VodInfo.VodSeries noteSeries = currentSeries(playFlagForNote, playIndexForNote);
+            if (noteSeries != null) {
+                vodInfo.playNote = noteSeries.name;
+            } else {
+                vodInfo.playNote = "";
+            }
         } catch (Throwable th) {
             vodInfo.playNote = "";
         }
@@ -1536,7 +1737,6 @@ public class DetailActivity extends BaseActivity {
 
     @Override
     protected void onDestroy() {
-        super.onDestroy();
         isActivityDestroyed = true;
         try {
             if (searchExecutorService != null) {
@@ -1549,6 +1749,13 @@ public class DetailActivity extends BaseActivity {
         if (mHandler != null) {
             mHandler.removeCallbacksAndMessages(null);
         }
+        if (mFocusHandler != null) {
+            mFocusHandler.removeCallbacksAndMessages(null);
+        }
+        if (mGlobalFocusChangeListener != null && mGridView != null && mGridView.getViewTreeObserver() != null && mGridView.getViewTreeObserver().isAlive()) {
+            mGridView.getViewTreeObserver().removeOnGlobalFocusChangeListener(mGlobalFocusChangeListener);
+            mGlobalFocusChangeListener = null;
+        }
         OkGo.getInstance().cancelTag("fenci");
         OkGo.getInstance().cancelTag("detail");
         OkGo.getInstance().cancelTag("quick_search");
@@ -1556,6 +1763,7 @@ public class DetailActivity extends BaseActivity {
         OkGo.getInstance().cancelTag("lrc_load");  //xuameng 歌词加载
         releasePlayFragment();
         EventBus.getDefault().unregister(this);
+        super.onDestroy();
     }
 
     @Override
@@ -1567,7 +1775,9 @@ public class DetailActivity extends BaseActivity {
     @Override
     public void onBackPressed() {
         if (fullWindows) {
-            if (playFragment != null && playFragment.onBackPressed()) return;//xuameng上一级交给VODController控制
+            if (playFragment != null && playFragment.onBackPressed()) {  //xuameng上一级交给VODController控制
+                return;
+            }
             exitFullPreview();
             switchToPlayingSourceAndScroll();   //xuameng滚动到当前剧集
             return;
@@ -1616,6 +1826,30 @@ public class DetailActivity extends BaseActivity {
                 return true;
             }
         }
+        //xuameng 拿不到焦点时的兜底：只在锁定卡住、且列表已静止时才开闸
+        if (!fullWindows
+                && isDpadKey(keyCode)
+                && getCurrentFocus() != null
+                && mGridFocusHolding                    // 只在锁定未结束时兜底
+                && mGridView != null
+                && mGridView.getVisibility() == View.VISIBLE
+                && !mGridView.isComputingLayout()
+                && !mGridView.isScrolling()             // 静止时才开，避免在重排空档开闸
+                && mGridView.hasFocus()) {              // 焦点已在网格上才开，杜绝无焦点开闸
+            mGridFocusHolding = false;
+            mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
+            mFocusHandler.removeCallbacks(mPullFocusBackRunnable);
+            setDetailButtonsFocusable(true);
+            setSideListsFocusable(true);
+        } else if (!fullWindows && isDpadKey(keyCode) && tvCollect != null //xuameng 兜底 B：网格不可见（空列表/被隐藏）时，方向键本来没有落点，给底部按键一条出路
+                && tvCollect.getVisibility() == View.VISIBLE
+                && (mGridView == null || mGridView.getVisibility() != View.VISIBLE)) {
+            mGridFocusHolding = false;
+            mFocusHandler.removeCallbacks(mGridFocusHoldRunnable);
+            mFocusHandler.removeCallbacks(mPullFocusBackRunnable);
+            setDetailButtonsFocusable(true);
+            setSideListsFocusable(true);
+        }
         return super.onKeyDown(keyCode, event);
     }
 
@@ -1662,18 +1896,15 @@ public class DetailActivity extends BaseActivity {
 
         if (fullWindows){
             if (playFragment != null) playFragment.isFullPreview(true);   //xuameng 非小窗口模式返回后播放BUG
+            //xuameng全屏下禁用详情页所有焦点
+            setDetailButtonsFocusable(false);
+            setSideListsFocusable(false);
         } else {
 	        if (playFragment != null) playFragment.isFullPreview(false);   //xuameng 非小窗口模式返回后播放BUG
+            //xuameng焦点锁定控制
+            holdFocusOnGrid();
         }
 
-        //全屏下禁用详情页几个按键的焦点 防止上键跑过来
-        tvPlay.setFocusable(!fullWindows);
-        tvSort.setFocusable(!fullWindows);
-        tvCollect.setFocusable(!fullWindows);
-        tvQuickSearch.setFocusable(!fullWindows);
-        tvDesc.setFocusable(!fullWindows);      //xuameng 内容简介
-        tvPush.setFocusable(!fullWindows);    //xuameng 远程推送
-        llPlayerFragmentContainerBlock.setFocusable(!fullWindows);
         if (!showPreview && !fullWindows && playFragment != null) {    //xuameng如果不显示小窗口就释放视频，修复退出还显示暂停图标等图标的BUG
             try {
                 playFragment.pauseForHidden();
@@ -1731,6 +1962,9 @@ public class DetailActivity extends BaseActivity {
 
     //xuameng 优化后的UI刷新方法
     public void updateSeriesAdapterData() {
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+            return;
+        }
         if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
             // 使用递归重试机制确保安全执行
             postDelayedWithRetry();
@@ -1738,27 +1972,35 @@ public class DetailActivity extends BaseActivity {
     }
 
     private void postDelayedWithRetry() {
-        if (mGridViewLayoutMgr == null || mGridView == null) {
+        if (mGridView == null) return;
+        if (mGridViewLayoutMgr == null) {
+            if (mPostRetryCount++ >= MAX_POST_RETRY) { mPostRetryCount = 0; return; }
             // 如果LayoutManager或GridView为空，延迟重试
             mGridView.postDelayed(new Runnable() {
                 @Override
                 public void run() {
                     postDelayedWithRetry(); // 递归调用重试
                 }
-            }, 100); // 延迟100ms重试
+            }, 20); // 延迟20ms重试
             return;
         }
-    
+        mPostRetryCount = 0;
+		
         // 确保在主线程中执行
         if (vodInfo != null && vodInfo.playFlag != null) {
             // 执行数据更新
             if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
+                holdFocusOnGrid(); //xuameng焦点锁定控制
                 seriesAdapter.setNewData(vodInfo.seriesMap.get(vodInfo.playFlag));
+                safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
             }
         }
     }
 
     private void switchToPlayingSourceAndScroll() {   //xuameng 支持跨源滚动到当前剧集
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+            return;
+        }
         // 1. 检查当前显示源是否是正在播放的源
         if (vodInfo != null && vodInfo.currentPlayFlag != null && !vodInfo.playFlag.equals(vodInfo.currentPlayFlag)) {
             // 当前显示源不是播放源，需要切换回播放源
@@ -1797,24 +2039,27 @@ public class DetailActivity extends BaseActivity {
             }
         }
     
-        // 2. 刷新列表显示
-        safeRefreshList(); 
+        // 2. xuameng焦点锁定控制
+        holdFocusOnGrid();
     
-        // 3. 确保即使不滚动也能执行选择操作
-        // 添加滚动监听器确保在任何情况下都能执行选择
+        // 3. 自动滚动与选择播放剧集
+        safeRefreshListAndsafeSelectMGridView(); 
+    }
+
+    private void safeRefreshListAndsafeSelectMGridView() {      //xuameng 自动滚动与选择播放剧集
+        safeRefreshList();   //xuameng返回键、长按播放刷新滚动到剧集
         mGridView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
                 super.onScrollStateChanged(recyclerView, newState);
-                if (newState == mGridView.SCROLL_STATE_IDLE) {
+                if (newState == mGridView.SCROLL_STATE_IDLE) {  
+                    // mGridView.requestFocus();
                     safeSelectMGridView(vodInfo.playIndex);
-                    mGridView.removeOnScrollListener(this);
+                    mGridView.removeOnScrollListener(this);    //xuameng删除滚动监听
                 }
             }
         });
-    
-        // 4. 立即检查是否需要直接执行选择（避免滚动不触发）
-        safeSelectMGridView(vodInfo.playIndex); 
+        safeSelectMGridView(vodInfo.playIndex); //xuameng立即检查是否需要直接执行选择（避免滚动不触发）
     }
 
     private void switchTomGridViewFlag() {  //xuameng 自动滚动到当前播放源
