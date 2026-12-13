@@ -461,7 +461,10 @@ public class VodController extends BaseController {
                         MxuamengMusic.setVisibility(GONE);
                     }
                 } else {
-					if (!noHaveVideo) return; //xuameng 判断有视频直接返回
+                    if (!noHaveVideo) {
+                        mHandler.postDelayed(this, 100);
+                        return; //xuameng 有视频直接返回
+                    }
                     if(MxuamengMusic.getVisibility() == View.GONE) { //xuameng播放音乐背景
                         MxuamengMusic.setVisibility(VISIBLE);
                     }
