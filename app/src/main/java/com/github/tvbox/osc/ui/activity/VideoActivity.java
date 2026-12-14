@@ -505,7 +505,7 @@ public class VideoActivity extends BaseActivity {
 
         mGridViewFlag.setOnItemListener(new TvRecyclerView.OnItemListener() {
             private void refresh(View itemView, int position) {
-                if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+                if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
                     return;
                 }
                 //xuameng 焦点锁定期间不能刷新防止死循环
@@ -984,7 +984,7 @@ public class VideoActivity extends BaseActivity {
 
     @SuppressLint("NotifyDataSetChanged")
     void refreshList() {     //xuameng 不同源选集不准确及 自动播放源不对等问题 切换回正在播放的源可以恢复到正确状态等BUG
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
             return;
         }
 
@@ -1048,11 +1048,26 @@ public class VideoActivity extends BaseActivity {
         if(offset <=2) offset =2;
         if(offset > 6) offset =6;
         mGridViewLayoutMgr.setSpanCount(offset);
-        seriesAdapter.setNewData(vodInfo.seriesMap.get(vodInfo.playFlag));
+        // xuameng给没有名字的剧集补一个默认名称
+        seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
 
         setSeriesGroupOptions();
 
         customSeriesScrollPos(vodInfo.playIndex);  //xuameng 直接滚动
+    }
+
+    // xuameng给没有名字的剧集补一个默认名称
+    private List<VodInfo.VodSeries> fillSeriesName(List<VodInfo.VodSeries> list) {
+        if (list == null) return null;
+        int total = list.size();
+        for (int i = 0; i < total; i++) {
+            VodInfo.VodSeries s = list.get(i);
+            if (s != null && TextUtils.isEmpty(s.name)) {
+                int ep = vodInfo.reverseSort ? (total - i) : (i + 1);
+                s.name = "第" + ep + "集";
+            }
+        }
+        return list;
     }
 
     private void safeRefreshList() {     //xuameng 修复我的收藏滚动闪退   频道高亮
@@ -1962,7 +1977,7 @@ public class VideoActivity extends BaseActivity {
 
     //xuameng 优化后的UI刷新方法
     public void updateSeriesAdapterData() {
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
             return;
         }
         if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
@@ -1991,14 +2006,15 @@ public class VideoActivity extends BaseActivity {
             // 执行数据更新
             if (seriesAdapter != null && vodInfo.seriesMap.containsKey(vodInfo.playFlag)) {
                 holdFocusOnGrid(); //xuameng焦点锁定控制
-                seriesAdapter.setNewData(vodInfo.seriesMap.get(vodInfo.playFlag));
+                // xuameng给没有名字的剧集补一个默认名称
+                seriesAdapter.setNewData(fillSeriesName(vodInfo.seriesMap.get(vodInfo.playFlag)));
                 safeRefreshListAndsafeSelectMGridView(); //xuameng 自动滚动与选择播放剧集
             }
         }
     }
 
     private void switchToPlayingSourceAndScroll() {   //xuameng 支持跨源滚动到当前剧集
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.seriesMap.isEmpty() || vodInfo.playFlag == null || TextUtils.isEmpty(vodInfo.playFlag)) {  //XUAMENG 防空
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {  //XUAMENG 防空
             return;
         }
         // 1. 检查当前显示源是否是正在播放的源
