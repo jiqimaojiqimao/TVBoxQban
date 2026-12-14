@@ -11,8 +11,12 @@ import java.util.HashSet;
  */
 
 public class HistoryHelper {
-    private static Integer[] hisNumArray = {30,50,70,100};
+    private static final Integer[] hisNumArray = {30, 50, 100, 200, 500};
     private static final String API_LINE_SPLIT = "\t";
+
+    public static int getHistoryOptionCount() {
+        return hisNumArray.length;
+    }
 
     public static final String getHistoryNumName(int index){
         Integer value = getHisNum(index);
