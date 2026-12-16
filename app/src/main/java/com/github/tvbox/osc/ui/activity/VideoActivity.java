@@ -180,7 +180,6 @@ public class VideoActivity extends BaseActivity {
     @Override
     protected void init() {
         EventBus.getDefault().register(this);
-        HawkConfig.intVod = true;  //xuameng判断进入播放
         HawkConfig.saveHistory = false;  //xuameng判断存储历史记录
         initView();
         initViewModel();
@@ -1824,7 +1823,6 @@ public class VideoActivity extends BaseActivity {
                 th.printStackTrace();
             }
         }
-        HawkConfig.intVod = false;  //xuameng判断进入播放
         App.HideToast();
         if (mHandler != null) {
             mHandler.removeCallbacksAndMessages(null);
