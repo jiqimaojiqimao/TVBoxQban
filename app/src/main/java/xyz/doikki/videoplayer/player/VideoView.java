@@ -106,6 +106,7 @@ public class VideoView<P extends AbstractPlayer> extends FrameLayout
 
     private int duration = 0;  //xuameng获取视频时长
     private int Progress = 0;  //xuameng获取进程
+    private Boolean isLive = (Boolean) Hawk.get(HawkConfig.PLAYER_IS_LIVE, false);
 
     /**
      * 监听系统中音频焦点改变，见{@link #setEnableAudioFocus(boolean)}
@@ -239,7 +240,6 @@ public class VideoView<P extends AbstractPlayer> extends FrameLayout
             isExoPlayer = className.contains("ExoMediaPlayer");
         }
 
-        Boolean isLive = (Boolean) Hawk.get(HawkConfig.PLAYER_IS_LIVE, false);
         if (isExoPlayer && isLive) {    //xuameng 如是EXO又是在直播界面就延时
             // ExoPlayer 播放器，延迟300毫秒   xuameng 修复EXO解码有时黑屏
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
@@ -318,7 +318,7 @@ public class VideoView<P extends AbstractPlayer> extends FrameLayout
         }
         String cleanUrl = mUrl.split("\\?")[0];
         if (cleanUrl.endsWith(".mp3") || cleanUrl.endsWith(".m4a") || cleanUrl.endsWith(".wma") || cleanUrl.endsWith(".wav") || cleanUrl.endsWith(".flac") || cleanUrl.endsWith(".aac") || cleanUrl.endsWith(".mid")) {
-            return;      //xuameng如果是上述音频文件执行
+            return;      //xuameng如果是上述音频文件 不创建mRenderView
         }
         mRenderView = mRenderViewFactory.createRenderView(getContext());
         mRenderView.attachToPlayer(mMediaPlayer);
@@ -605,18 +605,16 @@ public class VideoView<P extends AbstractPlayer> extends FrameLayout
         if (mCurrentPosition > 0 && duration > 0 && !mMediaPlayer.isStartPositionApplied()) {
             mMediaPlayer.seekTo(mCurrentPosition);
         }
-        if (Progress > 0 && !HawkConfig.intVod && HawkConfig.intSYSplayer){   //xuameng系统播放器直播界面读取播放进度
+        if (Progress > 0 && isLive && HawkConfig.intSYSplayer){   //xuameng系统播放器直播界面读取播放进度
             seekTo(Progress);
             Progress = 0;
         }
         String width = Integer.toString(getVideoSize()[0]);
         String height = Integer.toString(getVideoSize()[1]);
-        Boolean isLive = (Boolean) Hawk.get(HawkConfig.PLAYER_IS_LIVE, false);
         if (width.length() <= 1 && height.length() <= 1 && isLive){   //xuameng 直播时无视频
             if (mRenderView != null) {
-                mPlayerContainer.removeView(mRenderView.getView());      //xuameng重要当视频不为空且无视频时释放当前VIDEO VIEW
+                mPlayerContainer.removeView(mRenderView.getView());      //xuameng重要无视频时移除mRenderView
                 mRenderView.release();
-                mRenderView = null;
             }
         }
     }
