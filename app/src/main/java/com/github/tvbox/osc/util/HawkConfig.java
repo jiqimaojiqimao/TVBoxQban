@@ -77,7 +77,6 @@ public class HawkConfig {
 
     public static boolean intLIVEPLAYTYPE = false;  //xuameng是否有直播默认播放器
     public static boolean intSYSplayer = false;  //xuameng是否进入系统播放器
-    public static boolean intVod = false;  //xuameng判断是否进入VOD界面
     public static boolean ISrestore = false;  //xuameng判断是否进行恢复操作
     public static boolean isGetWp = false;  //xuameng下载壁纸
     public static boolean saveHistory = false;  //xuameng 存储历史记录
