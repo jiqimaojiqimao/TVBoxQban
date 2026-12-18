@@ -854,9 +854,7 @@ public class VideoActivity extends BaseActivity {
                 || keyCode == KeyEvent.KEYCODE_DPAD_DOWN
                 || keyCode == KeyEvent.KEYCODE_DPAD_LEFT
                 || keyCode == KeyEvent.KEYCODE_DPAD_RIGHT
-                || keyCode == KeyEvent.KEYCODE_DPAD_CENTER
-                || keyCode == KeyEvent.KEYCODE_BACK
-                || keyCode == KeyEvent.KEYCODE_ENTER;
+                || keyCode == KeyEvent.KEYCODE_BACK;
     }
 
     //判断子 View 是否位于选集网格这棵子树里
