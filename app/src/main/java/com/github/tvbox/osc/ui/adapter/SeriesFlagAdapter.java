@@ -16,6 +16,7 @@ import java.util.ArrayList;
  * @author pj567
  * @date :2020/12/22
  * @description:
+ * @ 2026/12/18 xuameng 源列表高亮唯一化
  */
 public class SeriesFlagAdapter extends BaseQuickAdapter<VodInfo.VodSeriesFlag, BaseViewHolder> {
     public SeriesFlagAdapter() {
@@ -50,5 +51,17 @@ public class SeriesFlagAdapter extends BaseQuickAdapter<VodInfo.VodSeriesFlag, B
             helper.itemView.setNextFocusRightId(View.NO_ID);  //xuameng不超出item
         }
 		helper.itemView.setNextFocusUpId(R.id.tvPlay);
+    }
+
+    // xuameng 源列表高亮唯一化：除指定源外全部取消选中，避免残留旧高亮出现两个高亮
+    public void setSelectedFlag(String flagName) {
+        for (int i = 0; i < getData().size(); i++) {
+            VodInfo.VodSeriesFlag item = getData().get(i);
+            boolean shouldSelect = item.name != null && item.name.equals(flagName);
+            if (item.selected != shouldSelect) {
+                item.selected = shouldSelect;
+                notifyItemChanged(i);
+            }
+        }
     }
 }
