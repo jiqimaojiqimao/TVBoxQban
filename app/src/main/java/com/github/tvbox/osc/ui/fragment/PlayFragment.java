@@ -118,6 +118,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;  //xuameng 线程池防崩溃
 import java.util.concurrent.atomic.AtomicInteger;
 import java.net.URLEncoder;
 import me.jessyan.autosize.utils.AutoSizeUtils;  //xuameng 音柱全屏与小窗口时大小变化
@@ -2378,10 +2379,12 @@ public class PlayFragment extends BaseLazyFragment {
         OkGo.getInstance().cancelTag("play");
         OkGo.getInstance().cancelTag("json_jx");
         OkGo.getInstance().cancelTag("lrc_load");
-        if (parseThreadPool != null) {
+        parseGeneration++;
+        final ExecutorService old = parseThreadPool;
+        parseThreadPool = null;   // xuameng先置空，避免其他线程再往里提交
+        if (old != null) {
             try {
-                parseThreadPool.shutdown();
-                parseThreadPool = null;
+                old.shutdownNow();    // xuameng切源时残留任务会跑完
             } catch (Throwable th) {
                 th.printStackTrace();
             }
@@ -2389,6 +2392,7 @@ public class PlayFragment extends BaseLazyFragment {
     }
 
     ExecutorService parseThreadPool;
+    private volatile int parseGeneration = 0; //xuameng 线程池防崩溃
 
     private void doParse(ParseBean pb) {
         if(mVideoView!= null) mVideoView.release();  //XUAMENG修复嗅探换源闪退
@@ -2483,17 +2487,20 @@ public class PlayFragment extends BaseLazyFragment {
                     });
         } else if (pb.getType() == 2) { // json 扩展
             setTip("正在解析播放地址", true, false);
-            parseThreadPool = Executors.newSingleThreadExecutor();
+            final ExecutorService pool = Executors.newSingleThreadExecutor();
+            parseThreadPool = pool;
             LinkedHashMap<String, String> jxs = new LinkedHashMap<>();
             for (ParseBean p : ApiConfig.get().getParseBeanList()) {
                 if (p.getType() == 1) {
                     jxs.put(p.getName(), p.mixUrl());
                 }
             }
-            parseThreadPool.execute(new Runnable() {
+            final int gen = parseGeneration;
+            pool.execute(new Runnable() {
                 @Override
                 public void run() {
                     JSONObject rs = ApiConfig.get().jsonExt(pb.getUrl(), jxs, webUrl);
+                    if (gen != parseGeneration) return;
                     if (rs == null || !rs.has("url") || rs.optString("url").isEmpty()) {
 //                        errorWithRetry("解析错误", false);
                         setTip("解析地址错误", false, true);
@@ -2525,7 +2532,8 @@ public class PlayFragment extends BaseLazyFragment {
  
     private void parseMix(ParseBean pb,boolean isSuper){
         setTip("正在解析播放地址", true, false);
-        parseThreadPool = Executors.newSingleThreadExecutor();
+        final ExecutorService pool = Executors.newSingleThreadExecutor();
+        parseThreadPool = pool;
         LinkedHashMap<String, HashMap<String, String>> jxs = new LinkedHashMap<>();
         LinkedHashMap<String, String> json_jxs = new LinkedHashMap<>();
         String extendName = "";
@@ -2543,12 +2551,14 @@ public class PlayFragment extends BaseLazyFragment {
             }
         }
         String finalExtendName = extendName;
-        parseThreadPool.execute(new Runnable() {
+        final int gen = parseGeneration;
+        pool.execute(new Runnable() {
             @Override
             public void run() {
                 if(isSuper){
                     //并发执行 嗅探和json
                     JSONObject rs = SuperParse.parse(jxs, parseFlag+"123", webUrl);
+                    if (gen != parseGeneration) return;
                     if (!rs.has("url") || rs.optString("url").isEmpty()) {
                         setTip("解析地址错误", false, true);
                     } else {
@@ -2569,19 +2579,26 @@ public class PlayFragment extends BaseLazyFragment {
                                     loadWebView(mixParseUrl);
                                 }
                             });
-                            parseThreadPool.execute(new Runnable() {
-                                @Override
-                                public void run() {
-                                    JSONObject res = SuperParse.doJsonJx(webUrl);
-                                    rsJsonJX(res, true);
+                            if (!pool.isShutdown()) {
+                                try {
+                                    pool.execute(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            JSONObject res = SuperParse.doJsonJx(webUrl);
+                                            rsJsonJX(res, true);
+                                        }
+                                    });
+                                } catch (RejectedExecutionException ignored) {
+                                    // xuameng已经切源或退出，这个并发子任务直接放弃
                                 }
-                            });
+                            }
                         } else {
                             rsJsonJX(rs,false);
                         }
                     }
                 }else {
                     JSONObject rs = ApiConfig.get().jsonExtMix(parseFlag + "111", pb.getUrl(), finalExtendName, jxs, webUrl);
+                    if (gen != parseGeneration) return;
                     if (rs == null || !rs.has("url") || rs.optString("url").isEmpty()) {
 //                        errorWithRetry("解析错误", false);
                         setTip("嗅探地址错误", false, true);
