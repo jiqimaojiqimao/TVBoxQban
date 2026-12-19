@@ -1885,7 +1885,8 @@ public class DetailActivity extends BaseActivity {
                 && mGridView.getVisibility() == View.VISIBLE 
                 && !mGridView.isComputingLayout()
                 && !mGridView.isScrolling()
-                && !TextUtils.isEmpty(realUrl)){
+                && vodInfo.seriesMap != null 
+                && vodInfo.seriesMap.size() > 0){
             holdFocusOnGrid();  //xuameng焦点锁定控制
             switchToPlayingSourceAndScroll();   //xuameng长按播放滚动
             App.showToastShort(DetailActivity.this, "已滚动到当前播放剧集！");
