@@ -848,7 +848,7 @@ public class DetailActivity extends BaseActivity {
         }
     };
 
-    //是否是方向键 / 确定键
+    //是否是方向键 / 返回键
     private boolean isDpadKey(int keyCode) {
         return keyCode == KeyEvent.KEYCODE_DPAD_UP
                 || keyCode == KeyEvent.KEYCODE_DPAD_DOWN
@@ -1873,11 +1873,21 @@ public class DetailActivity extends BaseActivity {
                 && !mGridView.isComputingLayout()
                 && !mGridView.isScrolling()             // 静止时才开，避免在重排空档开闸
                 && mGridView.hasFocus()) {              // 焦点已在网格上才开，杜绝无焦点开闸
-                mUnlockAllFocus();  //解锁全部焦点
+            mUnlockAllFocus();  //解锁全部焦点
         } else if (!fullWindows && isDpadKey(keyCode) && tvCollect != null //xuameng 兜底 B：网格不可见（空列表/被隐藏）时，方向键本来没有落点，给底部按键一条出路
                 && tvCollect.getVisibility() == View.VISIBLE
                 && (mGridView == null || mGridView.getVisibility() != View.VISIBLE)) {
-                mUnlockAllFocus();  //解锁全部焦点
+            mUnlockAllFocus();  //解锁全部焦点
+        }
+        if (!fullWindows 
+                && keyCode == KeyEvent.KEYCODE_MENU
+                && mGridView != null 
+                && mGridView.getVisibility() == View.VISIBLE 
+                && !mGridView.isComputingLayout()
+                && !mGridView.isScrolling()){
+            holdFocusOnGrid();  //xuameng焦点锁定控制
+            switchToPlayingSourceAndScroll();   //xuameng长按播放滚动
+            App.showToastShort(DetailActivity.this, "已滚动到当前播放剧集！");
         }
         return super.onKeyDown(keyCode, event);
     }
