@@ -196,6 +196,7 @@ public class DetailActivity extends BaseActivity {
         ivThumb = findViewById(R.id.ivThumb);
         llPlayerPlace.setVisibility(showPreview ? View.VISIBLE : View.GONE);
         ivThumb.setVisibility(!showPreview ? View.VISIBLE : View.GONE);
+        mGridView.setVisibility(View.GONE);
         tvName = findViewById(R.id.tvName);
         tvYear = findViewById(R.id.tvYear);
         tvSite = findViewById(R.id.tvSite);
@@ -1878,9 +1879,6 @@ public class DetailActivity extends BaseActivity {
                 && tvCollect.getVisibility() == View.VISIBLE
                 && (mGridView == null || mGridView.getVisibility() != View.VISIBLE)) {
             mUnlockAllFocus();  //解锁全部焦点
-        }
-        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {
-            return super.onKeyDown(keyCode, event);
         }
         if (!fullWindows 
                 && keyCode == KeyEvent.KEYCODE_MENU
