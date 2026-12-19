@@ -1879,14 +1879,15 @@ public class DetailActivity extends BaseActivity {
                 && (mGridView == null || mGridView.getVisibility() != View.VISIBLE)) {
             mUnlockAllFocus();  //解锁全部焦点
         }
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {
+            return super.onKeyDown(keyCode, event);
+        }
         if (!fullWindows 
                 && keyCode == KeyEvent.KEYCODE_MENU
                 && mGridView != null 
                 && mGridView.getVisibility() == View.VISIBLE 
                 && !mGridView.isComputingLayout()
-                && !mGridView.isScrolling()
-                && vodInfo.seriesMap != null 
-                && vodInfo.seriesMap.size() > 0){
+                && !mGridView.isScrolling()){
             holdFocusOnGrid();  //xuameng焦点锁定控制
             switchToPlayingSourceAndScroll();   //xuameng长按播放滚动
             App.showToastShort(DetailActivity.this, "已滚动到当前播放剧集！");
