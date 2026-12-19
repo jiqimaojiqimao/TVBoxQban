@@ -1879,6 +1879,9 @@ public class VideoActivity extends BaseActivity {
                 && (mGridView == null || mGridView.getVisibility() != View.VISIBLE)) {
             mUnlockAllFocus();  //解锁全部焦点
         }
+        if (vodInfo == null || vodInfo.seriesMap == null || vodInfo.playFlag == null) {
+            return super.onKeyDown(keyCode, event);
+        }
         if (!fullWindows 
                 && keyCode == KeyEvent.KEYCODE_MENU
                 && mGridView != null 
