@@ -133,7 +133,7 @@ dependencies {
     implementation project(":quickjs")
     implementation 'com.lzy.net:okgo:3.0.4'           //xuameng  基于okhttp3实现
     implementation 'com.owen:tv-recyclerview:3.0.0'   //xuameng  recyclerview
-    implementation 'com.github.getActivity:XXPermissions:18.5'     //xuameng权限
+    implementation 'com.github.getActivity:XXPermissions:18.6'     //xuameng权限
     implementation 'org.jsoup:jsoup:1.16.1'  //xuameng 解析html
     implementation 'com.github.hedzr:android-file-chooser:v1.2.0-final'   //xuameng 文件选择
     implementation 'commons-io:commons-io:2.13.0'   //xuameng 文件类FileUtils
