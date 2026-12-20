@@ -1776,7 +1776,6 @@ public class DetailActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         isActivityDestroyed = true;
-        HawkConfig.saveHistory = false;  //xuameng判断存储历史记录
         try {
             if (searchExecutorService != null) {
                 searchExecutorService.shutdownNow();
