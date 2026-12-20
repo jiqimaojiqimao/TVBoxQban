@@ -141,6 +141,8 @@ dependencies {
     implementation 'com.github.ctiao:DanmakuFlameMaster:0.9.25'
     //支持http3
     implementation("org.chromium.net:cronet-embedded:119.6045.31") {
+        exclude group: 'org.chromium.net', module: 'cronet-common'
+        exclude group: 'org.chromium.net', module: 'cronet-api'
         exclude group: 'com.squareup.okhttp3'
     }
     implementation 'org.brotli:dec:0.1.2'
