@@ -99,11 +99,6 @@ public class TvRenderersFactory extends NextRenderersFactory {
                             boolean requiresSecureDecoder,
                             boolean requiresTunnelingDecoder
                     ) throws MediaCodecUtil.DecoderQueryException {
-
-                        // 关键：DV 直接降级为 HEVC
-                        if ("video/dolby-vision".equals(mimeType)) {
-                            mimeType = "video/hevc";
-                        }
                         return MediaCodecSelector.DEFAULT.getDecoderInfos(
                                 mimeType,
                                 requiresSecureDecoder,
