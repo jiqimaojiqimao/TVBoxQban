@@ -10,7 +10,7 @@ android {
     }
     
     defaultConfig {
-        namespace = 'com.whl.quickjs.android'
+        namespace = 'com.github.tvbox.quickjs'
         minSdk 24
         targetSdk 28
     }
