@@ -25,7 +25,7 @@ import java.util.List;
  * xuameng TV 专用 RenderersFactory：
  * - 音频：FFmpeg 永远优先
  * - 视频：MediaCodec 优先，硬解失败才使用 FFmpeg 软解兜底
- * - 强制把 DV 当成 HEVC 处理，绕过 DV 专用解码器
+ * - 20261221移除：强制把 DV 当成 HEVC 处理，绕过 DV 专用解码器 exo最新版已解决这个问题
  */
 @UnstableApi
 public class TvRenderersFactory extends NextRenderersFactory {
@@ -99,6 +99,11 @@ public class TvRenderersFactory extends NextRenderersFactory {
                             boolean requiresSecureDecoder,
                             boolean requiresTunnelingDecoder
                     ) throws MediaCodecUtil.DecoderQueryException {
+
+                        // 关键：DV 直接降级为 HEVC   20261221移除
+                        //if ("video/dolby-vision".equals(mimeType)) {
+                        //    mimeType = "video/hevc";
+                        //}
                         return MediaCodecSelector.DEFAULT.getDecoderInfos(
                                 mimeType,
                                 requiresSecureDecoder,
