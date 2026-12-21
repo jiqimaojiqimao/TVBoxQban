@@ -5,7 +5,7 @@ plugins {
 android {
 
     namespace = 'com.github.tvbox.osc'
-    compileSdkVersion 37
+    compileSdk  37
 
     defaultConfig {
         applicationId 'com.jvhuiys.player'
@@ -79,7 +79,7 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 
-    lintOptions {
+    lint {
         checkReleaseBuilds = false
         abortOnError = false
     }
@@ -95,7 +95,7 @@ configurations.all {            //xuameng新增解决编译
 dependencies {
     api fileTree(dir: "libs", include: ["*.jar","*.aar"])
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.0.3'  //xuameng 启用Java 8脱糖
-    implementation "org.jetbrains.kotlin:kotlin-stdlib:$kotlin_version"
+    implementation "org.jetbrains.kotlin:kotlin-stdlib:${kotlin_version}"
     implementation 'org.nanohttpd:nanohttpd:2.3.1'          //xuameng http服务器
     implementation 'org.fourthline.cling:cling-core:2.1.2'  //xuameng 投屏
     implementation 'org.fourthline.cling:cling-support:2.1.2'  //xuameng 投屏
