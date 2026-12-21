@@ -1,7 +1,7 @@
 package com.github.tvbox.osc.base;
 
 import android.app.Activity;
-import androidx.multidex.MultiDexApplication;
+import android.app.Application;
 
 import com.github.tvbox.osc.bean.VodInfo;
 import com.github.tvbox.osc.callback.EmptyCallback;
@@ -34,7 +34,7 @@ import me.jessyan.autosize.unit.Subunits;
  * @date :2026/04/17
  * @description:  增加崩溃  配置中心 增加显示设备名称等
  */
-public class App extends MultiDexApplication {
+public class App extends Application {
     private static App instance;
     private static Toast mToast;   //xuameng  Toast
     private static P2PClass p;
