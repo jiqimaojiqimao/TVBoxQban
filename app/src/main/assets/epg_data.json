@@ -59,7 +59,7 @@
     {
       "tvid": "8",
       "epgid": "CCTV8K",
-      "name": "CCTV8K,CCTV-8K,CCTV8K台,CCTV-8K台",
+      "name": "CCTV8K,CCTV-8K,CCTV8K台,CCTV-8K台,CCTV8-K,CCTV8-K台",
       "status": "1",
       "note": "CCTV8K",
       "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV8K.png"
@@ -103,14 +103,6 @@
       "status": "1",
       "note": "CCTV-8电视剧",
       "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV8.png"
-    },
-    {
-      "tvid": "14",
-      "epgid": "CCTV8K",
-      "name": "CCTV8K,CCTV8-K,CCTV8K台,CCTV8-K台",
-      "status": "1",
-      "note": "CCTV8K",
-      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV8K.png"
     },
     {
       "tvid": "15",
@@ -986,8 +978,8 @@
     },
     {
       "tvid": "124",
-      "epgid": "卫视电影台",
-      "name": "卫视电影台（港）,卫视电影,衛視電影台（港）,衛視電影,卫视电影台,衛視電影台",
+      "epgid": "卫视电影台（港）",
+      "name": "卫视电影台（港）,卫视电影,衛視電影台（港）,衛視電影",
       "status": "1",
       "note": "卫视电影台（港）",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/StarChineseMovies.png"
@@ -1142,11 +1134,11 @@
       "name": "上海纪实,上海紀實,上海纪实台,上海紀實台",
       "status": "1",
       "note": "上海纪实",
-      "logo": "http://epg.51zmt.top:8000/tb1/ws/shanghaijishi.pngg"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/shanghaijishi.png"
     },
     {
       "tvid": "144",
-      "epgid": "上海纪实",
+      "epgid": "上海纪实人文",
       "name": "上海纪实人文,上海紀實人文,上海纪实人文台,上海紀實人文台",
       "status": "1",
       "note": "上海纪实人文",
@@ -2409,14 +2401,6 @@
       "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/ViuTV.png"
     },
     {
-      "tvid": "302",
-      "epgid": "ViuTV",
-      "name": "ViuTV,ViuTV台",
-      "status": "1",
-      "note": "ViuTV",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/ViuTV.png"
-    },
-    {
       "tvid": "303",
       "epgid": "iHOY爱历史",
       "name": "iHOY爱历史,爱历史,iHOY愛歷史,愛歷史,爱历史台,愛歷史台,iHOY爱历史台,iHOY愛歷史台",
@@ -3070,7 +3054,7 @@
       "name": "东森财经,东森财经台,東森財經,東森財經台",
       "status": "1",
       "note": "东森财经",
-      "logo": "http://epg.51zmt.top:8000/tb1/gt/EBCFinancialNews.png""
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/EBCFinancialNews.png"
     },
     {
       "tvid": "385",
@@ -4190,7 +4174,7 @@
       "name": "AMC电影台,AMC电影,AMC電影台,AMC電影",
       "status": "1",
       "note": "AMC电影台",
-      "logo": "http://epg.51zmt.top:8000/tb1/gt/AMC.png
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/AMC.png"
     },
     {
       "tvid": "525",
@@ -5530,7 +5514,7 @@
     },
     {
       "tvid": "692",
-      "epgid": "四海钓鱼",
+      "epgid": "北广四海钓鱼",
       "name": "北广四海钓鱼,北廣四海釣魚,北广四海钓鱼台,北廣四海釣魚台",
       "status": "1",
       "note": "北广四海钓鱼",
@@ -5879,22 +5863,6 @@
       "status": "1",
       "note": "武术世界",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/WUSHUSHIJIE.jpg"
-    },
-    {
-      "tvid": "736",
-      "epgid": "求索生活",
-      "name": "求索生活,求索生活台",
-      "status": "1",
-      "note": "求索生活",
-      "logo": "http://epg.51zmt.top:8000/tb1/qt/QSSH.png"
-    },
-    {
-      "tvid": "737",
-      "epgid": "求索科学",
-      "name": "求索科学,求索科學,求索科学台,求索科學台",
-      "status": "1",
-      "note": "求索科学",
-      "logo": "http://epg.51zmt.top:8000/tb1/qt/QSKX.png"
     },
     {
       "tvid": "738",
