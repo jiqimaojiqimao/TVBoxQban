@@ -3,10 +3,11 @@ plugins {
 }
 
 android {
+
+    namespace = 'com.github.tvbox.osc'
     compileSdkVersion 37
 
     defaultConfig {
-        namespace = 'com.github.tvbox.osc'
         applicationId 'com.jvhuiys.player'
         minSdkVersion 24
         targetSdkVersion 28
@@ -85,7 +86,6 @@ android {
 }
 
 configurations.all {            //xuameng新增解决编译
-    exclude group: 'com.android.support'
     resolutionStrategy {
         force 'org.dom4j:dom4j:2.1.4'
     }
