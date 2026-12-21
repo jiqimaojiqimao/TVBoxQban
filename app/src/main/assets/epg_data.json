@@ -6,7 +6,7 @@
       "name": "CCTV-1综合,CCTV-1,CCTV1,CCTV1综合,CCTV-1綜合,CCTV1綜合,CCTV-1综合台,CCTV-1台,CCTV1台,CCTV1综合台,CCTV-1綜合台,CCTV1綜合台",
       "status": "1",
       "note": "CCTV-1综合",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV1.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV1.png"
     },
     {
       "tvid": "2",
@@ -14,7 +14,7 @@
       "name": "CCTV-2财经,CCTV-2,CCTV2,CCTV2财经,CCTV-2財經,CCTV2財經,CCTV-2财经台,CCTV-2台,CCTV2台,CCTV2财经台,CCTV-2財經台,CCTV2財經台",
       "status": "1",
       "note": "CCTV-2财经",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV2.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV2.png"
     },
     {
       "tvid": "3",
@@ -22,7 +22,7 @@
       "name": "CCTV-3综艺,CCTV-3,CCTV3,CCTV3综艺,CCTV-3綜藝,CCTV3綜藝,CCTV-3综艺台,CCTV-3台,CCTV3台,CCTV3综艺台,CCTV-3綜藝台,CCTV3綜藝台",
       "status": "1",
       "note": "CCTV-3综艺",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV3.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV3.png"
     },
     {
       "tvid": "4",
@@ -30,7 +30,7 @@
       "name": "CCTV-4国际,CCTV-4,CCTV4,CCTV4国际,CCTV-4中文国际,CCTV4中文国际,CCTV-4国际亚洲,CCTV-4國際,CCTV4國際,CCTV-4中文國際,CCTV4中文國際,CCTV-4國際亞洲,CCTV-4国际台,CCTV-4台,CCTV4台,CCTV4国际台,CCTV-4中文国际台,CCTV4中文国际台,CCTV-4国际亚洲台,CCTV-4國際台,CCTV4國際台,CCTV-4中文國際台,CCTV4中文國際台,CCTV-4國際亞洲台",
       "status": "1",
       "note": "CCTV-4中文国际",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV4.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV4.png"
     },
     {
       "tvid": "5",
@@ -54,7 +54,7 @@
       "name": "CCTV4K,CCTV-4K,CCTV4K台,CCTV-4K台",
       "status": "1",
       "note": "CCTV4K",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV4K.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV4k.png"
     },
     {
       "tvid": "8",
@@ -62,7 +62,7 @@
       "name": "CCTV8K,CCTV-8K,CCTV8K台,CCTV-8K台",
       "status": "1",
       "note": "CCTV8K",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV8K.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV8K.png"
     },
     {
       "tvid": "9",
@@ -70,7 +70,7 @@
       "name": "CCTV-5体育,CCTV-5,CCTV5,CCTV5体育,CCTV5plus,CCTV-5體育,CCTV5體育,CCTV-5体育台,CCTV-5台,CCTV5台,CCTV5体育台,CCTV5plus台,CCTV-5體育台,CCTV5體育台",
       "status": "1",
       "note": "CCTV-5体育",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV5.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV5.png"
     },
     {
       "tvid": "10",
@@ -78,7 +78,7 @@
       "name": "CCTV5+,CCTV5+体育赛事,CCTV5⁺,CCTV-5+,CCTV-5+体育赛事,CCTV-体育赛事,CCTV5+體育賽事,CCTV-5+體育賽事,CCTV-體育賽事,CCTV5+台,CCTV5+体育赛事台,CCTV5⁺台,CCTV-5+台,CCTV-5+体育赛事台,CCTV-体育赛事台,CCTV5+體育賽事台,CCTV-5+體育賽事台,CCTV-體育賽事台",
       "status": "1",
       "note": "CCTV-5⁺体育赛事",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV5+.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV5+.png"
     },
     {
       "tvid": "11",
@@ -86,7 +86,7 @@
       "name": "CCTV-6电影,CCTV-6,CCTV6,CCTV6电影,CCTV-6電影,CCTV6電影,CCTV-6电影台,CCTV-6台,CCTV6台,CCTV6电影台,CCTV-6電影台,CCTV6電影台",
       "status": "1",
       "note": "CCTV-6电影",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV6.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV6.png"
     },
     {
       "tvid": "12",
@@ -94,7 +94,7 @@
       "name": "CCTV-7国防军事,CCTV-7,CCTV7,CCTV7国防军事,CCTV-7国防,CCTV7国防,CCTV7-国防军事,CCTV-7國防軍事,CCTV7國防軍事,CCTV-7國防,CCTV7國防,CCTV7-國防軍事,CCTV-7国防军事台,CCTV-7台,CCTV7台,CCTV7国防军事台,CCTV-7国防台,CCTV7国防台,CCTV7-国防军事台,CCTV-7國防軍事台,CCTV7國防軍事台,CCTV-7國防台,CCTV7國防台,CCTV7-國防軍事台",
       "status": "1",
       "note": "CCTV-7国防军事",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV7.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV7.png"
     },
     {
       "tvid": "13",
@@ -102,7 +102,7 @@
       "name": "CCTV-8电视剧,CCTV-8,CCTV8,CCTV8电视剧,CCTV-8电视,CCTV8电视,CCTV8-电视剧,CCTV-8電視劇,CCTV8電視劇,CCTV-8電視,CCTV8電視,CCTV8-電視劇,CCTV-8电视剧台,CCTV-8台,CCTV8台,CCTV8电视剧台,CCTV-8电视台,CCTV8电视台,CCTV8-电视剧台,CCTV-8電視劇台,CCTV8電視劇台,CCTV-8電視台,CCTV8電視台,CCTV8-電視劇台",
       "status": "1",
       "note": "CCTV-8电视剧",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV8.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV8.png"
     },
     {
       "tvid": "14",
@@ -110,7 +110,7 @@
       "name": "CCTV8K,CCTV8-K,CCTV8K台,CCTV8-K台",
       "status": "1",
       "note": "CCTV8K",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV8K.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV8K.png"
     },
     {
       "tvid": "15",
@@ -118,7 +118,7 @@
       "name": "CCTV-9纪录,CCTV-9,CCTV9,CCTV9纪录,CCTV9-纪录,CCTV-9紀錄,CCTV9紀錄,CCTV9-紀錄,CCTV-9纪录台,CCTV-9台,CCTV9台,CCTV9纪录台,CCTV9-纪录台,CCTV-9紀錄台,CCTV9紀錄台,CCTV9-紀錄台",
       "status": "1",
       "note": "CCTV-9纪录",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV9.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV9.png"
     },
     {
       "tvid": "16",
@@ -126,7 +126,7 @@
       "name": "CCTV-10科教,CCTV-10,CCTV10,CCTV10科教,CCTV-10科教台,CCTV-10台,CCTV10台,CCTV10科教台",
       "status": "1",
       "note": "CCTV-10科教",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV10.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV10.png"
     },
     {
       "tvid": "17",
@@ -134,7 +134,7 @@
       "name": "CCTV-11戏曲,CCTV-11,CCTV11,CCTV11戏曲,CCTV-11戲曲,CCTV11戲曲,CCTV-11戏曲台,CCTV-11台,CCTV11台,CCTV11戏曲台,CCTV-11戲曲台,CCTV11戲曲台",
       "status": "1",
       "note": "CCTV-11戏曲",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV11.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV11.png"
     },
     {
       "tvid": "18",
@@ -142,7 +142,7 @@
       "name": "CCTV-12法制,CCTV-12,CCTV12,CCTV12法制,CCTV-12社会与法,CCTV12社会与法,CCTV-12社會與法,CCTV12社會與法,CCTV-12法制台,CCTV-12台,CCTV12台,CCTV12法制台,CCTV-12社会与法台,CCTV12社会与法台,CCTV-12社會與法台,CCTV12社會與法台",
       "status": "1",
       "note": "CCTV-12社会与法",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV12.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV12.png"
     },
     {
       "tvid": "19",
@@ -150,7 +150,7 @@
       "name": "CCTV-13新闻,CCTV-13,CCTV13,CCTV13新闻,CCTV-13新聞,CCTV13新聞,CCTV-13新闻台,CCTV-13台,CCTV13台,CCTV13新闻台,CCTV-13新聞台,CCTV13新聞台",
       "status": "1",
       "note": "CCTV-13新闻",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV13.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV13.png"
     },
     {
       "tvid": "20",
@@ -158,7 +158,7 @@
       "name": "CCTV-14少儿,CCTV-14,CCTV14,CCTV14少儿,CCTV-14少兒,CCTV14少兒,CCTV-14少儿台,CCTV-14台,CCTV14台,CCTV14少儿台,CCTV-14少兒台,CCTV14少兒台",
       "status": "1",
       "note": "CCTV-14少儿",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV14.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV14.png"
     },
     {
       "tvid": "21",
@@ -166,7 +166,7 @@
       "name": "CCTV-15音乐,CCTV-15,CCTV15,CCTV15音乐,CCTV-15音樂,CCTV15音樂,CCTV-15音乐台,CCTV-15台,CCTV15台,CCTV15音乐台,CCTV-15音樂台,CCTV15音樂台",
       "status": "1",
       "note": "CCTV-15音乐",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV15.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV15.png"
     },
     {
       "tvid": "22",
@@ -174,7 +174,7 @@
       "name": "CCTV-16奥运频道,CCTV-16,CCTV16,CCTV16奥运,CCTV16奥运频道,CCTV-16奧運頻道,CCTV16奧運,CCTV16奧運頻道,CCTV-16奥运频道台,CCTV-16台,CCTV16台,CCTV16奥运台,CCTV16奥运频道台,CCTV-16奧運頻道台,CCTV16奧運台,CCTV16奧運頻道台",
       "status": "1",
       "note": "CCTV-16奥运频道",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV16.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV16.png"
     },
     {
       "tvid": "23",
@@ -182,7 +182,7 @@
       "name": "CCTV-17农业,CCTV-17,CCTV17,CCTV17农业,CCTV-17农业农村,CCTV-17农村农业,CCTV17农业农村,CCTV17农村农业,CCTV-17農業,CCTV17農業,CCTV-17農業農村,CCTV-17農村農業,CCTV17農業農村,CCTV17農村農業,CCTV-17农业台,CCTV-17台,CCTV17台,CCTV17农业台,CCTV-17农业农村台,CCTV-17农村农业台,CCTV17农业农村台,CCTV17农村农业台,CCTV-17農業台,CCTV17農業台,CCTV-17農業農村台,CCTV-17農村農業台,CCTV17農業農村台,CCTV17農村農業台",
       "status": "1",
       "note": "CCTV-17农村农业",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV17.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTV17.png"
     },
     {
       "tvid": "24",
@@ -190,7 +190,7 @@
       "name": "CGTN,CGTN新闻,CGTN新聞,CGTN台,CGTN新闻台,CGTN新聞台",
       "status": "1",
       "note": "CGTN",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CGTN.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/cgtn.png"
     },
     {
       "tvid": "25",
@@ -198,7 +198,7 @@
       "name": "CGTN纪录(英),CGTN纪录,CGTN紀錄(英),CGTN紀錄,CGTN纪录(英)台,CGTN纪录台,CGTN紀錄(英)台,CGTN紀錄台",
       "status": "1",
       "note": "CGTN纪录(英)",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CGTN纪录.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CGTNDoc.png"
     },
     {
       "tvid": "26",
@@ -206,7 +206,7 @@
       "name": "CCTV-世界地理,世界地理,世界地理台,CCTV-世界地理台",
       "status": "1",
       "note": "CCTV-世界地理",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/世界地理.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVshijiedili.png"
     },
     {
       "tvid": "27",
@@ -214,7 +214,7 @@
       "name": "CCTV-兵器科技,兵器科技,兵器科技台,CCTV-兵器科技台",
       "status": "1",
       "note": "CCTV-兵器科技",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/兵器科技.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/CCTVPAYFEE8.jpg"
     },
     {
       "tvid": "28",
@@ -230,7 +230,7 @@
       "name": "CCTV-央视台球,央视台球,CCTV-央視台球,央視台球",
       "status": "1",
       "note": "CCTV-央视台球",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/央视台球.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVtaiqiu.png"
     },
     {
       "tvid": "30",
@@ -238,7 +238,7 @@
       "name": "CCTV-央视高网,高尔夫网球,央视高网,CCTV-央視高網,高爾夫網球,高尔夫网球台,高爾夫網球台,央視高網,央视高网台,央視高網台,CCTV-央视高网台,CCTV-央視高網台",
       "status": "1",
       "note": "CCTV-央视高网",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/央视高网.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/CCTVPAYFEE13.jpg"
     },
     {
       "tvid": "31",
@@ -246,7 +246,7 @@
       "name": "CCTV-女性时尚,女性时尚,CCTV-女性時尚,女性時尚,女性时尚台,女性時尚台,CCTV-女性时尚台,CCTV-女性時尚台",
       "status": "1",
       "note": "CCTV-女性时尚",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/女性时尚.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVnvxing.png"
     },
     {
       "tvid": "32",
@@ -262,7 +262,7 @@
       "name": "CCTV-怀旧剧场,怀旧剧场,CCTV-懷舊劇場,懷舊劇場,怀旧剧场台,懷舊劇場台,CCTV-怀旧剧场台,CCTV-懷舊劇場台",
       "status": "1",
       "note": "CCTV-怀旧剧场",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/怀旧剧场.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/CCTVPAYFEE7.jpg"
     },
     {
       "tvid": "34",
@@ -302,7 +302,7 @@
       "name": "CCTV-第一剧场,第一剧场,CCTV-第一劇場,第一劇場,第一剧场台,第一劇場台,CCTV-第一剧场台,CCTV-第一劇場台",
       "status": "1",
       "note": "CCTV-第一剧场",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/第一剧场.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVdiyijuchang.png"
     },
     {
       "tvid": "39",
@@ -310,7 +310,7 @@
       "name": "CCTV-风云剧场,风云剧场,CCTV-風雲劇場,風雲劇場,风云剧场台,風雲劇場台,CCTV-风云剧场台,CCTV-風雲劇場台",
       "status": "1",
       "note": "CCTV-风云剧场",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/风云剧场.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTBfengyun.png"
     },
     {
       "tvid": "40",
@@ -318,7 +318,7 @@
       "name": "CCTV-风云足球,风云足球,CCTV-風雲足球,風雲足球,风云足球台,風雲足球台,CCTV-风云足球台,CCTV-風雲足球台",
       "status": "1",
       "note": "CCTV-风云足球",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/风云足球.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVfengyunzuqiu.png"
     },
     {
       "tvid": "41",
@@ -326,7 +326,7 @@
       "name": "CCTV-风云音乐,风云音乐,CCTV-風雲音樂,風雲音樂,风云音乐台,風雲音樂台,CCTV-风云音乐台,CCTV-風雲音樂台",
       "status": "1",
       "note": "CCTV-风云音乐",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/风云音乐.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVfengyunyinyue.png"
     },
     {
       "tvid": "42",
@@ -334,7 +334,7 @@
       "name": "CCTV世界地理,CCTV世界地理台",
       "status": "1",
       "note": "CCTV世界地理",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/世界地理.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVshijiedili.png"
     },
     {
       "tvid": "43",
@@ -350,7 +350,7 @@
       "name": "CCTV兵器科技,CCTV兵器科技台",
       "status": "1",
       "note": "CCTV兵器科技",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/兵器科技.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/CCTVPAYFEE8.jpg"
     },
     {
       "tvid": "45",
@@ -358,7 +358,7 @@
       "name": "CCTV发现之旅,CCTV發現之旅,CCTV发现之旅台,CCTV發現之旅台",
       "status": "1",
       "note": "CCTV发现之旅",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV发现之旅.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVfaxianzhilv.png"
     },
     {
       "tvid": "46",
@@ -366,7 +366,7 @@
       "name": "CCTV央视台球,CCTV央視台球",
       "status": "1",
       "note": "CCTV央视台球",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/央视台球.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVtaiqiu.png"
     },
     {
       "tvid": "47",
@@ -382,7 +382,7 @@
       "name": "CCTV女性时尚,CCTV女性時尚,CCTV女性时尚台,CCTV女性時尚台",
       "status": "1",
       "note": "CCTV女性时尚",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/女性时尚.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVnvxing.png"
     },
     {
       "tvid": "49",
@@ -390,7 +390,7 @@
       "name": "CCTV怀旧剧场,CCTV懷舊劇場,CCTV怀旧剧场台,CCTV懷舊劇場台",
       "status": "1",
       "note": "CCTV怀旧剧场",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/怀旧剧场.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/CCTVPAYFEE7.jpg"
     },
     {
       "tvid": "50",
@@ -414,7 +414,7 @@
       "name": "CCTV第一剧场,CCTV第一劇場,CCTV第一剧场台,CCTV第一劇場台",
       "status": "1",
       "note": "CCTV第一剧场",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/第一剧场.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVdiyijuchang.png"
     },
     {
       "tvid": "53",
@@ -422,7 +422,7 @@
       "name": "CCTV老故事,CCTV老故事台",
       "status": "1",
       "note": "CCTV老故事",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CCTV老故事.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVlaogushi.png"
     },
     {
       "tvid": "54",
@@ -430,7 +430,7 @@
       "name": "CCTV风云剧场,CCTV風雲劇場,CCTV风云剧场台,CCTV風雲劇場台",
       "status": "1",
       "note": "CCTV风云剧场",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/风云剧场.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTBfengyun.png"
     },
     {
       "tvid": "55",
@@ -438,7 +438,7 @@
       "name": "CCTV风云足球,CCTV風雲足球,CCTV风云足球台,CCTV風雲足球台",
       "status": "1",
       "note": "CCTV风云足球",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/风云足球.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVfengyunzuqiu.png"
     },
     {
       "tvid": "56",
@@ -446,7 +446,7 @@
       "name": "CCTV风云音乐,CCTV風雲音樂,CCTV风云音乐台,CCTV風雲音樂台",
       "status": "1",
       "note": "CCTV风云音乐",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/风云音乐.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/CCTVfengyunyinyue.png"
     },
     {
       "tvid": "57",
@@ -454,7 +454,7 @@
       "name": "CCTV高尔夫网球,CCTV高爾夫網球,CCTV高尔夫网球台,CCTV高爾夫網球台",
       "status": "1",
       "note": "CCTV高尔夫网球",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/央视高网.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/CCTVPAYFEE13.jpg"
     },
     {
       "tvid": "58",
@@ -462,7 +462,7 @@
       "name": "湖南卫视,湖南衛視,湖南卫视台,湖南衛視台",
       "status": "1",
       "note": "湖南卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/湖南卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/hunan.png"
     },
     {
       "tvid": "59",
@@ -478,7 +478,7 @@
       "name": "浙江卫视,浙江衛視,浙江卫视台,浙江衛視台",
       "status": "1",
       "note": "浙江卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/浙江卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/zhejiang.png"
     },
     {
       "tvid": "61",
@@ -494,7 +494,7 @@
       "name": "江苏卫视,江蘇衛視,江苏卫视台,江蘇衛視台",
       "status": "1",
       "note": "江苏卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/江苏卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/jiangsu.png"
     },
     {
       "tvid": "63",
@@ -510,7 +510,7 @@
       "name": "北京卫视,北京衛視,北京卫视台,北京衛視台",
       "status": "1",
       "note": "北京卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/北京卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/beijing.png"
     },
     {
       "tvid": "65",
@@ -526,7 +526,7 @@
       "name": "东方卫视,東方衛視,东方卫视台,東方衛視台",
       "status": "1",
       "note": "东方卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/东方卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/dongfang.png"
     },
     {
       "tvid": "67",
@@ -542,7 +542,7 @@
       "name": "安徽卫视,安徽衛視,安徽卫视台,安徽衛視台",
       "status": "1",
       "note": "安徽卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/安徽卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/anhui.png"
     },
     {
       "tvid": "69",
@@ -550,7 +550,7 @@
       "name": "广东卫视,廣東衛視,广东卫视台,廣東衛視台",
       "status": "1",
       "note": "广东卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/广东卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/guangdong.png"
     },
     {
       "tvid": "70",
@@ -566,7 +566,7 @@
       "name": "深圳卫视,深圳衛視,深圳卫视台,深圳衛視台",
       "status": "1",
       "note": "深圳卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/深圳卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/shenzhen.png"
     },
     {
       "tvid": "72",
@@ -582,7 +582,7 @@
       "name": "辽宁卫视,遼寧衛視,辽宁卫视台,遼寧衛視台",
       "status": "1",
       "note": "辽宁卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/辽宁卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/liaoning.png"
     },
     {
       "tvid": "74",
@@ -590,7 +590,7 @@
       "name": "海南卫视,海南衛視,海南卫视台,海南衛視台",
       "status": "1",
       "note": "海南卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/海南卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/lvyou.png"
     },
     {
       "tvid": "75",
@@ -598,7 +598,7 @@
       "name": "山东卫视,山東衛視,山东卫视台,山東衛視台",
       "status": "1",
       "note": "山东卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/山东卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/shandong.png"
     },
     {
       "tvid": "76",
@@ -614,7 +614,7 @@
       "name": "天津卫视,天津衛視,天津卫视台,天津衛視台",
       "status": "1",
       "note": "天津卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/天津卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/tianjin.png"
     },
     {
       "tvid": "78",
@@ -622,7 +622,7 @@
       "name": "重庆卫视,重慶衛視,重庆卫视台,重慶衛視台",
       "status": "1",
       "note": "重庆卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/重庆卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/chongqing.png"
     },
     {
       "tvid": "79",
@@ -630,7 +630,7 @@
       "name": "东南卫视,福建卫视,東南衛視,东南卫视台,東南衛視台,福建衛視,福建卫视台,福建衛視台",
       "status": "1",
       "note": "东南卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/东南卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/dongnan.png"
     },
     {
       "tvid": "80",
@@ -638,7 +638,7 @@
       "name": "甘肃卫视,甘肅衛視,甘肃卫视台,甘肅衛視台",
       "status": "1",
       "note": "甘肃卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/甘肃卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/gansu.png"
     },
     {
       "tvid": "81",
@@ -646,7 +646,7 @@
       "name": "广西卫视,廣西衛視,广西卫视台,廣西衛視台",
       "status": "1",
       "note": "广西卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/广西卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/guangxi.png"
     },
     {
       "tvid": "82",
@@ -654,7 +654,7 @@
       "name": "贵州卫视,貴州衛視,贵州卫视台,貴州衛視台",
       "status": "1",
       "note": "贵州卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/贵州卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/guizhou.png"
     },
     {
       "tvid": "83",
@@ -662,7 +662,7 @@
       "name": "河北卫视,河北衛視,河北卫视台,河北衛視台",
       "status": "1",
       "note": "河北卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/河北卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/hebei.png"
     },
     {
       "tvid": "84",
@@ -670,7 +670,7 @@
       "name": "黑龙江卫视,黑龍江衛視,黑龙江卫视台,黑龍江衛視台",
       "status": "1",
       "note": "黑龙江卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/黑龙江卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/heilongjiang.png"
     },
     {
       "tvid": "85",
@@ -678,7 +678,7 @@
       "name": "河南卫视,河南衛視,河南卫视台,河南衛視台",
       "status": "1",
       "note": "河南卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/河南卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/henan.png"
     },
     {
       "tvid": "86",
@@ -686,7 +686,7 @@
       "name": "湖北卫视,湖北衛視,湖北卫视台,湖北衛視台",
       "status": "1",
       "note": "湖北卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/湖北卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/hubei.png"
     },
     {
       "tvid": "87",
@@ -694,7 +694,7 @@
       "name": "江西卫视,江西衛視,江西卫视台,江西衛視台",
       "status": "1",
       "note": "江西卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/江西卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/jiangxi.png"
     },
     {
       "tvid": "88",
@@ -702,7 +702,7 @@
       "name": "吉林卫视,吉林衛視,吉林卫视台,吉林衛視台",
       "status": "1",
       "note": "吉林卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/吉林卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/jilin.png"
     },
     {
       "tvid": "89",
@@ -710,7 +710,7 @@
       "name": "内蒙古卫视,內蒙古衛視,内蒙古卫视台,內蒙古衛視台",
       "status": "1",
       "note": "内蒙古卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/内蒙古卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/neimeng.png"
     },
     {
       "tvid": "90",
@@ -718,7 +718,7 @@
       "name": "宁夏卫视,寧夏衛視,宁夏卫视台,寧夏衛視台",
       "status": "1",
       "note": "宁夏卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/宁夏卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/ningxia.png"
     },
     {
       "tvid": "91",
@@ -726,7 +726,7 @@
       "name": "山西卫视,山西衛視,山西卫视台,山西衛視台",
       "status": "1",
       "note": "山西卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/山西卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/shanxi_.png"
     },
     {
       "tvid": "92",
@@ -734,7 +734,7 @@
       "name": "陕西卫视,陝西衛視,陕西卫视台,陝西衛視台",
       "status": "1",
       "note": "陕西卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/陕西卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/shanxi.png"
     },
     {
       "tvid": "93",
@@ -742,7 +742,7 @@
       "name": "四川卫视,四川衛視,四川卫视台,四川衛視台",
       "status": "1",
       "note": "四川卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/四川卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/sichuan.png"
     },
     {
       "tvid": "94",
@@ -758,7 +758,7 @@
       "name": "新疆卫视,新疆衛視,新疆卫视台,新疆衛視台",
       "status": "1",
       "note": "新疆卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/新疆卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/xinjiang.png"
     },
     {
       "tvid": "96",
@@ -766,7 +766,7 @@
       "name": "云南卫视,雲南衛視,云南卫视台,雲南衛視台",
       "status": "1",
       "note": "云南卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/云南卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/yunnan.png"
     },
     {
       "tvid": "97",
@@ -774,7 +774,7 @@
       "name": "青海卫视,青海衛視,青海卫视台,青海衛視台",
       "status": "1",
       "note": "青海卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/青海卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/qinghai.png"
     },
     {
       "tvid": "98",
@@ -782,7 +782,7 @@
       "name": "南方卫视,大湾区卫视,大湾卫视,南方衛視,南方卫视台,南方衛視台,大灣區衛視,大湾区卫视台,大灣區衛視台,大灣衛視,大湾卫视台,大灣衛視台",
       "status": "1",
       "note": "南方卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/大湾区卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/nanfang.png"
     },
     {
       "tvid": "99",
@@ -790,7 +790,7 @@
       "name": "兵团卫视,兵團衛視,兵团卫视台,兵團衛視台",
       "status": "1",
       "note": "兵团卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/兵团卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/bingtuan.png"
     },
     {
       "tvid": "100",
@@ -798,7 +798,7 @@
       "name": "延边卫视,延邊衛視,延边卫视台,延邊衛視台",
       "status": "1",
       "note": "延边卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/延边卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/YANBIAN1.png"
     },
     {
       "tvid": "101",
@@ -806,7 +806,7 @@
       "name": "黄河卫视,黃河衛視,黄河卫视台,黃河衛視台",
       "status": "1",
       "note": "黄河卫视",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/weishi/Huanghe.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/huanghe.png"
     },
     {
       "tvid": "102",
@@ -814,7 +814,7 @@
       "name": "厦门卫视,廈門衛視,厦门卫视台,廈門衛視台",
       "status": "1",
       "note": "厦门卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/厦门卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/xiamen.png"
     },
     {
       "tvid": "103",
@@ -822,7 +822,7 @@
       "name": "康巴卫视,康巴衛視,康巴卫视台,康巴衛視台",
       "status": "1",
       "note": "康巴卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/康巴卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/kangba.png"
     },
     {
       "tvid": "104",
@@ -830,7 +830,7 @@
       "name": "西藏卫视,西藏衛視,西藏卫视台,西藏衛視台",
       "status": "1",
       "note": "西藏卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/西藏卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/xizang.png"
     },
     {
       "tvid": "105",
@@ -838,7 +838,7 @@
       "name": "三沙卫视,三沙衛視,三沙卫视台,三沙衛視台",
       "status": "1",
       "note": "三沙卫视",
-      "logo": "https://gitee.com/qttv/tv/raw/master/logo/三沙卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/sansha.png"
     },
     {
       "tvid": "106",
@@ -870,7 +870,7 @@
       "name": "珠江卫视,广东珠江,珠江衛視,珠江卫视台,珠江衛視台,廣東珠江,广东珠江台,廣東珠江台",
       "status": "1",
       "note": "珠江卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/广东珠江.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/zhujiang.png"
     },
     {
       "tvid": "110",
@@ -878,7 +878,7 @@
       "name": "凤凰卫视中文台,凤凰卫视,凤凰中文,鳳凰衛視中文台,鳳凰衛視,凤凰卫视台,鳳凰衛視台,鳳凰中文,凤凰中文台,鳳凰中文台",
       "status": "1",
       "note": "凤凰卫视中文台",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/凤凰中文台.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/fenghuangzhongwen.png"
     },
     {
       "tvid": "111",
@@ -886,7 +886,7 @@
       "name": "凤凰卫视资讯台,凤凰资讯,鳳凰衛視資訊台,鳳凰資訊,凤凰资讯台,鳳凰資訊台",
       "status": "1",
       "note": "凤凰卫视资讯台",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/凤凰资讯台.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/fenghuangzixun.png"
     },
     {
       "tvid": "112",
@@ -894,7 +894,7 @@
       "name": "凤凰卫视香港台,凤凰香港,鳳凰衛視香港台,鳳凰香港,凤凰香港台,鳳凰香港台",
       "status": "1",
       "note": "凤凰卫视香港台",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/凤凰香港台.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/fenghuangxianggang.png"
     },
     {
       "tvid": "113",
@@ -902,7 +902,7 @@
       "name": "香港卫视,香港衛視,香港卫视台,香港衛視台",
       "status": "1",
       "note": "香港卫视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/香港卫视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/hks.png"
     },
     {
       "tvid": "114",
@@ -950,7 +950,7 @@
       "name": "人间卫视,人間衛視,人间卫视台,人間衛視台",
       "status": "1",
       "note": "人间卫视",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/BLTV.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/BeautifulLife.png"
     },
     {
       "tvid": "120",
@@ -1102,7 +1102,7 @@
       "name": "卡酷少儿,卡酷少兒,卡酷少儿台,卡酷少兒台",
       "status": "1",
       "note": "卡酷少儿",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/卡酷少儿.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/kaku.png"
     },
     {
       "tvid": "139",
@@ -1110,7 +1110,7 @@
       "name": "七彩戏剧,七彩戲劇,七彩戏剧台,七彩戲劇台",
       "status": "1",
       "note": "七彩戏剧",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/七彩戏剧.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/qicaixiju.png"
     },
     {
       "tvid": "140",
@@ -1118,7 +1118,7 @@
       "name": "上海外语,上海外語,上海外语台,上海外語台",
       "status": "1",
       "note": "上海外语",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/上海外语.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/shanghaiwaiyu.png"
     },
     {
       "tvid": "141",
@@ -1134,7 +1134,7 @@
       "name": "上海第一财经,上海第一財經,上海第一财经台,上海第一財經台",
       "status": "1",
       "note": "上海第一财经",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/上海第一财经.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/diyicaijing.pn"
     },
     {
       "tvid": "143",
@@ -1142,7 +1142,7 @@
       "name": "上海纪实,上海紀實,上海纪实台,上海紀實台",
       "status": "1",
       "note": "上海纪实",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/上海纪实.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/shanghaijishi.pngg"
     },
     {
       "tvid": "144",
@@ -1150,7 +1150,7 @@
       "name": "上海纪实人文,上海紀實人文,上海纪实人文台,上海紀實人文台",
       "status": "1",
       "note": "上海纪实人文",
-      "logo": "https://live.fanmingming.cn/tv/纪实人文.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/shanghaijishi.png"
     },
     {
       "tvid": "145",
@@ -1158,7 +1158,7 @@
       "name": "上海都市,上海都市台",
       "status": "1",
       "note": "上海都市",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/上海都市.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/shanghaidushi.jpg"
     },
     {
       "tvid": "146",
@@ -1166,7 +1166,7 @@
       "name": "上海都市频道,上海都市頻道,上海都市频道台,上海都市頻道台",
       "status": "1",
       "note": "上海都市频道",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/上海都市.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/shanghaidushi.jpg"
     },
     {
       "tvid": "147",
@@ -1190,7 +1190,7 @@
       "name": "纪实人文,紀實人文,纪实人文台,紀實人文台",
       "status": "1",
       "note": "纪实人文",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/上视纪实人文.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/shanghaijishi.png"
     },
     {
       "tvid": "150",
@@ -1198,7 +1198,7 @@
       "name": "东方影视,東方影視,东方影视台,東方影視台",
       "status": "1",
       "note": "东方影视",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/东方影视.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/shanghaidongfangyingshi.png"
     },
     {
       "tvid": "151",
@@ -1230,7 +1230,7 @@
       "name": "五星体育,五星體育,五星体育台,五星體育台",
       "status": "1",
       "note": "五星体育",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/五星体育.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/wuxingtiyu.png"
     },
     {
       "tvid": "155",
@@ -1238,7 +1238,7 @@
       "name": "五星体育频道,五星體育頻道,五星体育频道台,五星體育頻道台",
       "status": "1",
       "note": "五星体育频道",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/五星体育.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/wuxingtiyu.png"
     },
     {
       "tvid": "156",
@@ -1262,7 +1262,7 @@
       "name": "劲爆体育,勁爆體育,劲爆体育台,勁爆體育台",
       "status": "1",
       "note": "劲爆体育",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/劲爆体育.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/jinbaotiyu.jpg"
     },
     {
       "tvid": "159",
@@ -1270,7 +1270,7 @@
       "name": "哈哈炫动,哈哈炫動,哈哈炫动台,哈哈炫動台",
       "status": "1",
       "note": "哈哈炫动",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/哈哈炫动.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/xuandong.png"
     },
     {
       "tvid": "160",
@@ -1286,7 +1286,7 @@
       "name": "新视觉,新視覺,新视觉台,新視覺台",
       "status": "1",
       "note": "新视觉",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/xsj.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/xinshijue.png"
     },
     {
       "tvid": "162",
@@ -1302,7 +1302,7 @@
       "name": "欢笑剧场,歡笑劇場,欢笑剧场台,歡笑劇場台",
       "status": "1",
       "note": "欢笑剧场",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/欢笑剧场.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/huanxiao.png"
     },
     {
       "tvid": "164",
@@ -1318,7 +1318,7 @@
       "name": "游戏风云,遊戲風雲,游戏风云台,遊戲風雲台",
       "status": "1",
       "note": "游戏风云",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/游戏风云.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/youxifengyun.png"
     },
     {
       "tvid": "166",
@@ -1326,7 +1326,7 @@
       "name": "生活时尚,生活時尚,生活时尚台,生活時尚台",
       "status": "1",
       "note": "生活时尚",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/生活时尚.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/shenghuoshishang.png"
     },
     {
       "tvid": "167",
@@ -1334,7 +1334,7 @@
       "name": "第一财经,第一財經,第一财经台,第一財經台",
       "status": "1",
       "note": "第一财经",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/第一财经.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/diyicaijing.png"
     },
     {
       "tvid": "168",
@@ -1438,7 +1438,7 @@
       "name": "辽宁体育,遼寧體育,辽宁体育台,遼寧體育台",
       "status": "1",
       "note": "辽宁体育",
-      "logo": "https://live.fanmingming.cn/tv/辽宁体育.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/LNTV-SPORT.png"
     },
     {
       "tvid": "181",
@@ -1446,7 +1446,7 @@
       "name": "辽宁公共,遼寧公共,辽宁公共台,遼寧公共台",
       "status": "1",
       "note": "辽宁公共",
-      "logo": "https://live.fanmingming.cn/tv/辽宁公共.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/LNTV7.png"
     },
     {
       "tvid": "182",
@@ -1454,7 +1454,7 @@
       "name": "辽宁北方,遼寧北方,辽宁北方台,遼寧北方台",
       "status": "1",
       "note": "辽宁北方",
-      "logo": "https://live.fanmingming.cn/tv/辽宁北方.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/LNTV8.png"
     },
     {
       "tvid": "183",
@@ -1462,7 +1462,7 @@
       "name": "辽宁影视剧,遼寧影視劇,辽宁影视剧台,遼寧影視劇台",
       "status": "1",
       "note": "辽宁影视剧",
-      "logo": "https://live.fanmingming.cn/tv/辽宁影视剧.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/LNTV3.png"
     },
     {
       "tvid": "184",
@@ -1470,7 +1470,7 @@
       "name": "辽宁生活,遼寧生活,辽宁生活台,遼寧生活台",
       "status": "1",
       "note": "辽宁生活",
-      "logo": "https://live.fanmingming.cn/tv/辽宁生活.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/LNTV6.png"
     },
     {
       "tvid": "185",
@@ -1478,7 +1478,7 @@
       "name": "辽宁经济,遼寧經濟,辽宁经济台,遼寧經濟台",
       "status": "1",
       "note": "辽宁经济",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/liaoning/Liaoning7.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/LNTV-FINANCE.png"
     },
     {
       "tvid": "186",
@@ -1486,7 +1486,7 @@
       "name": "辽宁都市,遼寧都市,辽宁都市台,遼寧都市台",
       "status": "1",
       "note": "辽宁都市",
-      "logo": "https://live.fanmingming.cn/tv/辽宁都市.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/LNTV2.png"
     },
     {
       "tvid": "187",
@@ -1494,7 +1494,7 @@
       "name": "辽宁青少,遼寧青少,辽宁青少台,遼寧青少台",
       "status": "1",
       "note": "辽宁青少",
-      "logo": "https://live.fanmingming.cn/tv/辽宁青少.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/LNTV5.png"
     },
     {
       "tvid": "188",
@@ -1558,7 +1558,7 @@
       "name": "优漫卡通,優漫卡通,优漫卡通台,優漫卡通台",
       "status": "1",
       "note": "优漫卡通",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/优漫卡通.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/youman.png"
     },
     {
       "tvid": "196",
@@ -1822,7 +1822,7 @@
       "name": "武汉外语频道,武漢外語頻道,武汉外语频道台,武漢外語頻道台",
       "status": "1",
       "note": "武汉外语频道",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/hubei/Wuhan6.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/WHTV6.png"
     },
     {
       "tvid": "229",
@@ -1846,7 +1846,7 @@
       "name": "武汉文体频道,武漢文體頻道,武汉文体频道台,武漢文體頻道台",
       "status": "1",
       "note": "武汉文体频道",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/hubei/Wuhan5.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/WHTV5.png"
     },
     {
       "tvid": "232",
@@ -1854,7 +1854,7 @@
       "name": "武汉新闻综合频道,武漢新聞綜合頻道,武汉新闻综合频道台,武漢新聞綜合頻道台",
       "status": "1",
       "note": "武汉新闻综合频道",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/hubei/Wuhan1.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/WHTV1.png"
     },
     {
       "tvid": "233",
@@ -1862,7 +1862,7 @@
       "name": "武汉电视剧频道,武漢電視劇頻道,武汉电视剧频道台,武漢電視劇頻道台",
       "status": "1",
       "note": "武汉电视剧频道",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/hubei/Wuhan2.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/WHTV2.png"
     },
     {
       "tvid": "234",
@@ -1870,7 +1870,7 @@
       "name": "武汉科技生活频道,武漢科技生活頻道,武汉科技生活频道台,武漢科技生活頻道台",
       "status": "1",
       "note": "武汉科技生活频道",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/hubei/Wuhan3.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/WHTV3.png"
     },
     {
       "tvid": "235",
@@ -1878,7 +1878,7 @@
       "name": "武汉经济频道,武漢經濟頻道,武汉经济频道台,武漢經濟頻道台",
       "status": "1",
       "note": "武汉经济频道",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/hubei/Wuhan4.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/WHTV4.png"
     },
     {
       "tvid": "236",
@@ -1902,7 +1902,7 @@
       "name": "湖北垄上频道,湖北壟上頻道,湖北垄上频道台,湖北壟上頻道台",
       "status": "1",
       "note": "湖北垄上频道",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/Hubei7.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/HBLS.png"
     },
     {
       "tvid": "239",
@@ -1910,7 +1910,7 @@
       "name": "湖北影视频道,湖北影視頻道,湖北影视频道台,湖北影視頻道台",
       "status": "1",
       "note": "湖北影视频道",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/hubei/Hubei2.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/HUBEI3.png"
     },
     {
       "tvid": "240",
@@ -1918,7 +1918,7 @@
       "name": "湖北教育频道,湖北教育頻道,湖北教育频道台,湖北教育頻道台",
       "status": "1",
       "note": "湖北教育频道",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/hubei/Hubei3.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/HUBEI4.png"
     },
     {
       "tvid": "241",
@@ -1926,7 +1926,7 @@
       "name": "湖北生活频道,湖北生活頻道,湖北生活频道台,湖北生活頻道台",
       "status": "1",
       "note": "湖北生活频道",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/hubei/Hubei4.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/HUBEI5.png"
     },
     {
       "tvid": "242",
@@ -1950,7 +1950,7 @@
       "name": "湖北综合频道,湖北綜合頻道,湖北综合频道台,湖北綜合頻道台",
       "status": "1",
       "note": "湖北综合频道",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/hubei/Hubei1.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/HUBEI2.png"
     },
     {
       "tvid": "245",
@@ -1958,7 +1958,7 @@
       "name": "金鹰卡通,金鷹卡通,金鹰卡通台,金鷹卡通台",
       "status": "1",
       "note": "金鹰卡通",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/金鹰卡通.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/jinyingkatong.png"
     },
     {
       "tvid": "246",
@@ -1966,7 +1966,7 @@
       "name": "金鹰纪实,金鷹紀實,金鹰纪实台,金鷹紀實台",
       "status": "1",
       "note": "金鹰纪实",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/金鹰纪实.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/ws/jinyingjishi.png"
     },
     {
       "tvid": "247",
@@ -1998,7 +1998,7 @@
       "name": "嘉佳卡通,嘉佳卡通台",
       "status": "1",
       "note": "嘉佳卡通",
-      "logo": "https://live.fanmingming.cn/tv/嘉佳卡通.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/jiajiakt.png"
     },
     {
       "tvid": "251",
@@ -2062,7 +2062,7 @@
       "name": "四川妇女儿童频道,四川婦女兒童頻道,四川妇女儿童频道台,四川婦女兒童頻道台",
       "status": "1",
       "note": "四川妇女儿童频道",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/sichuan/Sichuan5.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/sheng/sctv7.png"
     },
     {
       "tvid": "259",
@@ -2070,7 +2070,7 @@
       "name": "四川影视文艺频道,四川影視文藝頻道,四川影视文艺频道台,四川影視文藝頻道台",
       "status": "1",
       "note": "四川影视文艺频道",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/sichuan/Sichuan4.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/sheng/sctv5.png"
     },
     {
       "tvid": "260",
@@ -2078,7 +2078,7 @@
       "name": "四川文化旅游,四川文化旅遊,四川文化旅游台,四川文化旅遊台",
       "status": "1",
       "note": "四川文化旅游",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/sichuan/Sichuan2.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/sheng/sctv2.png"
     },
     {
       "tvid": "261",
@@ -2086,7 +2086,7 @@
       "name": "四川新闻,四川新聞,四川新闻台,四川新聞台",
       "status": "1",
       "note": "四川新闻",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/sichuan/Sichuan3.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/sheng/sctv4.png"
     },
     {
       "tvid": "262",
@@ -2094,7 +2094,7 @@
       "name": "四川科教频道,四川科教頻道,四川科教频道台,四川科教頻道台",
       "status": "1",
       "note": "四川科教频道",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/sichuan/Sichuan7.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/sheng/sctv8.png"
     },
     {
       "tvid": "263",
@@ -2102,7 +2102,7 @@
       "name": "四川经济,四川經濟,四川经济台,四川經濟台",
       "status": "1",
       "note": "四川经济",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/sichuan/Sichuan1.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/sheng/sctv3.png"
     },
     {
       "tvid": "264",
@@ -2302,7 +2302,7 @@
       "name": "J2,J2台,无线J2",
       "status": "1",
       "note": "J2",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/J2.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/TVBJ2.png"
     },
     {
       "tvid": "289",
@@ -2350,7 +2350,7 @@
       "name": "TVB无线星河,无线星河,TVB星河,TVB無線星河,無線星河,无线星河台,無線星河台,TVB无线星河台,TVB星河台,TVB無線星河台",
       "status": "1",
       "note": "TVB无线星河",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/gangaotai/TVB6.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/TVB星河.png"
     },
     {
       "tvid": "295",
@@ -2365,7 +2365,7 @@
       "epgid": "香港有线",
       "name": "香港有线,TVB有线,香港有线台,TVB香港有线台",
       "status": "1",
-      "note": "TVB星河频道",
+      "note": "香港有线",
       "logo": "https://gitee.com/suxuang/epglogo/raw/master/gangaotai/TVB6.png"
     },
     {
@@ -2382,7 +2382,7 @@
       "name": "TVB翡翠台,翡翠台,翡翠",
       "status": "1",
       "note": "TVB翡翠台",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/TVB翡翠台.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/TVB翡翠台.png"
     },
     {
       "tvid": "299",
@@ -2446,7 +2446,7 @@
       "name": "华丽翡翠台,華麗翡翠台",
       "status": "1",
       "note": "华丽翡翠台",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/TVB翡翠台.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/TVB翡翠台.png"
     },
     {
       "tvid": "307",
@@ -2462,7 +2462,7 @@
       "name": "无线新闻台,无线新闻,無線新聞台,無線新聞",
       "status": "1",
       "note": "无线新闻台",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/无线新闻.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/wxxw.png"
     },
     {
       "tvid": "309",
@@ -2478,7 +2478,7 @@
       "name": "明珠台,明珠,Pearl,TVBPearl,无线明珠,無線明珠,无线明珠台,無線明珠台,Pearl台,TVBPearl台",
       "status": "1",
       "note": "明珠台",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/TVB明珠台.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/TVB明珠台.png"
     },
     {
       "tvid": "311",
@@ -2486,7 +2486,7 @@
       "name": "有线新闻台,有线新闻,有線新聞台,有線新聞",
       "status": "1",
       "note": "有线新闻台",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/有线新闻.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/youxianxinwen.png"
     },
     {
       "tvid": "312",
@@ -2534,7 +2534,7 @@
       "name": "美亚电影,美亞電影,美亚电影台,美亞電影台",
       "status": "1",
       "note": "美亚电影",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/美亚电影.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/meiyamovie.png"
     },
     {
       "tvid": "318",
@@ -2542,7 +2542,7 @@
       "name": "美亚电影台,美亞電影台",
       "status": "1",
       "note": "美亚电影台",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/meiyady.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/meiyamovie.png"
     },
     {
       "tvid": "319",
@@ -2606,7 +2606,7 @@
       "name": "HollywoodMovieChannel,HollywoodMovieChannel台",
       "status": "1",
       "note": "HollywoodMovieChannel",
-      "logo": null
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/HMC.png"
     },
     {
       "tvid": "327",
@@ -2758,7 +2758,7 @@
       "name": "TVBS新闻台,TVBS新闻,TVBS新聞台,TVBS新聞",
       "status": "1",
       "note": "TVBS新闻台",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/TVBS1.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/TVBS新闻.png"
     },
     {
       "tvid": "346",
@@ -2766,7 +2766,7 @@
       "name": "TVBS欢乐台,TVBS欢乐,TVBS歡樂台,TVBS歡樂",
       "status": "1",
       "note": "TVBS欢乐台",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/TVBS2.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/TVBS欢乐.png"
     },
     {
       "tvid": "347",
@@ -2790,7 +2790,7 @@
       "name": "i-Fun动漫2台,i-Fun動漫2台",
       "status": "1",
       "note": "i-Fun动漫2台",
-      "logo": null
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/ifun3.png"
     },
     {
       "tvid": "350",
@@ -2982,7 +2982,7 @@
       "name": "三立新闻台,三立新闻,三立新聞台,三立新聞",
       "status": "1",
       "note": "三立新闻台",
-      "logo": "https://ghproxy.net/raw.githubusercontent.com/suxuang/myIPTV/main/tvlog/三立新闻.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/SETNews.png"
     },
     {
       "tvid": "374",
@@ -3038,7 +3038,7 @@
       "name": "东森新闻台,东森新闻,東森新聞台,東森新聞",
       "status": "1",
       "note": "东森新闻台",
-      "logo": "https://ghproxy.net/raw.githubusercontent.com/suxuang/myIPTV/main/tvlog/EBCNews.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/EBCNews.png"
     },
     {
       "tvid": "381",
@@ -3070,7 +3070,7 @@
       "name": "东森财经,东森财经台,東森財經,東森財經台",
       "status": "1",
       "note": "东森财经",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/EBC7.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/EBCFinancialNews.png""
     },
     {
       "tvid": "385",
@@ -3086,7 +3086,7 @@
       "name": "东森超视,东森超视台,東森超視,東森超視台",
       "status": "1",
       "note": "东森超视",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/EBC2.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/EBCSuper.png"
     },
     {
       "tvid": "387",
@@ -3110,7 +3110,7 @@
       "name": "中天娱乐台,中天娱乐,中天娛樂台,中天娛樂",
       "status": "1",
       "note": "中天娱乐台",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/CTI3.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/CtiEntertainment.png"
     },
     {
       "tvid": "390",
@@ -3134,7 +3134,7 @@
       "name": "中视,中視,中视台,中視台",
       "status": "1",
       "note": "中视",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/CTV.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/中视.png"
     },
     {
       "tvid": "393",
@@ -3142,7 +3142,7 @@
       "name": "中视新闻台,中视新闻,中視新聞台,中視新聞",
       "status": "1",
       "note": "中视新闻台",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/CTV1.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/中视新闻.png"
     },
     {
       "tvid": "394",
@@ -3158,7 +3158,7 @@
       "name": "中视菁采台,中視菁採台",
       "status": "1",
       "note": "中视菁采台",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/CTV3.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/中视菁采.png"
     },
     {
       "tvid": "396",
@@ -3238,7 +3238,7 @@
       "name": "八大戏剧台,八大戏剧,八大戲劇台,八大戲劇",
       "status": "1",
       "note": "八大戏剧台",
-      "logo": "https://epg.pw/media/images/channel/2023/07/20/large/20230720155115252575_13.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/GTVDramaHD.png"
     },
     {
       "tvid": "406",
@@ -3355,7 +3355,7 @@
     {
       "tvid": "420",
       "epgid": "博斯无限二台",
-      "name": "博斯无限二台,博斯無限二台",
+      "name": "博斯无限二台,博斯無限二台,博斯无限二,博斯無限二,博斯無限2,博斯无限2",
       "status": "1",
       "note": "博斯无限二台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/sport_unlimited2.png"
@@ -3363,7 +3363,7 @@
     {
       "tvid": "421",
       "epgid": "博斯无限台",
-      "name": "博斯无限台,博斯無限台",
+      "name": "博斯无限台,博斯無限台,博斯无限,博斯無限",
       "status": "1",
       "note": "博斯无限台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/sport_unlimited.png"
@@ -3371,7 +3371,7 @@
     {
       "tvid": "422",
       "epgid": "博斯网球台",
-      "name": "博斯网球台,博斯網球台",
+      "name": "博斯网球台,博斯網球台,博斯网球,博斯網球",
       "status": "1",
       "note": "博斯网球台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/sport_tennis.png"
@@ -3379,7 +3379,7 @@
     {
       "tvid": "423",
       "epgid": "博斯运动一台",
-      "name": "博斯运动一台,博斯運動一台",
+      "name": "博斯运动一台,博斯運動一台,博斯运动一,博斯运动1,博斯運動1,博斯運動1台",
       "status": "1",
       "note": "博斯运动一台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/sport-sports_net.png"
@@ -3387,7 +3387,7 @@
     {
       "tvid": "424",
       "epgid": "博斯运动二台",
-      "name": "博斯运动二台,博斯運動二台",
+      "name": "博斯运动二台,博斯運動二台,博斯运动2,博斯運動2,博斯運動2台,博斯运动2台",
       "status": "1",
       "note": "博斯运动二台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/sports_net_2.png"
@@ -3395,7 +3395,7 @@
     {
       "tvid": "425",
       "epgid": "博斯高球1台",
-      "name": "博斯高球1台",
+      "name": "博斯高球1台,博斯高球1,博斯高球一",
       "status": "1",
       "note": "博斯高球1台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/sports-golfch.png"
@@ -3403,7 +3403,7 @@
     {
       "tvid": "426",
       "epgid": "博斯高球2台",
-      "name": "博斯高球2台",
+      "name": "博斯高球2台,博斯高球2,博斯高球二台,博斯高球二",
       "status": "1",
       "note": "博斯高球2台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/sport-golfplus.png"
@@ -3462,7 +3462,7 @@
       "name": "台视新闻台,台视新闻,台視新聞台,台視新聞",
       "status": "1",
       "note": "台视新闻台",
-      "logo": "https://live.fanmingming.cn/tv/台视新闻.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/台视新闻.png"
     },
     {
       "tvid": "434",
@@ -3523,23 +3523,23 @@
     {
       "tvid": "441",
       "epgid": "大爱1台",
-      "name": "大爱1台,大愛1台",
+      "name": "大爱1台,大愛1台,大爱1,大愛1",
       "status": "1",
       "note": "大爱1台",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/Daai1.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/daai.png"
     },
     {
       "tvid": "442",
       "epgid": "大爱2台",
-      "name": "大爱2台,大愛2台",
+      "name": "大爱2台,大愛2台,大爱2,大愛2",
       "status": "1",
       "note": "大爱2台",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/Daai2.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/daai2.png"
     },
     {
       "tvid": "443",
       "epgid": "大爱二台",
-      "name": "大爱二台,大愛二台",
+      "name": "大爱二台,大愛二台,大爱二,大愛二",
       "status": "1",
       "note": "大爱二台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/daai2.png"
@@ -3547,7 +3547,7 @@
     {
       "tvid": "444",
       "epgid": "大爱一台",
-      "name": "大爱电视台,大愛電視台",
+      "name": "大爱电视台,大愛電視台,大爱一台,大愛一台",
       "status": "1",
       "note": "大爱电视台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/daai.png"
@@ -3558,7 +3558,7 @@
       "name": "大立电视台,大立电视,大立電視台,大立電視",
       "status": "1",
       "note": "大立电视台",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/dalitv.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/DaliTV.png"
     },
     {
       "tvid": "446",
@@ -3571,7 +3571,7 @@
     {
       "tvid": "447",
       "epgid": "天良综合台",
-      "name": "天良综合台,天良綜合台",
+      "name": "天良综合台,天良綜合台,天良综合,天良綜合",
       "status": "1",
       "note": "天良综合台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/TienLiangTVHD.png"
@@ -3579,7 +3579,7 @@
     {
       "tvid": "448",
       "epgid": "GoodTV2",
-      "name": "好消息二台",
+      "name": "好消息二台,好消息二,好消息2",
       "status": "1",
       "note": "好消息二台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/GoodTV2.png"
@@ -3587,7 +3587,7 @@
     {
       "tvid": "449",
       "epgid": "GoodTV",
-      "name": "好消息频道,好消息頻道,好消息频道台,好消息頻道台",
+      "name": "好消息频道,好消息頻道,好消息频道台,好消息頻道台,好消息",
       "status": "1",
       "note": "好消息频道",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/GoodTV.png"
@@ -3595,7 +3595,7 @@
     {
       "tvid": "450",
       "epgid": "好莱坞电影台",
-      "name": "好莱坞电影台,好莱坞电影,好萊塢電影台,好萊塢電影",
+      "name": "好莱坞电影台,好莱坞电影,好萊塢電影台,好萊塢電影,好莱坞,好萊塢",
       "status": "1",
       "note": "好莱坞电影台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/HMC.png"
@@ -3603,7 +3603,7 @@
     {
       "tvid": "451",
       "epgid": "客家电视台",
-      "name": "客家电视台,客家電視台",
+      "name": "客家电视台,客家電視台客家电视,客家電視",
       "status": "1",
       "note": "客家电视台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/HakkaTV.png"
@@ -3622,7 +3622,7 @@
       "name": "寰宇新闻,寰宇新闻台,寰宇新聞,寰宇新聞台",
       "status": "1",
       "note": "寰宇新闻",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/Global2.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/GlobalNews.png"
     },
     {
       "tvid": "454",
@@ -3683,7 +3683,7 @@
     {
       "tvid": "461",
       "epgid": "星卫HD电影",
-      "name": "星卫HD电影台,星衛HD電影台",
+      "name": "星卫HD电影台,星衛HD電影台,星卫电影,星衛電影,星卫电影台,星衛電影台",
       "status": "1",
       "note": "星卫HD电影台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/starmov.png"
@@ -3699,7 +3699,7 @@
     {
       "tvid": "463",
       "epgid": "智林体育",
-      "name": "智林体育台,智林體育台",
+      "name": "智林体育台,智林體育台,智林体育,智林體育",
       "status": "1",
       "note": "智林体育台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/智林体育台.png"
@@ -3734,7 +3734,7 @@
       "name": "民视台湾台,民视台湾,民視台灣台,民視台灣",
       "status": "1",
       "note": "民视台湾台",
-      "logo": "https://live.fanmingming.cn/tv/民视台湾台.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/ftv-taiwan.png"
     },
     {
       "tvid": "468",
@@ -3742,7 +3742,7 @@
       "name": "民视新闻台,民视新闻,民視新聞台,民視新聞",
       "status": "1",
       "note": "民视新闻台",
-      "logo": "https://live.fanmingming.cn/tv/民视新闻台.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/FTVNews.png"
     },
     {
       "tvid": "469",
@@ -3755,10 +3755,10 @@
     {
       "tvid": "470",
       "epgid": "民视第一台",
-      "name": "民视第一台,民視第一台",
+      "name": "民视第一台,民視第一台,民视第一,民視第一",
       "status": "1",
       "note": "民视第一台",
-      "logo": "https://live.fanmingming.cn/tv/民视第一台.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/ftv-1.png"
     },
     {
       "tvid": "471",
@@ -3766,12 +3766,12 @@
       "name": "民视综艺台,民视综艺,民視綜藝台,民視綜藝",
       "status": "1",
       "note": "民视综艺台",
-      "logo": "https://live.fanmingming.cn/tv/民视综艺台.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/ftv-zongyi.png"
     },
     {
       "tvid": "472",
       "epgid": "海豚综合台",
-      "name": "海豚综合台,海豚綜合台",
+      "name": "海豚综合台,海豚綜合台,海豚综合,海豚綜合",
       "status": "1",
       "note": "海豚综合台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/海豚综合.png"
@@ -3787,7 +3787,7 @@
     {
       "tvid": "474",
       "epgid": "爱尔达体育1",
-      "name": "爱尔达体育1台,愛爾達體育1台",
+      "name": "爱尔达体育1台,愛爾達體育1台,爱尔达体育1,愛爾達體育1",
       "status": "1",
       "note": "爱尔达体育1台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/eata_sports1.png"
@@ -3795,7 +3795,7 @@
     {
       "tvid": "475",
       "epgid": "爱尔达体育2",
-      "name": "爱尔达体育2台,愛爾達體育2台",
+      "name": "爱尔达体育2台,愛爾達體育2台,爱尔达体育2,愛爾達體育2",
       "status": "1",
       "note": "爱尔达体育2台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/elta_sports2.png"
@@ -3803,7 +3803,7 @@
     {
       "tvid": "476",
       "epgid": "爱尔达体育3",
-      "name": "爱尔达体育3台,愛爾達體育3台",
+      "name": "爱尔达体育3台,愛爾達體育3台,爱尔达体育3,愛爾達體育3",
       "status": "1",
       "note": "爱尔达体育3台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/eata_sports3.png"
@@ -3819,7 +3819,7 @@
     {
       "tvid": "478",
       "epgid": "爱尔达影剧",
-      "name": "爱尔达影剧台,愛爾達影劇台",
+      "name": "爱尔达影剧台,愛爾達影劇台,爱尔达影剧,愛爾達影劇",
       "status": "1",
       "note": "爱尔达影剧台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/elta_yingju.png"
@@ -3827,7 +3827,7 @@
     {
       "tvid": "479",
       "epgid": "爱尔达综合",
-      "name": "爱尔达综合台,愛爾達綜合台",
+      "name": "爱尔达综合台,愛爾達綜合台,爱尔达综合,愛爾達綜合",
       "status": "1",
       "note": "爱尔达综合台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/elta_zonghehd.png"
@@ -3835,7 +3835,7 @@
     {
       "tvid": "480",
       "epgid": "狼谷竞技",
-      "name": "狼谷竞技台,狼谷競技台",
+      "name": "狼谷竞技台,狼谷競技台,狼谷竞技,狼谷競技",
       "status": "1",
       "note": "狼谷竞技台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/wolvesvalley.png"
@@ -3862,7 +3862,7 @@
       "name": "纬来体育台,纬来体育,緯來體育台,緯來體育",
       "status": "1",
       "note": "纬来体育台",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/gangaotai/Weilai5.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/VideolandSportsHD.png"
     },
     {
       "tvid": "484",
@@ -3878,7 +3878,7 @@
       "name": "纬来日本台,纬来日本,緯來日本台,緯來日本",
       "status": "1",
       "note": "纬来日本台",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/gangaotai/Weilai3.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/VideolandJapanese.png"
     },
     {
       "tvid": "486",
@@ -3886,7 +3886,7 @@
       "name": "纬来电影台,纬来电影,緯來電影台,緯來電影",
       "status": "1",
       "note": "纬来电影台",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/gangaotai/Weilai4.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/VideolandMovies.png"
     },
     {
       "tvid": "487",
@@ -3894,7 +3894,7 @@
       "name": "纬来精采台,纬来精采,緯來精采台,緯來精采",
       "status": "1",
       "note": "纬来精采台",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/gangaotai/Weilai7.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/weilaojingcai.png"
     },
     {
       "tvid": "488",
@@ -3910,7 +3910,7 @@
       "name": "纬来育乐台,纬来育乐,緯來育樂台,緯來育樂",
       "status": "1",
       "note": "纬来育乐台",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/gangaotai/Weilai6.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/VideolandMaxTV.png"
     },
     {
       "tvid": "490",
@@ -3931,7 +3931,7 @@
     {
       "tvid": "492",
       "epgid": "诚心电视台",
-      "name": "诚心电视台,誠心電視台",
+      "name": "诚心电视台,誠心電視台,诚心电视,誠心電視",
       "status": "1",
       "note": "诚心电视台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/ChengSinTV.png"
@@ -3955,7 +3955,7 @@
     {
       "tvid": "495",
       "epgid": "采昌影剧",
-      "name": "采昌影剧台,採昌影劇台",
+      "name": "采昌影剧台,採昌影劇台,采昌影剧,採昌影劇",
       "status": "1",
       "note": "采昌影剧台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/采昌影剧.png"
@@ -3963,7 +3963,7 @@
     {
       "tvid": "496",
       "epgid": "霹雳台湾台",
-      "name": "霹雳台湾台,霹靂台灣台",
+      "name": "霹雳台湾台,霹靂台灣台,霹雳台湾,霹靂台灣",
       "status": "1",
       "note": "霹雳台湾台",
       "logo": "http://epg.51zmt.top:8000/tb1/gt/PiliPuppet.png"
@@ -4014,7 +4014,7 @@
       "name": "靖天电影台,靖天电影,靖天電影台,靖天電影",
       "status": "1",
       "note": "靖天电影台",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/GoldenTV9.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/靖天电影.png"
     },
     {
       "tvid": "503",
@@ -4070,7 +4070,7 @@
       "name": "非凡新闻台,非凡新闻,非凡新聞台,非凡新聞",
       "status": "1",
       "note": "非凡新闻台",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/Unique1.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/UniqueNews.png"
     },
     {
       "tvid": "510",
@@ -4094,7 +4094,7 @@
       "name": "龙华偶像,龍華偶像,龙华偶像台,龍華偶像台",
       "status": "1",
       "note": "龙华偶像",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/LTV6.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/龙华偶像.png"
     },
     {
       "tvid": "513",
@@ -4134,7 +4134,7 @@
       "name": "龙华戏剧,龍華戲劇,龙华戏剧台,龍華戲劇台",
       "status": "1",
       "note": "龙华戏剧",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/LTV4.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/龙华戏剧.png"
     },
     {
       "tvid": "518",
@@ -4142,7 +4142,7 @@
       "name": "龙华日韩台,龙华日韩,龍華日韓台,龍華日韓",
       "status": "1",
       "note": "龙华日韩台",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/LTV5.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/龙华日韩.png"
     },
     {
       "tvid": "519",
@@ -4150,7 +4150,7 @@
       "name": "龙华洋片,龍華洋片,龙华洋片台,龍華洋片台",
       "status": "1",
       "note": "龙华洋片",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/LTV2.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/龙华洋片.png"
     },
     {
       "tvid": "520",
@@ -4158,7 +4158,7 @@
       "name": "龙华电影,龍華電影,龙华电影台,龍華電影台",
       "status": "1",
       "note": "龙华电影",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/龙华电影.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/龙华电影.png"
     },
     {
       "tvid": "521",
@@ -4166,7 +4166,7 @@
       "name": "龙华经典,龍華經典,龙华经典台,龍華經典台",
       "status": "1",
       "note": "龙华经典",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/LTV7.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/龙华经典.png"
     },
     {
       "tvid": "522",
@@ -4190,7 +4190,7 @@
       "name": "AMC电影台,AMC电影,AMC電影台,AMC電影",
       "status": "1",
       "note": "AMC电影台",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/AMCMovies.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/AMC.png
     },
     {
       "tvid": "525",
@@ -4230,7 +4230,7 @@
       "name": "Arirang,Arirang台",
       "status": "1",
       "note": "Arirang",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/ArirangTV.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/ArirangTV.png"
     },
     {
       "tvid": "530",
@@ -4414,7 +4414,7 @@
       "name": "ELEVEN体育1,ELEVEN體育1,ELEVEN体育1台,ELEVEN體育1台",
       "status": "1",
       "note": "ELEVEN体育1",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/ELTA4.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/ELEVENsports1.png"
     },
     {
       "tvid": "553",
@@ -4422,7 +4422,7 @@
       "name": "ELEVEN体育2,ELEVEN體育2,ELEVEN体育2台,ELEVEN體育2台",
       "status": "1",
       "note": "ELEVEN体育2",
-      "logo": "https://gitee.com/suxuang/TVlogo/raw/main/img/ELTA5.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/gt/elevensports2.png"
     },
     {
       "tvid": "554",
@@ -5014,7 +5014,7 @@
       "name": "CHC动作电影,CHC動作電影,CHC动作电影台,CHC動作電影台",
       "status": "1",
       "note": "CHC动作电影",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CHC动作电影.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/CHC1.jpg"
     },
     {
       "tvid": "628",
@@ -5022,15 +5022,15 @@
       "name": "CHC动作电影HD,CHC动作电影,CHC動作電影HD,CHC動作電影,CHC动作电影HD台,CHC动作电影台,CHC動作電影HD台,CHC動作電影台",
       "status": "1",
       "note": "CHC动作电影HD",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/shuzi/CHC3.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/CHC1.jpg"
     },
     {
       "tvid": "629",
       "epgid": "CHC家庭影院",
-      "name": "CHC家庭影院,CHC家庭影院HD,CHC家庭影院台,CHC家庭影院HD台",
+      "name": "CHC家庭影院,CHC家庭影院HD,CHC家庭影院台,CHC家庭影院HD台,CHC家庭电影,CHC家庭電影,CHC家庭电影台,CHC家庭電影台",
       "status": "1",
       "note": "CHC家庭影院",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/CHC家庭影院.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/CHC2.jpg"
     },
     {
       "tvid": "630",
@@ -5038,7 +5038,7 @@
       "name": "CHC高清电影,CHC高清电影HD,CHC高清電影,CHC高清電影HD,CHC高清电影台,CHC高清电影HD台,CHC高清電影台,CHC高清電影HD台",
       "status": "1",
       "note": "CHC高清电影",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/shuzi/CHC1.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/CHC3.jpg"
     },
     {
       "tvid": "631",
@@ -5470,7 +5470,7 @@
       "name": "中国交通频道,中國交通頻道,中国交通频道台,中國交通頻道台",
       "status": "1",
       "note": "中国交通频道",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/中国交通.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/CCTV/zgjt.png"
     },
     {
       "tvid": "685",
@@ -5515,7 +5515,7 @@
     {
       "tvid": "690",
       "epgid": "优优宝贝",
-      "name": "北广优优宝贝,北廣優優寶貝,北广优优宝贝台,北廣優優寶貝台",
+      "name": "北广优优宝贝,北廣優優寶貝,北广优优宝贝台,北廣優優寶貝台,优优宝贝,優優寶貝,优优宝贝台,優優寶貝台",
       "status": "1",
       "note": "北广优优宝贝",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/BAMC3.jpg"
@@ -5534,12 +5534,12 @@
       "name": "北广四海钓鱼,北廣四海釣魚,北广四海钓鱼台,北廣四海釣魚台",
       "status": "1",
       "note": "北广四海钓鱼",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/四海钓鱼.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/BAMC4.jpg"
     },
     {
       "tvid": "693",
       "epgid": "央广健康",
-      "name": "北广央广健康,北廣央廣健康,北广央广健康台,北廣央廣健康台",
+      "name": "央广健康,央廣健康,央广健康台,央廣健康台",
       "status": "1",
       "note": "北广央广健康",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/BAMC14.jpg"
@@ -5547,7 +5547,7 @@
     {
       "tvid": "694",
       "epgid": "家政频道",
-      "name": "北广家政频道,北廣家政頻道,北广家政频道台,北廣家政頻道台",
+      "name": "家政频道,家政頻道,家政频道台,家政頻道台",
       "status": "1",
       "note": "北广家政频道",
       "logo": null
@@ -5555,7 +5555,7 @@
     {
       "tvid": "695",
       "epgid": "弈坛春秋",
-      "name": "北广弈坛春秋,北廣弈壇春秋,北广弈坛春秋台,北廣弈壇春秋台",
+      "name": "弈坛春秋,弈壇春秋,弈坛春秋台,弈壇春秋台",
       "status": "1",
       "note": "北广弈坛春秋",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/BAMC10.jpg"
@@ -5563,7 +5563,7 @@
     {
       "tvid": "696",
       "epgid": "新娱乐",
-      "name": "北广新娱乐,北廣新娛樂,北广新娱乐台,北廣新娛樂台",
+      "name": "新娱乐,新娛樂,新娱乐台,新娛樂台",
       "status": "1",
       "note": "北广新娱乐",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/BAMC7.jpg"
@@ -5571,7 +5571,7 @@
     {
       "tvid": "697",
       "epgid": "时代出行",
-      "name": "北广时代出行,北廣時代出行,北广时代出行台,北廣時代出行台",
+      "name": "时代出行,時代出行,时代出行台,時代出行台",
       "status": "1",
       "note": "北广时代出行",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/BAMC18.jpg"
@@ -5579,7 +5579,7 @@
     {
       "tvid": "698",
       "epgid": "时代家居",
-      "name": "北广时代家居,北廣時代家居,北广时代家居台,北廣時代家居台",
+      "name": "时代家居,時代家居,时代家居台,時代家居台",
       "status": "1",
       "note": "北广时代家居",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/BAMC17.jpg"
@@ -5587,7 +5587,7 @@
     {
       "tvid": "699",
       "epgid": "时代美食",
-      "name": "北广时代美食,北廣時代美食,北广时代美食台,北廣時代美食台",
+      "name": "时代美食,時代美食,时代美食台,時代美食台",
       "status": "1",
       "note": "北广时代美食",
       "logo": null
@@ -5595,7 +5595,7 @@
     {
       "tvid": "700",
       "epgid": "时代风尚",
-      "name": "北广时代风尚,北廣時代風尚,北广时代风尚台,北廣時代風尚台",
+      "name": "时代风尚,時代風尚,时代风尚台,時代風尚台",
       "status": "1",
       "note": "北广时代风尚",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/BAMC19.jpg"
@@ -5603,7 +5603,7 @@
     {
       "tvid": "701",
       "epgid": "环球旅游",
-      "name": "北广环球旅游,北廣環球旅遊,北广环球旅游台,北廣環球旅遊台",
+      "name": "环球旅游,環球旅遊,环球旅游台,環球旅遊台",
       "status": "1",
       "note": "北广环球旅游",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/BAMC6.jpg"
@@ -5611,7 +5611,7 @@
     {
       "tvid": "702",
       "epgid": "百姓健康",
-      "name": "北广百姓健康,北廣百姓健康,北广百姓健康台,北廣百姓健康台",
+      "name": "百姓健康,百姓健康,百姓健康台,百姓健康台",
       "status": "1",
       "note": "北广百姓健康",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/CHTV.jpg"
@@ -5619,7 +5619,7 @@
     {
       "tvid": "703",
       "epgid": "置业频道",
-      "name": "北广置业频道,北廣置業頻道,北广置业频道台,北廣置業頻道台",
+      "name": "置业频道,置業頻道,置业频道台,置業頻道台",
       "status": "1",
       "note": "北广置业频道",
       "logo": null
@@ -5627,7 +5627,7 @@
     {
       "tvid": "704",
       "epgid": "考试在线",
-      "name": "北广考试在线,北廣考試在線,北广考试在线台,北廣考試在線台",
+      "name": "考试在线,考試在線,考试在线台,考試在線台",
       "status": "1",
       "note": "北广考试在线",
       "logo": null
@@ -5635,7 +5635,7 @@
     {
       "tvid": "705",
       "epgid": "财富天下",
-      "name": "北广财富天下,北廣財富天下,北广财富天下台,北廣財富天下台",
+      "name": "财富天下,財富天下,财富天下台,財富天下台",
       "status": "1",
       "note": "北广财富天下",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/财富天下.png"
@@ -5643,7 +5643,7 @@
     {
       "tvid": "706",
       "epgid": "车迷频道",
-      "name": "北广车迷频道,北廣車迷頻道,北广车迷频道台,北廣車迷頻道台",
+      "name": "车迷频道,車迷頻道,车迷频道台,車迷頻道台",
       "status": "1",
       "note": "北广车迷频道",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/BAMC1.jpg"
@@ -5659,7 +5659,7 @@
     {
       "tvid": "708",
       "epgid": "少儿动漫",
-      "name": "华数少儿动漫,華數少兒動漫,华数少儿动漫台,華數少兒動漫台",
+      "name": "少儿动漫,少兒動漫,少儿动漫台,少兒動漫台",
       "status": "1",
       "note": "华数少儿动漫",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/HSSEDM.jpg"
@@ -5667,7 +5667,7 @@
     {
       "tvid": "709",
       "epgid": "欧美影院",
-      "name": "华数欧美影院,華數歐美影院,华数欧美影院台,華數歐美影院台",
+      "name": "欧美影院,歐美影院,欧美影院台,歐美影院台",
       "status": "1",
       "note": "华数欧美影院",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/OMYY.jpg"
@@ -5678,7 +5678,7 @@
       "name": "求索动物,求索動物,求索动物台,求索動物台",
       "status": "1",
       "note": "求索动物",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/shuzi/Qiusuo3.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/QSDW.png"
     },
     {
       "tvid": "711",
@@ -5686,7 +5686,7 @@
       "name": "求索科学,求索科學,求索科学台,求索科學台",
       "status": "1",
       "note": "求索科学",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/shuzi/Qiusuo2.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/QSKX.png"
     },
     {
       "tvid": "712",
@@ -5694,7 +5694,7 @@
       "name": "求索生活,求索生活台",
       "status": "1",
       "note": "求索生活",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/shuzi/Qiusuo4.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/QSSH.png"
     },
     {
       "tvid": "713",
@@ -5702,12 +5702,12 @@
       "name": "求索记录,求索記錄,求索记录台,求索記錄台",
       "status": "1",
       "note": "求索记录",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/shuzi/Qiusuo1.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/QSJL.png"
     },
     {
       "tvid": "714",
       "epgid": "精品剧场",
-      "name": "华数精品剧场,華數精品劇場,华数精品剧场台,華數精品劇場台",
+      "name": "精品剧场,精品劇場,精品剧场台,精品劇場台",
       "status": "1",
       "note": "华数精品剧场",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/HSJPJC.jpg"
@@ -5715,7 +5715,7 @@
     {
       "tvid": "715",
       "epgid": "DOXTV",
-      "name": "华诚DOXTV,華誠DOXTV,华诚DOXTV台,華誠DOXTV台",
+      "name": "DOXTV,DOXTV,DOXTV台,DOXTV台",
       "status": "1",
       "note": "华诚DOXTV",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/DOXTV.png"
@@ -5723,7 +5723,7 @@
     {
       "tvid": "716",
       "epgid": "先锋乒羽",
-      "name": "华诚先锋乒羽,華誠先鋒乒羽,华诚先锋乒羽台,華誠先鋒乒羽台",
+      "name": "先锋乒羽,先鋒乒羽,先锋乒羽台,先鋒乒羽台",
       "status": "1",
       "note": "华诚先锋乒羽",
       "logo": "http://epg.51zmt.top:8000/tb1/qt/XFBY.png"
@@ -5750,7 +5750,7 @@
       "name": "四海钓鱼,四海釣魚,四海钓鱼台,四海釣魚台",
       "status": "1",
       "note": "四海钓鱼",
-      "logo": "https://gitee.com/suxuang/logo/raw/master/mylogo/四海钓鱼.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/BAMC4.jpg"
     },
     {
       "tvid": "720",
@@ -5774,7 +5774,7 @@
       "name": "天元围棋,天元圍棋,天元围棋台,天元圍棋台",
       "status": "1",
       "note": "天元围棋",
-      "logo": "https://live.fanmingming.cn/tv/天元围棋.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/TIANYUANWEIQI.jpg"
     },
     {
       "tvid": "723",
@@ -5798,7 +5798,7 @@
       "name": "快乐垂钓,快樂垂釣,快乐垂钓台,快樂垂釣台",
       "status": "1",
       "note": "快乐垂钓",
-      "logo": "https://live.fanmingming.cn/tv/快乐垂钓.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/KUAILECHUIDIAO.jpg"
     },
     {
       "tvid": "726",
@@ -5846,7 +5846,7 @@
       "name": "文物宝库,文物寶庫,文物宝库台,文物寶庫台",
       "status": "1",
       "note": "文物宝库",
-      "logo": "https://live.fanmingming.cn/tv/文物宝库.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/WENWUBAOKU.jpg"
     },
     {
       "tvid": "732",
@@ -5854,7 +5854,7 @@
       "name": "新动漫,新動漫,新动漫台,新動漫台",
       "status": "1",
       "note": "新动漫",
-      "logo": "https://live.fanmingming.cn/tv/新动漫.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/xindongman.png"
     },
     {
       "tvid": "733",
@@ -5870,7 +5870,7 @@
       "name": "梨园频道,梨園頻道,梨园频道台,梨園頻道台",
       "status": "1",
       "note": "梨园频道",
-      "logo": "https://live.fanmingming.cn/tv/河南梨园.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/CCTVPAYFEE20.jpg"
     },
     {
       "tvid": "735",
@@ -5878,7 +5878,7 @@
       "name": "武术世界,武術世界,武术世界台,武術世界台",
       "status": "1",
       "note": "武术世界",
-      "logo": "https://live.fanmingming.cn/tv/武术世界.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/WUSHUSHIJIE.jpg"
     },
     {
       "tvid": "736",
@@ -5886,7 +5886,7 @@
       "name": "求索生活,求索生活台",
       "status": "1",
       "note": "求索生活",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/shuzi/Qiusuo4.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/QSSH.png"
     },
     {
       "tvid": "737",
@@ -5894,7 +5894,7 @@
       "name": "求索科学,求索科學,求索科学台,求索科學台",
       "status": "1",
       "note": "求索科学",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/shuzi/Qiusuo2.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/QSKX.png"
     },
     {
       "tvid": "738",
@@ -5902,7 +5902,7 @@
       "name": "求索纪录,求索记录,求索紀錄,求索纪录台,求索紀錄台,求索記錄,求索记录台,求索記錄台",
       "status": "1",
       "note": "求索纪录",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/shuzi/Qiusuo1.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/QSJL.png"
     },
     {
       "tvid": "739",
@@ -5910,7 +5910,7 @@
       "name": "求索纪录4K,求索紀錄4K,求索纪录4K台,求索紀錄4K台",
       "status": "1",
       "note": "求索纪录4K",
-      "logo": "https://gitee.com/suxuang/epglogo/raw/master/shuzi/Qiusuo1.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/QSJL.png"
     },
     {
       "tvid": "740",
@@ -6022,7 +6022,7 @@
       "name": "茶频道,茶頻道,茶频道台,茶頻道台",
       "status": "1",
       "note": "茶频道",
-      "logo": "https://live.fanmingming.cn/tv/茶.png"
+      "logo": "http://epg.51zmt.top:8000/tb1/qt/DOCUMENTARY-CHANNEL.jpg"
     },
     {
       "tvid": "754",
