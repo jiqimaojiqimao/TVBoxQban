@@ -139,11 +139,12 @@
 -keep class org.xwalk.core.** { *; }
 -keep class org.crosswalk.engine.** { *; }
 -keep class org.chromium.** { *; }
--keepclassmembers class org.chromium.**$R$* {
-    public static <fields>;
+# 特别针对 R 类的资源字段
+-keepclassmembers class org.chromium.**$* {
+    public static *;
 }
--keepclassmembers class org.xwalk.core.**$R$* {
-    public static <fields>;
+-keepclassmembers class org.xwalk.core.**$* {
+    public static *;
 }
 -dontwarn android.view.**
 -dontwarn android.media.**
