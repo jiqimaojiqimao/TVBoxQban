@@ -58,6 +58,7 @@ import com.github.tvbox.osc.dlna.CastVideo;
 import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.player.IjkMediaPlayer;
 import com.github.tvbox.osc.player.EXOmPlayer;
+import xyz.doikki.videoplayer.exo.ExoMediaPlayer;   //xuameng播放详情
 import com.github.tvbox.osc.player.MyVideoView;
 import com.github.tvbox.osc.player.MusicPlaybackService;  //xuameng音乐小窗口
 import com.github.tvbox.osc.player.TrackInfo;
@@ -467,6 +468,12 @@ public class PlayFragment extends BaseLazyFragment {
                 showCastDialog();
             }
         });
+        mController.setOnMediaInfoProvider(new VodController.OnMediaInfoProvider() {   //xuameng 播放详情
+            @Override
+            public String getMediaInfoText() {
+                return buildPlaybackInfoText();
+            }
+        });
         mVideoView.setVideoController(mController);
     }
 
@@ -518,6 +525,47 @@ public class PlayFragment extends BaseLazyFragment {
             return server + url.substring(local.length());
         }
         return url;
+    }
+
+    // ===== xuameng 播放详情文本：控制器“详情”浮层每秒回调一次 =====
+    private String buildPlaybackInfoText() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("文件: ").append(getCastTitle()).append('\n');
+
+        AbstractPlayer mp = (mVideoView == null) ? null : mVideoView.getMediaPlayer();
+        if (mp != null) {
+            try {
+                long duration = mp.getDuration();
+                long position = mp.getCurrentPosition();
+                long buffered = duration * mp.getBufferedPercentage() / 100 - position;
+                if (buffered < 0) buffered = 0;
+                sb.append("时长: ").append(duration / 1000).append(" 秒    ");
+                sb.append("缓冲: ").append(buffered / 1000).append(" 秒\n");
+            } catch (Exception e) {
+                // 播放器已释放等异常忽略，继续拼技术信息
+            }
+        }
+
+        try {
+            int w = getResources().getDisplayMetrics().widthPixels;
+            int h = getResources().getDisplayMetrics().heightPixels;
+            float refresh = 0f;
+            try {
+                refresh = requireActivity().getWindowManager().getDefaultDisplay().getRefreshRate();
+            } catch (Exception ignored) {
+            }
+            sb.append("显示: ").append(Math.min(w, h)).append(" x ").append(Math.max(w, h));
+            sb.append("   ").append(refresh).append(" Hz\n");
+        } catch (Exception ignored) {
+        }
+
+        if (mp instanceof ExoMediaPlayer) {
+            sb.append(((ExoMediaPlayer) mp).getMediaDebugInfo());
+        } else {
+            sb.append("当前播放器: ").append(mp == null ? "无" : mp.getClass().getSimpleName())
+                    .append("（详情仅支持 ExoPlayer）\n");
+        }
+        return sb.toString();
     }
 
     private boolean isM3u8ProxyUrl(String url) {
