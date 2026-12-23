@@ -520,6 +520,18 @@
                     android:singleLine="true"
                     android:layout_marginEnd="@dimen/vs_5"/>
                 <TextView
+                    android:id="@+id/play_info"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/vs_5"
+                    android:layout_marginRight="@dimen/vs_5"
+                    android:background="@drawable/button_dialog_main_1"
+                    android:focusable="true"
+                    android:padding="@dimen/vs_10"
+                    android:text="详情"
+                    android:textColor="@android:color/white"
+                    android:textSize="@dimen/ts_20"/>
+                <TextView
                     android:id="@+id/video_track_select"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
@@ -864,4 +876,21 @@
             android:layout_marginRight="@dimen/vs_20"
             android:src="@drawable/scrollview"/>
     </FrameLayout>
+    <TextView
+        android:id="@+id/tv_media_info"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|left"
+        android:layout_marginLeft="@dimen/vs_15"
+        android:layout_marginTop="@dimen/vs_15"
+        android:background="@color/color_90000000"
+        android:clickable="false"
+        android:focusable="false"
+        android:focusableInTouchMode="false"
+        android:lineSpacingExtra="@dimen/vs_5"
+        android:padding="@dimen/vs_15"
+        android:textColor="@color/color_FFFFFF"
+        android:textSize="@dimen/ts_22"
+        android:typeface="monospace"
+        android:visibility="gone"/>
 </FrameLayout>
