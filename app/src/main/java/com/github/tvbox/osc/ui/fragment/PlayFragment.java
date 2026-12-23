@@ -58,7 +58,6 @@ import com.github.tvbox.osc.dlna.CastVideo;
 import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.player.IjkMediaPlayer;
 import com.github.tvbox.osc.player.EXOmPlayer;
-import xyz.doikki.videoplayer.exo.ExoMediaPlayer;   //xuameng播放详情
 import com.github.tvbox.osc.player.MyVideoView;
 import com.github.tvbox.osc.player.MusicPlaybackService;  //xuameng音乐小窗口
 import com.github.tvbox.osc.player.TrackInfo;
@@ -559,8 +558,8 @@ public class PlayFragment extends BaseLazyFragment {
         } catch (Exception ignored) {
         }
 
-        if (mp instanceof ExoMediaPlayer) {
-            sb.append(((ExoMediaPlayer) mp).getMediaDebugInfo());
+        if (mp instanceof EXOmPlayer) {
+            sb.append(((EXOmPlayer) mp).getMediaDebugInfo());
         } else {
             sb.append("当前播放器: ").append(mp == null ? "无" : mp.getClass().getSimpleName())
                     .append("（详情仅支持 ExoPlayer）\n");
