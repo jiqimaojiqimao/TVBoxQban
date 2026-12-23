@@ -8,6 +8,9 @@ import android.view.Surface;
 import android.view.SurfaceHolder;
 import androidx.annotation.NonNull;
 
+import androidx.media3.common.Format;   //xuameng播放详情
+import androidx.media3.exoplayer.DecoderReuseEvaluation;   //xuameng播放详情
+import androidx.media3.exoplayer.analytics.AnalyticsListener;   //xuameng播放详情
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
@@ -34,6 +37,7 @@ import com.github.tvbox.osc.base.App;  //xuameng 提示消息
 import android.util.Log; //xuameng音乐播放动画
 
 import java.util.List;   //xuameng用于显示字幕
+import java.util.Locale;   //xuameng播放详情
 import java.util.Map;
 import java.util.ArrayList; //xuameng 用于PGS 等位图字幕缩放
 
@@ -72,9 +76,12 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     public void initPlayer() {
         // xuameng释放旧实例
         if (mMediaPlayer != null) {
+            mMediaPlayer.removeAnalyticsListener(mInfoCollector);   //xuameng播放详情
             mMediaPlayer.removeListener(this);
             mMediaPlayer.release();
         }
+        mInfoAttached = false;      //xuameng播放详情：新实例要重新挂载采集器
+        mInfoCollector.reset();
 
         // xuameng渲染器配置  自动exoDecode=true为软解  false为硬解  手动exoSelect 0为没记录 1为硬解 2为软解。exoSelect优先
         boolean exoDecode = Hawk.get(HawkConfig.EXO_PLAYER_DECODE, false);
@@ -129,6 +136,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
         setOptions();
         mMediaPlayer.addListener(this);
+        attachInfoCollector();      //xuameng播放详情
     }
 
     public DefaultTrackSelector getTrackSelector() {
@@ -218,10 +226,12 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     @Override
     public void release() {
         if (mMediaPlayer != null) {
+            mMediaPlayer.removeAnalyticsListener(mInfoCollector);   //xuameng播放详情
             mMediaPlayer.removeListener(this);
             mMediaPlayer.release();
             mMediaPlayer = null;
         }
+        mInfoAttached = false;
 
         mIsPreparing = false;
         mSpeedPlaybackParameters = null;
@@ -585,4 +595,276 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     }
     // ===================== xuameng PGS 等位图字幕缩放 非图形字幕由 playfragment中exo的 setFixedTextSize控制 END=====================
 
+    // ==================================================================================
+    // xuameng 播放详情采集（供播放页“详情”浮层显示）
+    // 解码器名 / 丢帧 / 渲染偏移 来自 AnalyticsListener 事件；
+    // 轨道格式优先用事件里的 Format，事件没到则从当前选中轨道现取。
+    // ==================================================================================
+
+    private static final int XU_TRACK_TYPE_VIDEO = 1;      // 等同 androidx.media3.common.C.TRACK_TYPE_VIDEO
+    private static final int XU_TRACK_TYPE_AUDIO = 2;      // 等同 androidx.media3.common.C.TRACK_TYPE_AUDIO
+    private static final int XU_HEVC_PROFILE_MAIN10 = 2;   // 等同 androidx.media3.common.C.VIDEO_PROFILE_HEVC_MAIN_10
+
+    private final PlaybackInfoCollector mInfoCollector = new PlaybackInfoCollector();
+    private boolean mInfoAttached = false;
+
+    /** xuameng 挂载播放详情采集器，可重复调用 */
+    public void attachInfoCollector() {
+        if (mMediaPlayer != null && !mInfoAttached) {
+            mMediaPlayer.addAnalyticsListener(mInfoCollector);
+            mInfoAttached = true;
+        }
+    }
+
+    /** xuameng 播放详情文本；即使当前不是 ExoPlayer 也会返回一行提示，保证浮层有内容 */
+    public String getMediaDebugInfo() {
+        if (mMediaPlayer == null) {
+            return "当前未使用 ExoPlayer 播放\n";
+        }
+        attachInfoCollector();
+        return mInfoCollector.buildReport(mMediaPlayer, mLastUri);
+    }
+
+    /** xuameng 播放详情采集器 */
+    private static class PlaybackInfoCollector implements AnalyticsListener {
+
+        private volatile Format videoFormat;
+        private volatile Format audioFormat;
+        private volatile String videoDecoderName;
+        private volatile String audioDecoderName;
+        private volatile long droppedFrames;
+        private volatile long frameOffsetUs;
+        private volatile long frameOffsetFrames;
+
+        void reset() {
+            videoFormat = null;
+            audioFormat = null;
+            videoDecoderName = null;
+            audioDecoderName = null;
+            droppedFrames = 0;
+            frameOffsetUs = 0;
+            frameOffsetFrames = 0;
+        }
+
+        @Override
+        public void onVideoInputFormatChanged(EventTime eventTime, Format format, DecoderReuseEvaluation reuseEvaluation) {
+            videoFormat = format;
+        }
+
+        @Override
+        public void onVideoDecoderInitialized(EventTime eventTime, String decoderName, long initializedTimestampMs, long initializationDurationMs) {
+            videoDecoderName = decoderName;
+        }
+
+        @Override
+        public void onDroppedFrames(EventTime eventTime, int count, long elapsedMs) {
+            droppedFrames += count;
+        }
+
+        @Override
+        public void onVideoFrameProcessingOffset(EventTime eventTime, long totalProcessingOffsetUs, int frameCount) {
+            frameOffsetUs += totalProcessingOffsetUs;
+            frameOffsetFrames += frameCount;
+        }
+
+        @Override
+        public void onAudioInputFormatChanged(EventTime eventTime, Format format, DecoderReuseEvaluation reuseEvaluation) {
+            audioFormat = format;
+        }
+
+        @Override
+        public void onAudioDecoderInitialized(EventTime eventTime, String decoderName, long initializedTimestampMs, long initializationDurationMs) {
+            audioDecoderName = decoderName;
+        }
+
+        String buildReport(ExoPlayer player, String uri) {
+            Format vf = videoFormat != null ? videoFormat : findSelectedFormat(player, XU_TRACK_TYPE_VIDEO);
+            Format af = audioFormat != null ? audioFormat : findSelectedFormat(player, XU_TRACK_TYPE_AUDIO);
+            StringBuilder sb = new StringBuilder();
+
+            // ---------- 视频 ----------
+            sb.append("视频: ").append(str(vf == null ? null : vf.sampleMimeType));
+            if (vf != null && !empty(vf.codecs)) {
+                sb.append(" (").append(vf.codecs).append(')');
+            }
+            sb.append('\n');
+
+            if (vf != null) {
+                if (vf.width > 0 && vf.height > 0) {
+                    sb.append("分辨率: ").append(vf.width).append(" x ").append(vf.height);
+                    if (vf.frameRate > 0) {
+                        sb.append(String.format(Locale.US, "  %.3f fps", vf.frameRate));
+                    }
+                    sb.append('\n');
+                }
+                sb.append("位深: ").append(bitDepth(vf)).append('\n');
+                sb.append("源色彩: ").append(colorDesc(vf)).append('\n');
+            }
+
+            sb.append("解码器: ").append(str(videoDecoderName));
+            String vType = decoderType(videoDecoderName);
+            if (!empty(vType)) {
+                sb.append(" (").append(vType).append(')');
+            }
+            sb.append('\n');
+
+            int dvProfile = dolbyVisionProfile(vf);
+            if (dvProfile > 0) {
+                sb.append("杜比视界: Profile ").append(dvProfile).append(" · ")
+                        .append(dvMapping(dvProfile, videoDecoderName)).append('\n');
+            }
+
+            sb.append("丢帧: ").append(droppedFrames);
+            if (frameOffsetFrames > 0) {
+                sb.append(String.format(Locale.US, "   渲染偏移: %.2f ms 平均 (%d 帧)",
+                        frameOffsetUs / 1000f / frameOffsetFrames, frameOffsetFrames));
+            }
+            sb.append('\n');
+
+            // ---------- 音频 ----------
+            sb.append("音频: ").append(str(af == null ? null : af.sampleMimeType));
+            if (af != null && !empty(af.codecs)) {
+                sb.append(" (").append(af.codecs).append(')');
+            }
+            if (af != null && af.channelCount > 0) {
+                sb.append("  ").append(af.channelCount).append(" 声道");
+            }
+            if (af != null && af.sampleRate > 0) {
+                sb.append("  ").append(af.sampleRate).append(" Hz");
+            }
+            sb.append('\n');
+
+            sb.append("音频解码器: ").append(str(audioDecoderName));
+            String aType = decoderType(audioDecoderName);
+            if (!empty(aType)) {
+                sb.append(" (").append(aType).append(')');
+            }
+            sb.append('\n');
+
+            sb.append("协议: ").append(protocol(uri)).append('\n');
+            return sb.toString();
+        }
+
+        private static Format findSelectedFormat(Player player, int trackType) {
+            if (player == null) {
+                return null;
+            }
+            Tracks tracks = player.getCurrentTracks();
+            if (tracks == null) {
+                return null;
+            }
+            for (Tracks.Group group : tracks.getGroups()) {
+                if (group.getType() == trackType && group.isSelected() && group.length > 0) {
+                    return group.getTrackFormat(0);
+                }
+            }
+            return null;
+        }
+
+        private static boolean empty(String s) {
+            return s == null || s.length() == 0 || "unknown".equalsIgnoreCase(s);
+        }
+
+        private static String str(String s) {
+            return empty(s) ? "-" : s;
+        }
+
+        /** 从 codec 字符串解析杜比视界 profile，非 DV 返回 -1。形如 dvhe.05.06 / dvh1.08.07 */
+        static int dolbyVisionProfile(Format format) {
+            if (format == null) {
+                return -1;
+            }
+            String codecs = format.codecs;
+            if (codecs == null) {
+                return -1;
+            }
+            int slash = codecs.indexOf('/');   // HLS 的 SUPPLEMENTAL-CODECS：dvh1.08.07/db4h
+            if (slash >= 0) {
+                codecs = codecs.substring(0, slash);
+            }
+            codecs = codecs.trim().toLowerCase(Locale.US);
+            for (String seg : codecs.split(",")) {
+                String s = seg.trim();
+                if (!(s.startsWith("dvhe") || s.startsWith("dvh1") || s.startsWith("dvav")
+                        || s.startsWith("dva1") || s.startsWith("dav1"))) {
+                    continue;
+                }
+                String[] parts = s.split("\\.");   // 注意：必须转义，写 "." 是按任意字符切分
+                if (parts.length < 2) {
+                    continue;
+                }
+                try {
+                    return Integer.parseInt(parts[1]);
+                } catch (NumberFormatException ignored) {
+                }
+            }
+            return -1;
+        }
+
+        private static String bitDepth(Format f) {
+            String mime = f.sampleMimeType == null ? "" : f.sampleMimeType.toLowerCase(Locale.US);
+            if (mime.contains("dolby-vision")) {
+                return "10 bit";
+            }
+            if (mime.contains("hevc") || mime.contains("h265")) {
+                return f.profile == XU_HEVC_PROFILE_MAIN10 ? "10 bit" : "8 bit（未声明 Main10）";
+            }
+            if (mime.contains("av01") || mime.contains("vp9")) {
+                return "8/10 bit（依码流）";
+            }
+            return "未知";
+        }
+
+        private static String colorDesc(Format f) {
+            if (f.colorInfo == null) {
+                return "未知";
+            }
+            return str(f.colorInfo.colorSpace) + " / " + str(f.colorInfo.colorRange) + " / " + str(f.colorInfo.colorTransfer);
+        }
+
+        private static String decoderType(String name) {
+            if (empty(name)) {
+                return "";
+            }
+            String n = name.toLowerCase(Locale.US);
+            if (n.contains("ffmpeg") || n.contains("avcodec") || n.startsWith("c2.android")
+                    || n.startsWith("omx.google") || n.contains(".sw.")) {
+                return "软解";
+            }
+            if (n.startsWith("c2.") || n.startsWith("omx.")) {
+                return "硬解";
+            }
+            return "";
+        }
+
+        private static String dvMapping(int profile, String decoderName) {
+            boolean nativeDv = false;
+            if (decoderName != null) {
+                String n = decoderName.toLowerCase(Locale.US);
+                nativeDv = n.contains("dolby") || n.contains(".dv.");
+            }
+            if (nativeDv) {
+                return "原生 DV 解码";
+            }
+            if (profile == 5) {
+                return "无 DV 解码器，按 HEVC 解码（IPT-PQ 未转换会偏色）";
+            }
+            return "未走 DV 解码器，已按兼容基础层解码";
+        }
+
+        private static String protocol(String uri) {
+            if (empty(uri)) {
+                return "未知";
+            }
+            String u = uri.toLowerCase(Locale.US);
+            int idx = u.indexOf("://");
+            if (idx > 0) {
+                String scheme = u.substring(0, idx);
+                return scheme.startsWith("http") ? "http(s)" : scheme;
+            }
+            return u.startsWith("/") ? "本地文件" : "未知";
+        }
+    }
+
 }
+
