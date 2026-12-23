@@ -2,6 +2,7 @@ package xyz.doikki.videoplayer.exo;
 
 import android.content.Context;
 import android.os.Handler;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.media3.common.util.UnstableApi;
@@ -18,7 +19,7 @@ import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory;
 import java.util.ArrayList;
 
 /**
- * xuameng TV 专用 RenderersFactory：
+ * TV 专用 RenderersFactory：
  *
  * <p>- 音频：FFmpeg 永远优先
  * <p>- 视频：MediaCodec 优先（使用能识别 Dolby Vision Profile 5 的渲染器），硬解都不行时才使用
@@ -31,6 +32,8 @@ import java.util.ArrayList;
  */
 @UnstableApi
 public class TvRenderersFactory extends NextRenderersFactory {
+
+    private static final String TAG = "TvRenderersFactory";
 
     /** 与 Media3 默认值保持一致 */
     private static final int DEFAULT_MAX_DROPPED_FRAMES = 50;
@@ -67,18 +70,20 @@ public class TvRenderersFactory extends NextRenderersFactory {
                 out
         );
 
-        // 音频 FFmpeg 永远优先
-        try {
-            out.add(
-                    0,
-                    new FfmpegAudioRenderer(
-                            eventHandler,
-                            eventListener,
-                            audioSink
-                    )
-            );
-        } catch (Exception ignored) {
-            // FFmpeg so 未加载时忽略
+        // 音频 FFmpeg 永远优先。父类在扩展关闭时通常不会加入，重复则跳过，避免出现两个音频渲染器。
+        if (!containsRenderer(out, FfmpegAudioRenderer.class)) {
+            try {
+                out.add(
+                        0,
+                        new FfmpegAudioRenderer(
+                                eventHandler,
+                                eventListener,
+                                audioSink
+                        )
+                );
+            } catch (Exception ignored) {
+                // FFmpeg so 未加载时忽略
+            }
         }
     }
 
@@ -106,37 +111,39 @@ public class TvRenderersFactory extends NextRenderersFactory {
                 out
         );
 
-        DvProfile5VideoRenderer dvRenderer = new DvProfile5VideoRenderer(
-                context,
-                getCodecAdapterFactory(),
-                mediaCodecSelector,
-                allowedVideoJoiningTimeMs,
-                enableDecoderFallback,
-                eventHandler,
-                eventListener,
-                DEFAULT_MAX_DROPPED_FRAMES
-        );
-
         int index = indexOfBaseVideoRenderer(out);
         if (index >= 0) {
-            out.set(index, dvRenderer);
+            // 用支持 Profile 5 兜底的实现替换默认的 MediaCodec 视频渲染器
+            out.set(index, new DvProfile5VideoRenderer(
+                    context,
+                    getCodecAdapterFactory(),
+                    mediaCodecSelector,
+                    allowedVideoJoiningTimeMs,
+                    enableDecoderFallback,
+                    eventHandler,
+                    eventListener,
+                    DEFAULT_MAX_DROPPED_FRAMES
+            ));
         } else {
-            // 父类没有放入标准 MediaCodec 视频渲染器时，自己放在最前面
-            out.add(0, dvRenderer);
+            // 找不到默认渲染器说明 Media3 内部结构有变，此时不要盲目插入，
+            // 否则会与现存视频渲染器并存导致画面异常；这里只记录告警。
+            Log.w(TAG, "未找到默认的 MediaCodec 视频渲染器，跳过 Profile 5 渲染器替换");
         }
 
-        // FFmpeg 视频软解兜底（排在最后）
-        try {
-            out.add(
-                    new FfmpegVideoRenderer(
-                            allowedVideoJoiningTimeMs,
-                            eventHandler,
-                            eventListener,
-                            DEFAULT_MAX_DROPPED_FRAMES
-                    )
-            );
-        } catch (Exception ignored) {
-            // FFmpeg so 未加载时忽略
+        // FFmpeg 视频软解兜底（排在最后）。父类在扩展关闭时通常不会加入，重复则跳过。
+        if (!containsRenderer(out, FfmpegVideoRenderer.class)) {
+            try {
+                out.add(
+                        new FfmpegVideoRenderer(
+                                allowedVideoJoiningTimeMs,
+                                eventHandler,
+                                eventListener,
+                                DEFAULT_MAX_DROPPED_FRAMES
+                        )
+                );
+            } catch (Exception ignored) {
+                // FFmpeg so 未加载时忽略
+            }
         }
     }
 
@@ -152,5 +159,16 @@ public class TvRenderersFactory extends NextRenderersFactory {
             }
         }
         return -1;
+    }
+
+    /** 列表里是否已经有指定类型的渲染器 */
+    private static boolean containsRenderer(
+            ArrayList<Renderer> renderers, Class<? extends Renderer> rendererType) {
+        for (Renderer renderer : renderers) {
+            if (rendererType.isInstance(renderer)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
