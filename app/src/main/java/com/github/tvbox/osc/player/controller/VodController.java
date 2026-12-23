@@ -383,6 +383,48 @@ public class VodController extends BaseController {
     private String mLrcContent = "";  //xuameng LRC歌词字幕
 	private String videoPicUrl; //xuameng 新增给vod显示旋转图片用
     TextView mCastBtn;  //xuameng 投屏
+
+    // ===== xuameng 播放详情浮层 =====
+    private TextView mMediaInfoBtn;                 // 底部“详情”按钮
+    private TextView mMediaInfoView;                // 左上角详情浮层
+    private boolean mMediaInfoShowing = false;      // 当前是否显示中
+    private OnMediaInfoProvider mMediaInfoProvider; // 详情文本来源（由播放页注入）
+
+    /** xuameng 详情文本提供者：播放页把播放器信息拼成文本交给控制器显示 */
+    public interface OnMediaInfoProvider {
+        String getMediaInfoText();
+    }
+
+    public void setOnMediaInfoProvider(OnMediaInfoProvider provider) {   //xuameng 播放详情
+        mMediaInfoProvider = provider;
+    }
+
+    private Runnable mMediaInfoRunnable = new Runnable() {   //xuameng 播放详情每秒刷新
+        @Override
+        public void run() {
+            if (!mMediaInfoShowing || mMediaInfoView == null) {
+                return;
+            }
+            String text = (mMediaInfoProvider == null) ? null : mMediaInfoProvider.getMediaInfoText();
+            mMediaInfoView.setText(text == null ? "暂无播放信息" : text);
+            mHandler.postDelayed(this, 1000);
+        }
+    };
+
+    /** xuameng 详情开关：点一下显示，再点一下关闭 */
+    private void toggleMediaInfo() {
+        if (mMediaInfoView == null) {
+            return;
+        }
+        mMediaInfoShowing = !mMediaInfoShowing;
+        mHandler.removeCallbacks(mMediaInfoRunnable);
+        if (mMediaInfoShowing) {
+            mMediaInfoView.setVisibility(VISIBLE);
+            mHandler.post(mMediaInfoRunnable);   // 立即刷新一次并开始每秒刷新
+        } else {
+            mMediaInfoView.setVisibility(GONE);
+        }
+    }
     private boolean hasDanmu = false; //xuameng弹幕
     private DanmakuView mDanmuView; //xuameng弹幕
     private DanmuLoadController danmuLoadController; //xuameng 弹幕
@@ -636,6 +678,8 @@ public class VodController extends BaseController {
         mLandscapePortraitBtn = findViewById(R.id.landscape_portrait);
         backBtn = findViewById(R.id.tv_back);
         mCastBtn = findViewById(R.id.play_cast);   //xuameng 投屏
+        mMediaInfoBtn = findViewById(R.id.play_info);        //xuameng 播放详情按钮
+        mMediaInfoView = findViewById(R.id.tv_media_info);   //xuameng 播放详情浮层
         mxuPlay = findViewById(R.id.mxuplay); //xuameng  低菜单播放
         mPlayrender = findViewById(R.id.play_render);   //xuameng渲染方式
         mPlayanimation = findViewById(R.id.play_animation);  //xuameng音柱动画
@@ -1597,6 +1641,18 @@ public class VodController extends BaseController {
                 if (listener != null) listener.clickCast();
             }
         });
+        mMediaInfoBtn.setOnClickListener(new OnClickListener() {    //xuameng 播放详情
+            @Override
+            public void onClick(View view) {
+                FastClickCheckUtil.check(view);
+                myHandle.removeCallbacks(myRunnable);
+                if(!isAnimation && mBottomRoot.getVisibility() == View.VISIBLE) {
+                    hideBottom();
+                }
+                toggleMediaInfo();
+            }
+        });
+        mMediaInfoBtn.setNextFocusUpId(R.id.mxuplay);   //xuameng 上键回到底部菜单播放键
         if (Build.VERSION.SDK_INT < 30) {
             mCastBtn.setVisibility(GONE);
         } else {
@@ -2597,6 +2653,7 @@ public class VodController extends BaseController {
         mHandler.removeCallbacks(xuRunnable);
         mHandler.removeCallbacks(myRunnableMusic);
         mHandler.removeCallbacks(myRunnableXu);
+        mHandler.removeCallbacks(mMediaInfoRunnable);   //xuameng 播放详情
         if(mHandler != null) {
             mHandler.removeCallbacksAndMessages(null);
         }
