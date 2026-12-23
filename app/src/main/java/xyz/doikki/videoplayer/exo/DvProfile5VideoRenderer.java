@@ -26,18 +26,14 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * TV 专用视频渲染器，配合 Media3 1.12.0 及以上版本使用。
- *
- * <p>Media3 从 1.12.0 起，杜比视界（Dolby Vision）轨道的解码器选择会二次核对“解码器是否真的支持该
+ * xuameng TV 专用视频渲染器，配合 Media3 1.12.0 及以上版本使用。
+ * Media3 从 1.12.0 起，杜比视界（Dolby Vision）轨道的解码器选择会二次核对“解码器是否真的支持该
  * 格式的 profile”。Profile 5 不在可映射到 HEVC/AVC 替代 MIME 的范围内，所以在不支持杜比视界的设备
  * 上候选解码器会被全部过滤为空：轨道被判定为不受支持，表现为有声音、没画面。
  *
- * <p>本类只做一件事：当轨道确实是 Profile 5、且常规路径拿不到解码器时，按 video/hevc 自己取
+ * 本类只做一件事：当轨道确实是 Profile 5、且常规路径拿不到解码器时，按 video/hevc 自己取
  * HEVC 解码器，并把该轨道报告为可支持。Profile 7、Profile 8 以及所有非杜比视界格式，完全沿用
  * Media3 的默认行为，不做任何改写。
- *
- * <p>注意：Profile 5 的像素是 IPT-PQ-c2，用普通 HEVC 解码器解出来颜色会偏紫偏绿。本类解决的是
- * “没有画面”，不解决偏色；要还原颜色需要在渲染层另做 GPU 色彩转换。
  */
 @UnstableApi
 public class DvProfile5VideoRenderer extends MediaCodecVideoRenderer {
