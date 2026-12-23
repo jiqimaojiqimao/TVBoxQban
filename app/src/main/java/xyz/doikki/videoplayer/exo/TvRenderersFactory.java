@@ -19,16 +19,10 @@ import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.NextRenderersFactory;
 import java.util.ArrayList;
 
 /**
- * TV 专用 RenderersFactory：
- *
- * <p>- 音频：FFmpeg 永远优先
- * <p>- 视频：MediaCodec 优先（使用能识别 Dolby Vision Profile 5 的渲染器），硬解都不行时才使用
- *    FFmpeg 软解兜底
- *
- * <p>与旧版的差别：不再用自定义 MediaCodecSelector 把 video/dolby-vision 一律改写成 video/hevc。
- * Media3 1.12.0 起，杜比视界轨道的解码器会按“是否真的支持该格式的 profile”二次过滤，改写 MIME
- * 这种做法已经失效（Profile 5 会被过滤为空，表现为没画面），同时还会绕过设备本来就有的杜比视界
- * 解码器、连累 Profile 7/8。现在把这件事交给 {@link DvProfile5VideoRenderer} 只对 Profile 5 处理。
+ * xuameng TV 专用 RenderersFactory：
+ * - 音频：FFmpeg 永远优先
+ * - 视频：MediaCodec 优先,硬解都不行时才使用FFmpeg 软解兜底
+ * - 视频：只针对Dolby Vision Profile 5格式处理，如硬解支持就硬解，如不支持则强制当成 HEVC 处理   
  */
 @UnstableApi
 public class TvRenderersFactory extends NextRenderersFactory {
@@ -98,8 +92,7 @@ public class TvRenderersFactory extends NextRenderersFactory {
             long allowedVideoJoiningTimeMs,
             @NonNull ArrayList<Renderer> out
     ) {
-        // 先按默认逻辑建好渲染器。Media3 1.12.0 里创建它的方法是 private，没法重写，
-        // 所以这里建完再把它换成能识别 Profile 5 的实现。
+        // 这里建完再把它换成能识别 Profile 5 的实现。
         super.buildVideoRenderers(
                 context,
                 EXTENSION_RENDERER_MODE_OFF,
@@ -125,9 +118,9 @@ public class TvRenderersFactory extends NextRenderersFactory {
                     DEFAULT_MAX_DROPPED_FRAMES
             ));
         } else {
-            // 找不到默认渲染器说明 Media3 内部结构有变，此时不要盲目插入，
+            // 找不到默认渲染器说明 Media3 内部结构有变，此时不盲目插入，
             // 否则会与现存视频渲染器并存导致画面异常；这里只记录告警。
-            Log.w(TAG, "未找到默认的 MediaCodec 视频渲染器，跳过 Profile 5 渲染器替换");
+            Log.w(TAG, "xuameng未找到默认的 MediaCodec 视频渲染器，跳过 Profile 5 渲染器替换");
         }
 
         // FFmpeg 视频软解兜底（排在最后）。父类在扩展关闭时通常不会加入，重复则跳过。
