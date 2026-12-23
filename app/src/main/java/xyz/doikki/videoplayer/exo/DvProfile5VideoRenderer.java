@@ -26,7 +26,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * xuameng TV 专用视频渲染器，配合 Media3 1.12.0 及以上版本使用。
+ * TV 专用视频渲染器，配合 Media3 1.12.0 及以上版本使用。
  *
  * <p>Media3 从 1.12.0 起，杜比视界（Dolby Vision）轨道的解码器选择会二次核对“解码器是否真的支持该
  * 格式的 profile”。Profile 5 不在可映射到 HEVC/AVC 替代 MIME 的范围内，所以在不支持杜比视界的设备
@@ -42,6 +42,10 @@ import java.util.Locale;
 @UnstableApi
 public class DvProfile5VideoRenderer extends MediaCodecVideoRenderer {
 
+    /**
+     * Media3 1.12.0 已为 MediaCodecVideoRenderer 提供 Builder，下面这个公开构造函数被标记为废弃，
+     * 但仍可正常使用。升级到 1.13 之前可按官方 Builder 迁移，本类当前保留构造函数以保证兼容。
+     */
     @SuppressWarnings("deprecation")
     public DvProfile5VideoRenderer(
             @NonNull Context context,
@@ -66,6 +70,7 @@ public class DvProfile5VideoRenderer extends MediaCodecVideoRenderer {
     /**
      * 常规路径（含原生杜比视界解码器、Media3 的替代 MIME 回退）判定为“不支持该子类型”时，
      * 对 Profile 5 改报“可用 HEVC 解码器兜底”，否则轨道会在选轨阶段被直接丢掉。
+     * 硬件加速能力按兜底所用首选解码器是否硬件解码来上报，软解设备不会被误报为硬解。
      * 其它格式一律原样返回。
      */
     @Override
@@ -80,15 +85,22 @@ public class DvProfile5VideoRenderer extends MediaCodecVideoRenderer {
             // 已能选出解码器（例如设备本身有杜比视界解码器），保持原样
             return capabilities;
         }
-        if (getHevcDecoderInfos(mediaCodecSelector, /* requiresSecureDecoder= */ false).isEmpty()) {
+        List<MediaCodecInfo> hevcDecoderInfos = getHevcDecoderInfos(mediaCodecSelector, false);
+        if (hevcDecoderInfos.isEmpty()) {
             // 连 HEVC 解码器都没有的设备，不要谎报支持
             return capabilities;
         }
+        // 列表已按“硬件优先、其次 10 bit”排好序，取首选判断硬件加速能力
+        MediaCodecInfo preferred = hevcDecoderInfos.get(0);
+        int hardwareAcceleration =
+                (preferred.hardwareAccelerated && !preferred.softwareOnly)
+                        ? RendererCapabilities.HARDWARE_ACCELERATION_SUPPORTED
+                        : RendererCapabilities.HARDWARE_ACCELERATION_NOT_SUPPORTED;
         return RendererCapabilities.create(
                 C.FORMAT_HANDLED,
                 RendererCapabilities.ADAPTIVE_NOT_SEAMLESS,
                 RendererCapabilities.TUNNELING_NOT_SUPPORTED,
-                RendererCapabilities.HARDWARE_ACCELERATION_SUPPORTED,
+                hardwareAcceleration,
                 RendererCapabilities.DECODER_SUPPORT_FALLBACK_MIMETYPE);
     }
 
@@ -111,8 +123,9 @@ public class DvProfile5VideoRenderer extends MediaCodecVideoRenderer {
     }
 
     /**
-     * 交给普通 HEVC 解码器时，Media3 会按杜比视界的 codecs 写入 MediaFormat.KEY_PROFILE，
-     * 部分机型 configure 会因此失败。这里换成不含杜比视界 profile 的等效格式再交给父类。
+     * 交给普通 HEVC 解码器时，Media3 会按 format 里的杜比视界信息写入 MediaFormat.KEY_PROFILE，
+     * 部分机型 configure 会因此失败。这里同时清掉 sampleMimeType 与 codecs，确保无论 Media3 从哪个
+     * 字段解析 profile，都不会再写入杜比视界的 profile。
      */
     @Override
     protected MediaFormat getMediaFormat(
@@ -123,7 +136,10 @@ public class DvProfile5VideoRenderer extends MediaCodecVideoRenderer {
             boolean deviceNeedsNoPostProcessWorkaround,
             int tunnelingAudioSessionId) {
         if (isDolbyVisionProfile5(format) && MimeTypes.VIDEO_H265.equals(codecMimeType)) {
-            Format hevcFormat = format.buildUpon().setSampleMimeType(MimeTypes.VIDEO_H265).build();
+            Format hevcFormat = format.buildUpon()
+                    .setSampleMimeType(MimeTypes.VIDEO_H265)
+                    .setCodecs(null)
+                    .build();
             return super.getMediaFormat(
                     hevcFormat,
                     codecMimeType,
@@ -148,7 +164,8 @@ public class DvProfile5VideoRenderer extends MediaCodecVideoRenderer {
 
     /**
      * 从 codecs 字符串取杜比视界 profile 号，取不到返回 -1。
-     * 形如 dvhe.05.06 / dvh1.05.07 / dvav.05.XX，profile 恒为第二位。
+     * 形如 dvhe.05.06 / dvh1.05.07 / dvav.05.XX / dav1.10.XX，profile 恒为第二位。
+     * codecs 可能是逗号分隔的多段（如 "hvc1.2.4.L120.xx,dvhe.05.06"），逐段查找杜比视界段。
      */
     static int getDolbyVisionProfile(@Nullable Format format) {
         if (format == null || !MimeTypes.VIDEO_DOLBY_VISION.equals(format.sampleMimeType)) {
@@ -158,16 +175,33 @@ public class DvProfile5VideoRenderer extends MediaCodecVideoRenderer {
         if (codecs == null) {
             return -1;
         }
+        for (String segment : codecs.split(",")) {
+            int profile = parseDolbyVisionProfileSegment(segment);
+            if (profile >= 0) {
+                return profile;
+            }
+        }
+        return -1;
+    }
+
+    /** 解析单个 codecs 段，不是杜比视界段时返回 -1 */
+    private static int parseDolbyVisionProfileSegment(@Nullable String codecs) {
+        if (codecs == null) {
+            return -1;
+        }
         // 剥掉 HLS 的 SUPPLEMENTAL-CODECS 附加串，例如 "dvh1.08.07/db4h"
         int slashIndex = codecs.indexOf('/');
         if (slashIndex >= 0) {
             codecs = codecs.substring(0, slashIndex);
         }
         codecs = codecs.trim().toLowerCase(Locale.US);
+        // dav1 为 AV1 编码的杜比视界（Profile 10），同样纳入识别
         if (!codecs.startsWith("dvhe") && !codecs.startsWith("dvh1")
-                && !codecs.startsWith("dvav") && !codecs.startsWith("dva1")) {
+                && !codecs.startsWith("dvav") && !codecs.startsWith("dva1")
+                && !codecs.startsWith("dav1")) {
             return -1;
         }
+        // 注意必须写 "\\."，split(".") 是按任意字符切分
         String[] parts = codecs.split("\\.");
         if (parts.length < 2) {
             return -1;
@@ -181,7 +215,8 @@ public class DvProfile5VideoRenderer extends MediaCodecVideoRenderer {
 
     /**
      * 直接按 video/hevc 查询解码器，绕开 Media3 针对 video/dolby-vision 的格式支持过滤。
-     * 排序上优先 10 bit（Profile 5 基础层是 10 bit）和硬件解码器，但不做过严过滤，避免把可用设备筛空。
+     * 排序上优先硬件解码器、其次支持 Main10 的（Profile 5 基础层是 10 bit），
+     * 但不做过严过滤，避免把可用设备筛空。
      */
     private static List<MediaCodecInfo> getHevcDecoderInfos(
             MediaCodecSelector mediaCodecSelector, boolean requiresSecureDecoder)
