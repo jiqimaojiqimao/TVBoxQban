@@ -1381,7 +1381,7 @@ public class PlayFragment extends BaseLazyFragment {
                 applyExoPgsScale(subtitleTextSize);   
             }else{
                 //xuameng小窗口时字号最大50
-				if (subtitleTextSize >= 50) subtitleTextSize = 50;
+                if (subtitleTextSize >= 50) subtitleTextSize = 50;
                 applyExoPgsScale(subtitleTextSize); 
             } 
         }
@@ -2034,7 +2034,7 @@ public class PlayFragment extends BaseLazyFragment {
                     play(false);
                     return true;
                 } catch (JSONException e) {
-                      e.printStackTrace();
+                    e.printStackTrace();
                 }
             }
             if (playerType == 2 && mRetryCountExo < MAX_RETRIES && switchCode) {     //xuameng播放出错计数器   是否开启解码切换
@@ -2076,7 +2076,7 @@ public class PlayFragment extends BaseLazyFragment {
                             mVodPlayerCfg.put("exocode", 2);  //xuameng默认选择，大于0为选择
                         } catch (JSONException e) {
                             e.printStackTrace();
-                              }
+                        }
                         Hawk.put(HawkConfig.EXO_PLAY_SELECTCODE, 2);  // 软解码标记存储
                         App.showToastShort(mContext, "播放出错！自动切换EXO软解码");
                         mRetryCountExo++;  //xuameng播放出错计数器
@@ -2158,9 +2158,9 @@ public class PlayFragment extends BaseLazyFragment {
         setTip("正在获取播放信息", true, false);
         String playTitleInfo = mVodInfo.name + " " + vs.name;
         int lengthplayTitleInfo = playTitleInfo.length();
-         if (lengthplayTitleInfo <= 7 ){
+        if (lengthplayTitleInfo <= 7 ){
             mController.setTitle("您正在观看影片：" + playTitleInfo);
-         }else if (lengthplayTitleInfo > 7 && lengthplayTitleInfo <= 10 ){
+        }else if (lengthplayTitleInfo > 7 && lengthplayTitleInfo <= 10 ){
              mController.setTitle("正在观看：" + playTitleInfo);
         }else if (lengthplayTitleInfo > 10 && lengthplayTitleInfo <= 12 ){
             mController.setTitle("影片：" + playTitleInfo);
@@ -3221,7 +3221,7 @@ public class PlayFragment extends BaseLazyFragment {
         }).start();
     }
 
-	// xuameng 字幕颜色类中添加颜色数组
+    // xuameng 字幕颜色类中添加颜色数组
     private int[] subtitleColors = {
         0xFFFFFFFF, // 白色
         0xFF02F8E1, // 青色
@@ -3272,13 +3272,9 @@ public class PlayFragment extends BaseLazyFragment {
     }
 
     private void loadLrcFromUrl(String lrcUrl) {        //xuameng LRC歌词从URL加载
-        if (lrcUrl.contains(":9976/")) {
-            // 将端口9976替换为9978
-            lrcUrl = lrcUrl.replace(":9976/", ":9978/");
-        } else if (lrcUrl.contains(":0/")) {
-            // 将端口0替换为9978
-            lrcUrl = lrcUrl.replace(":0/", ":9978/");
-        }
+        // xuameng将端口替换为9978
+        lrcUrl = lrcUrl.replaceFirst("(?i)^(https?://[^/?#]*):[0-9]+(?=[/?#]|$)", "$1:9978");
+
         OkGo.<String>get(lrcUrl)
             .tag("lrc_load")
             .execute(new AbsCallback<String>() {
