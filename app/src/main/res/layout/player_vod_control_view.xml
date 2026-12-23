@@ -890,7 +890,7 @@
         android:lineSpacingExtra="@dimen/vs_5"
         android:padding="@dimen/vs_15"
         android:textColor="@color/color_FFFFFF"
-        android:textSize="@dimen/ts_22"
+        android:textSize="@dimen/ts_10"
         android:typeface="monospace"
         android:visibility="gone"/>
 </FrameLayout>
