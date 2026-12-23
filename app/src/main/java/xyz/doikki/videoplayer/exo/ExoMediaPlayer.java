@@ -603,7 +603,23 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
     private static final int XU_TRACK_TYPE_VIDEO = 1;      // 等同 androidx.media3.common.C.TRACK_TYPE_VIDEO
     private static final int XU_TRACK_TYPE_AUDIO = 2;      // 等同 androidx.media3.common.C.TRACK_TYPE_AUDIO
-    private static final int XU_HEVC_PROFILE_MAIN10 = 2;   // 等同 androidx.media3.common.C.VIDEO_PROFILE_HEVC_MAIN_10
+
+    // 源色彩取值：与 androidx.media3.common.C 的 COLOR_SPACE_* / COLOR_RANGE_* / COLOR_TRANSFER_* 数值一致
+    // （C 里这些常量直接引用 android.media.MediaFormat 的同名常量，所以数值与平台一致；
+    //   这里写字面量而不是引用 C 的常量名，避免不同版本常量改名导致编译不过）
+    private static final int XU_COLOR_SPACE_BT709 = 1;        // C.COLOR_SPACE_BT709
+    private static final int XU_COLOR_SPACE_BT601_NTSC = 4;   // MediaFormat.COLOR_STANDARD_BT601_NTSC
+    private static final int XU_COLOR_SPACE_BT601_PAL = 5;    // C.COLOR_SPACE_BT601（= COLOR_STANDARD_BT601_PAL）
+    private static final int XU_COLOR_SPACE_BT2020 = 6;       // C.COLOR_SPACE_BT2020
+    private static final int XU_COLOR_RANGE_FULL = 1;         // C.COLOR_RANGE_FULL
+    private static final int XU_COLOR_RANGE_LIMITED = 2;      // C.COLOR_RANGE_LIMITED
+    private static final int XU_COLOR_TRANSFER_LINEAR = 1;    // C.COLOR_TRANSFER_LINEAR
+    private static final int XU_COLOR_TRANSFER_SRGB = 2;      // C.COLOR_TRANSFER_SRGB
+    private static final int XU_COLOR_TRANSFER_SDR = 3;       // C.COLOR_TRANSFER_SDR（SMPTE 170M）
+    private static final int XU_COLOR_TRANSFER_ST2084 = 6;    // C.COLOR_TRANSFER_ST2084（PQ）
+    private static final int XU_COLOR_TRANSFER_HLG = 7;       // C.COLOR_TRANSFER_HLG
+    private static final int XU_COLOR_TRANSFER_GAMMA22 = 10;  // C.COLOR_TRANSFER_GAMMA_2_2
+    private static final int XU_VALUE_UNSET = -1;             // Format.NO_VALUE
 
     private final PlaybackInfoCollector mInfoCollector = new PlaybackInfoCollector();
     private boolean mInfoAttached = false;
@@ -656,8 +672,10 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             videoDecoderName = decoderName;
         }
 
+        // 注意：Media3 的 AnalyticsListener 里这个方法叫 onDroppedVideoFrames（带 Video），
+        // 不是 onDroppedFrames（后者是 MediaCodecVideoRenderer.EventListener 里的名字）。
         @Override
-        public void onDroppedFrames(EventTime eventTime, int count, long elapsedMs) {
+        public void onDroppedVideoFrames(EventTime eventTime, int count, long elapsedMs) {
             droppedFrames += count;
         }
 
@@ -801,25 +819,113 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             return -1;
         }
 
+        /**
+         * 位深：优先用 Media3 已解析出的 luma/chroma 位深（Format.colorInfo.lumaBitdepth，
+         * 取不到时再从 codec 串推断）。注意 Format 本身没有 profile 字段，所以不能用 f.profile 判断。
+         */
         private static String bitDepth(Format f) {
+            if (f.colorInfo != null && f.colorInfo.lumaBitdepth > 0) {
+                int luma = f.colorInfo.lumaBitdepth;
+                int chroma = f.colorInfo.chromaBitdepth;
+                return chroma > 0 ? (luma + "/" + chroma + " bit (luma/chroma)") : (luma + " bit");
+            }
             String mime = f.sampleMimeType == null ? "" : f.sampleMimeType.toLowerCase(Locale.US);
+            String codecs = f.codecs == null ? "" : f.codecs.trim().toLowerCase(Locale.US);
             if (mime.contains("dolby-vision")) {
-                return "10 bit";
+                // 杜比视界除 Profile 9（AVC 8bit）外均为 10bit
+                return dolbyVisionProfile(f) == 9 ? "8 bit (Dolby Vision)" : "10 bit (Dolby Vision)";
             }
             if (mime.contains("hevc") || mime.contains("h265")) {
-                return f.profile == XU_HEVC_PROFILE_MAIN10 ? "10 bit" : "8 bit（未声明 Main10）";
+                // 形如 hvc1.2.4.L153.B0：第二段是 profile_idc，1=Main(8bit)、2=Main10(10bit)
+                String[] parts = codecs.split("\\.");
+                if (parts.length >= 2) {
+                    if ("2".equals(parts[1])) {
+                        return "10 bit (HEVC Main10)";
+                    }
+                    if ("1".equals(parts[1])) {
+                        return "8 bit (HEVC Main)";
+                    }
+                }
+                return "8/10 bit (未声明)";
             }
-            if (mime.contains("av01") || mime.contains("vp9")) {
-                return "8/10 bit（依码流）";
+            if (mime.contains("av01")) {
+                // 形如 av01.0.08M.08[.0.110.09.16.09.0]：第四段是位深
+                String[] parts = codecs.split("\\.");
+                if (parts.length >= 4) {
+                    try {
+                        return Integer.parseInt(parts[3]) + " bit (AV1)";
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                return "8/10 bit (未声明)";
+            }
+            if (mime.contains("vp9")) {
+                // 形如 vp09.02.10.10：第三段是位深
+                String[] parts = codecs.split("\\.");
+                if (parts.length >= 3) {
+                    try {
+                        return Integer.parseInt(parts[2]) + " bit (VP9)";
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                return "8/10 bit (未声明)";
             }
             return "未知";
         }
 
+        /** 源色彩：色彩空间 / 范围 / 传输特性，取值域见类顶部 XU_COLOR_* 常量 */
         private static String colorDesc(Format f) {
             if (f.colorInfo == null) {
                 return "未知";
             }
-            return str(f.colorInfo.colorSpace) + " / " + str(f.colorInfo.colorRange) + " / " + str(f.colorInfo.colorTransfer);
+            return colorSpaceName(f.colorInfo.colorSpace) + " / "
+                    + colorRangeName(f.colorInfo.colorRange) + " / "
+                    + colorTransferName(f.colorInfo.colorTransfer);
+        }
+
+        private static String colorSpaceName(int v) {
+            switch (v) {
+                case XU_COLOR_SPACE_BT709:
+                    return "BT.709";
+                case XU_COLOR_SPACE_BT601_NTSC:
+                    return "BT.601(NTSC)";
+                case XU_COLOR_SPACE_BT601_PAL:
+                    return "BT.601";
+                case XU_COLOR_SPACE_BT2020:
+                    return "BT.2020";
+                default:
+                    return v == XU_VALUE_UNSET ? "未声明" : ("未知(" + v + ")");
+            }
+        }
+
+        private static String colorRangeName(int v) {
+            switch (v) {
+                case XU_COLOR_RANGE_FULL:
+                    return "Full";
+                case XU_COLOR_RANGE_LIMITED:
+                    return "Limited";
+                default:
+                    return v == XU_VALUE_UNSET ? "未声明" : ("未知(" + v + ")");
+            }
+        }
+
+        private static String colorTransferName(int v) {
+            switch (v) {
+                case XU_COLOR_TRANSFER_LINEAR:
+                    return "Linear";
+                case XU_COLOR_TRANSFER_SRGB:
+                    return "sRGB";
+                case XU_COLOR_TRANSFER_SDR:
+                    return "SDR(SMPTE 170M)";
+                case XU_COLOR_TRANSFER_ST2084:
+                    return "ST2084(PQ)";
+                case XU_COLOR_TRANSFER_HLG:
+                    return "HLG";
+                case XU_COLOR_TRANSFER_GAMMA22:
+                    return "Gamma 2.2";
+                default:
+                    return v == XU_VALUE_UNSET ? "未声明" : ("未知(" + v + ")");
+            }
         }
 
         private static String decoderType(String name) {
