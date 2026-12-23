@@ -42,6 +42,19 @@ public class DvProfile5VideoRenderer extends MediaCodecVideoRenderer {
 
     private static final String TAG = "DvProfile5Renderer";
 
+    /**
+     * HEVC 的 MIME 类型。
+     *
+     * 这里刻意用字符串字面量而不是 {@link MimeTypes} 里的常量：androidx.media3.common.MimeTypes
+     * 在不同版本里这个常量的名字并不一致（多数版本叫 VIDEO_H265，只有部分版本才额外提供
+     * VIDEO_HEVC），依赖其中一个名字会在某些版本上出现 “cannot find symbol” 编译错误。
+     * 直接用 MIME 字符串可以跨版本编译通过。
+     */
+    private static final String MIME_VIDEO_HEVC = "video/hevc";
+
+    /** Dolby Vision 的 MIME 类型，同样用字面量以避免版本差异。 */
+    private static final String MIME_VIDEO_DOLBY_VISION = "video/dolby-vision";
+
     @SuppressWarnings("deprecation") // MediaCodecVideoRenderer 的旧构造函数仍在维护，Media3 保留用于自定义渲染器
     public DvProfile5VideoRenderer(
             Context context,
@@ -80,7 +93,7 @@ public class DvProfile5VideoRenderer extends MediaCodecVideoRenderer {
         }
         List<MediaCodecInfo> empty = new ArrayList<>();
 
-        if (!MimeTypes.VIDEO_DOLBY_VISION.equals(format.sampleMimeType)) {
+        if (!MIME_VIDEO_DOLBY_VISION.equals(format.sampleMimeType)) {
             return decoderInfos == null ? empty : decoderInfos;
         }
 
@@ -95,7 +108,7 @@ public class DvProfile5VideoRenderer extends MediaCodecVideoRenderer {
         // 3) Profile 5：本体就是单层 HEVC Main10 码流，设备缺的是色彩还原能力而不是解码能力，
         //    所以挑支持 Main10 的 HEVC 硬件解码器。
         List<MediaCodecInfo> hevcInfos = mediaCodecSelector.getDecoderInfos(
-                MimeTypes.VIDEO_HEVC,
+                MIME_VIDEO_HEVC,
                 requiresSecureDecoder,
                 /* requiresTunnelingDecoder= */ false
         );
