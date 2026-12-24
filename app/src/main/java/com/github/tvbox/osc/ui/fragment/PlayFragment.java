@@ -632,30 +632,15 @@ public class PlayFragment extends BaseLazyFragment {
         private static long sLastCpuIdle = -1L;
         private static long sLastAppCpuMs = -1L;
         private static long sLastWallMs = -1L;
+        private static long sLastCpuWeighted = -1L;
+        private static long sLastCpuTicks = -1L;
         private static boolean sMaliResolved = false;
         private static String[] sMaliDirs = null;
 
-        /** 形如 "34% / 应用 12%"；应用值为“占整机”百分比，已按 CPU 核心数折算，不会超过 100% */
+        /** 形如 "34% (系统) / 应用 12%"；系统值读不到 /proc/stat 时改用 cpufreq 频率估算 */
         static String cpuText() {
             StringBuilder sb = new StringBuilder();
-            long[] stat = readCpuStat();
-            if (stat != null) {
-                long total = stat[0];
-                long idle = stat[1];
-                if (sLastCpuTotal > 0 && total > sLastCpuTotal) {
-                    long dTotal = total - sLastCpuTotal;
-                    long dIdle = idle - sLastCpuIdle;
-                    if (dIdle < 0) dIdle = 0;
-                    if (dIdle > dTotal) dIdle = dTotal;
-                    sb.append(String.format(Locale.US, "CPU (占用%.0f%%)", (dTotal - dIdle) * 100f / dTotal));
-                } else {
-                    sb.append("--");
-                }
-                sLastCpuTotal = total;
-                sLastCpuIdle = idle;
-            } else {
-                sb.append("不可读 (或无权限)");
-            }
+            sb.append(systemCpuText());
 
             long wall = SystemClock.elapsedRealtime();
             long appCpu = safeAppCpuMs();
@@ -668,13 +653,56 @@ public class PlayFragment extends BaseLazyFragment {
                 if (appPct > 100f) {
                     appPct = 100f;
                 }
-                sb.append(String.format(Locale.US, " / 应用 (占用%.0f%%)", appPct));
+                sb.append(String.format(Locale.US, " / 应用 %.0f%%", appPct));
             }
             if (appCpu >= 0) {
                 sLastAppCpuMs = appCpu;
                 sLastWallMs = wall;
             }
             return sb.toString();
+        }
+
+        /**
+         * 系统 CPU 占用。普通第三方应用读不到 /proc/stat 与 /proc/loadavg：SELinux 用 neverallow
+         * 写死禁止 untrusted_app 读 proc_stat / proc_loadavg，加任何权限都无效，只有系统签名/预装
+         * 应用或 root 才读得到。故按下面顺序回退：
+         *   1) /proc/stat（系统应用/root 才有数）
+         *   2) cpufreq 的 time_in_state 频率加权估算（sysfs，多数机型普通应用可读）
+         *   3) cpufreq 的 scaling_cur_freq 当前频率占比
+         *   4) 全失败时如实说明平台受限，不再含糊地写“不可读”
+         */
+        private static String systemCpuText() {
+            long[] stat = readCpuStat();
+            if (stat != null) {
+                long total = stat[0];
+                long idle = stat[1];
+                float pct = -1f;
+                if (sLastCpuTotal > 0 && total > sLastCpuTotal) {
+                    long dTotal = total - sLastCpuTotal;
+                    long dIdle = idle - sLastCpuIdle;
+                    if (dIdle < 0) dIdle = 0;
+                    if (dIdle > dTotal) dIdle = dTotal;
+                    pct = (dTotal - dIdle) * 100f / dTotal;
+                }
+                sLastCpuTotal = total;
+                sLastCpuIdle = idle;
+                if (pct >= 0f) {
+                    return String.format(Locale.US, "%.0f%% (系统)", pct);
+                }
+                return "-- (系统)";
+            }
+
+            String freqLoad = readCpuFreqLoad();
+            if (freqLoad != null) {
+                return freqLoad;
+            }
+
+            String curFreq = readCpuCurFreq();
+            if (curFreq != null) {
+                return curFreq;
+            }
+
+            return "平台受限 (需系统应用/root)";
         }
 
         /** 形如 "3900 MB 总 / 1800 MB 可用   应用堆 210 / 512 MB" */
@@ -778,6 +806,98 @@ public class PlayFragment extends BaseLazyFragment {
             } finally {
                 closeQuietly(reader);
             }
+        }
+
+        /**
+         * 用 cpufreq 的 time_in_state（每档频率累计运行时间）两次采样，估算系统 CPU 平均频率占比。
+         * 该节点在 sysfs 下、不受 proc_stat/proc_loadavg 的 neverallow 限制，是普通应用唯一可能
+         * 读到“全局”CPU 活动的途径；节点缺失（未开 CONFIG_CPU_FREQ_STAT）时返回 null 交给下一级。
+         */
+        private static String readCpuFreqLoad() {
+            int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+            long weighted = 0L;
+            long totalTicks = 0L;
+            long maxFreq = 0L;
+            boolean any = false;
+            for (int c = 0; c < cores; c++) {
+                String path = "/sys/devices/system/cpu/cpu" + c + "/cpufreq/stats/time_in_state";
+                BufferedReader reader = null;
+                try {
+                    reader = new BufferedReader(new InputStreamReader(new FileInputStream(path)), 256);
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        String[] p = line.trim().split("\\s+");
+                        if (p.length < 2) {
+                            continue;
+                        }
+                        long f = parseLongSafe(p[0]);
+                        long t = parseLongSafe(p[1]);
+                        if (f <= 0 || t < 0) {
+                            continue;
+                        }
+                        weighted += f * t;
+                        totalTicks += t;
+                        if (f > maxFreq) {
+                            maxFreq = f;
+                        }
+                        any = true;
+                    }
+                } catch (Throwable ignored) {
+                } finally {
+                    closeQuietly(reader);
+                }
+            }
+            if (!any || totalTicks <= 0 || maxFreq <= 0) {
+                return null;
+            }
+            float pct = -1f;
+            if (sLastCpuWeighted >= 0 && sLastCpuTicks >= 0 && totalTicks > sLastCpuTicks) {
+                long dWeighted = weighted - sLastCpuWeighted;
+                long dTicks = totalTicks - sLastCpuTicks;
+                if (dTicks > 0 && dWeighted > 0) {
+                    float meanFreq = (float) dWeighted / dTicks;
+                    pct = meanFreq * 100f / maxFreq;
+                    if (pct < 0f) pct = 0f;
+                    if (pct > 100f) pct = 100f;
+                }
+            }
+            sLastCpuWeighted = weighted;
+            sLastCpuTicks = totalTicks;
+            if (pct >= 0f) {
+                return String.format(Locale.US, "%.0f%% (系统·频率估算)", pct);
+            }
+            return "-- (系统·频率估算)";
+        }
+
+        /**
+         * 再退一级：用各核 scaling_cur_freq 与最高频率的比值近似当前负载。
+         * cpuinfo_cur_freq 常需 root，故用 scaling_cur_freq，读不到就换 scaling_max_freq 做分母。
+         */
+        private static String readCpuCurFreq() {
+            int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+            long curSum = 0L;
+            long maxSum = 0L;
+            int ok = 0;
+            for (int c = 0; c < cores; c++) {
+                String base = "/sys/devices/system/cpu/cpu" + c + "/cpufreq/";
+                long cur = parseLongSafe(readText(base + "scaling_cur_freq"));
+                long max = parseLongSafe(readText(base + "cpuinfo_max_freq"));
+                if (max <= 0) {
+                    max = parseLongSafe(readText(base + "scaling_max_freq"));
+                }
+                if (cur > 0 && max > 0) {
+                    curSum += cur;
+                    maxSum += max;
+                    ok++;
+                }
+            }
+            if (ok == 0 || maxSum <= 0) {
+                return null;
+            }
+            float pct = curSum * 100f / maxSum;
+            if (pct < 0f) pct = 0f;
+            if (pct > 100f) pct = 100f;
+            return String.format(Locale.US, "%.0f%% (系统·当前频率)", pct);
         }
 
         /**
