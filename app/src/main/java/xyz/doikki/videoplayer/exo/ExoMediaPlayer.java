@@ -773,7 +773,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 sb.append(String.format(Locale.US, "   渲染偏移: %.2f ms 平均 (%d 帧)",
                         frameOffsetUs / 1000f / frameOffsetFrames, frameOffsetFrames));
             } else {
-                sb.append("   渲染偏移: 0.0f ms 平均 (0 帧)");
+                sb.append("   渲染偏移: 0.0 ms 平均 (0 帧)");
             }
             sb.append('\n');
 
@@ -853,7 +853,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 sb.append("未声明 (容器未提供)");
             }
             if (measuredFps > 0) {
-                sb.append(String.format(Locale.US, "  /  %.2f fps (实测)", measuredFps));
+                sb.append(String.format(Locale.US, " / %.2f fps (实测)", measuredFps));
             }
             return sb.toString();
         }
@@ -1087,4 +1087,3 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     // ======================== xuameng 播放详情采集（供播放页“详情”显示）END============================================================
 
 }
-
