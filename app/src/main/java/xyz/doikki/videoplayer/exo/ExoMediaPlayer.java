@@ -3,6 +3,7 @@ package xyz.doikki.videoplayer.exo;
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 import android.net.TrafficStats;
+import android.os.SystemClock;   //xuameng播放详情：实测帧率采样
 import android.util.Log;
 import android.view.Surface;
 import android.view.SurfaceHolder;
@@ -81,7 +82,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             mMediaPlayer.release();
         }
         mInfoAttached = false;      //xuameng播放详情：新实例要重新挂载采集器
-        mInfoCollector.reset();     //xuameng播放详情
+        mInfoCollector.reset();
 
         // xuameng渲染器配置  自动exoDecode=true为软解  false为硬解  手动exoSelect 0为没记录 1为硬解 2为软解。exoSelect优先
         boolean exoDecode = Hawk.get(HawkConfig.EXO_PLAYER_DECODE, false);
@@ -595,10 +596,11 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     }
     // ===================== xuameng PGS 等位图字幕缩放 非图形字幕由 playfragment中exo的 setFixedTextSize控制 END=====================
 
-    // ======================== xuameng 播放详情采集（供播放页“详情”显示）============================================================
+    // ==================================================================================
+    // xuameng 播放详情采集（供播放页“详情”浮层显示）
     // 解码器名 / 丢帧 / 渲染偏移 来自 AnalyticsListener 事件；
     // 轨道格式优先用事件里的 Format，事件没到则从当前选中轨道现取。
-    // ===============================================================================================================================
+    // ==================================================================================
 
     private static final int XU_TRACK_TYPE_VIDEO = 1;      // 等同 androidx.media3.common.C.TRACK_TYPE_VIDEO
     private static final int XU_TRACK_TYPE_AUDIO = 2;      // 等同 androidx.media3.common.C.TRACK_TYPE_AUDIO
@@ -653,6 +655,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         private volatile long audioUnderruns;         //xuameng播放详情：音频欠载(underrun)次数，最接近“音频丢帧/卡顿”的指标
         private volatile long audioBufferMs = -1L;    //xuameng播放详情：最近一次欠载时的音频缓冲时长
         private volatile int audioBufferBytes;        //xuameng播放详情：最近一次欠载时的音频缓冲大小
+        private volatile long fpsSampleMs;            //xuameng播放详情：实测帧率上次采样时刻(ms)
+        private volatile long fpsSampleFrames;        //xuameng播放详情：实测帧率上次采样时的累计渲染帧数
+        private volatile float measuredFps = -1f;     //xuameng播放详情：实测渲染帧率，-1 表示尚未测出
 
         void reset() {
             videoFormat = null;
@@ -665,6 +670,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             audioUnderruns = 0;
             audioBufferMs = -1L;
             audioBufferBytes = 0;
+            fpsSampleMs = 0;
+            fpsSampleFrames = 0;
+            measuredFps = -1f;
         }
 
         @Override
@@ -677,6 +685,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             videoDecoderName = decoderName;
         }
 
+        // 注意：Media3 的 AnalyticsListener 里这个方法叫 onDroppedVideoFrames（带 Video），
+        // 不是 onDroppedFrames（后者是 MediaCodecVideoRenderer.EventListener 里的名字）。
         @Override
         public void onDroppedVideoFrames(EventTime eventTime, int count, long elapsedMs) {
             droppedFrames += count;
@@ -708,6 +718,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
 
         String buildReport(ExoPlayer player) {
+            updateMeasuredFps(player);   //xuameng播放详情：先刷新实测帧率
             Format vf = videoFormat != null ? videoFormat : findSelectedFormat(player, XU_TRACK_TYPE_VIDEO);
             Format af = audioFormat != null ? audioFormat : findSelectedFormat(player, XU_TRACK_TYPE_AUDIO);
             StringBuilder sb = new StringBuilder();
@@ -723,12 +734,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             if (vf != null) {
                 sb.append("  动态范围: ").append(dynamicRange(vf)).append('\n');
                 if (vf.width > 0 && vf.height > 0) {
-                    sb.append("  分辨率: ").append(vf.width).append(" x ").append(vf.height);
-                    if (vf.frameRate > 0) {
-                        sb.append(String.format(Locale.US, "  %.3f fps", vf.frameRate));
-                    }
-                    sb.append('\n');
+                    sb.append("  分辨率: ").append(vf.width).append(" x ").append(vf.height).append('\n');
                 }
+                sb.append("  帧率: ").append(frameRateDesc(vf)).append('\n');
                 sb.append("  位深: ").append(bitDepth(vf)).append('\n');
                 sb.append("  源色彩: ").append(colorDesc(vf)).append('\n');
             }
@@ -761,7 +769,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             }
             sb.append('\n');
 
-            sb.append("  声道 / 采样率: ");
+            sb.append("  声道/采样率: ");
             if (af != null && af.channelCount > 0) {
                 sb.append(af.channelCount).append(" 声道");
             } else {
@@ -785,11 +793,48 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 if (audioBufferBytes > 0) {
                     sb.append(" (").append(audioBufferBytes).append(" 字节)");
                 }
-            } else {
-                sb.append("   最近缓冲: 0 ms");
-                sb.append(" (0 字节)");
             }
             sb.append('\n');
+            return sb.toString();
+        }
+
+        /** xuameng播放详情：实测渲染帧率。用累计渲染帧数在采样区间内的差值计算，暂停时保留上次结果 */
+        private void updateMeasuredFps(ExoPlayer player) {
+            long now = SystemClock.elapsedRealtime();
+            long frames = frameOffsetFrames;
+            if (player == null || !player.isPlaying()) {
+                fpsSampleMs = 0;   // 暂停时重置基准，恢复播放后重新采样
+                fpsSampleFrames = frames;
+                return;
+            }
+            if (fpsSampleMs == 0) {
+                fpsSampleMs = now;
+                fpsSampleFrames = frames;
+                return;
+            }
+            long dMs = now - fpsSampleMs;
+            if (dMs < 500) {
+                return;   // 采样区间太短，数值抖动大，暂不更新
+            }
+            long dFrames = frames - fpsSampleFrames;
+            if (dFrames > 0) {
+                measuredFps = dFrames * 1000f / dMs;
+            }
+            fpsSampleMs = now;
+            fpsSampleFrames = frames;
+        }
+
+        /** xuameng播放详情：帧率。容器声明的帧率 + 实测渲染帧率，据此可区分 30/60 帧片源 */
+        private String frameRateDesc(Format vf) {
+            StringBuilder sb = new StringBuilder();
+            if (vf != null && vf.frameRate > 0) {
+                sb.append(String.format(Locale.US, "%.3f fps (声明)", vf.frameRate));
+            } else {
+                sb.append("声明未知");
+            }
+            if (measuredFps > 0) {
+                sb.append(String.format(Locale.US, "  /  %.2f fps (实测)", measuredFps));
+            }
             return sb.toString();
         }
 
@@ -1017,9 +1062,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             return "未走 DV 解码器，已按兼容基础层解码";
         }
 
-        // 协议(protocol) 已移到播放页的“PlayFragment.java”分组显示，这里不再输出
+        // 协议(protocol) 已移到播放页的“文件”分组显示，这里不再输出
     }
-    // ======================== xuameng 播放详情采集（供播放页“详情”显示）END============================================================
 
 }
 
