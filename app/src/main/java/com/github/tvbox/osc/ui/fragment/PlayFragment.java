@@ -633,7 +633,15 @@ public class PlayFragment extends BaseLazyFragment {
         private static long sLastAppCpuMs = -1L;
         private static long sLastWallMs = -1L;
 
-        /** 形如 "34% / 应用 12%"；应用值为“占整机”百分比，已按 CPU 核心数折算，不会超过 100% */
+        // /proc/stat 读不到时的估算状态（一级：cpuidle 空闲计数；二级：cpufreq time_in_state 时间占比）
+        private static long[] sLastCpuidleUs = null;
+        private static int sCpuidleCores = 0;
+        private static long sLastCpuidleWallMs = -1L;
+        private static long[] sLastTisTotal = null;
+        private static int sTisCores = 0;
+        private static long sLastTisWallMs = -1L;
+
+        /** 形如 "34% / 应用 5%"；应用值为“占整机”百分比，已按 CPU 核心数折算，不会超过 100% */
         static String cpuText() {
             StringBuilder sb = new StringBuilder();
             long[] stat = readCpuStat();
@@ -645,14 +653,23 @@ public class PlayFragment extends BaseLazyFragment {
                     long dIdle = idle - sLastCpuIdle;
                     if (dIdle < 0) dIdle = 0;
                     if (dIdle > dTotal) dIdle = dTotal;
-                    sb.append(String.format(Locale.US, "CPU (占用%.0f%%)", (dTotal - dIdle) * 100f / dTotal));
+                    // 先算成 float：%.0f 只接受浮点，整数表达式会抛 IllegalFormatConversionException
+                    float busyPct = (dTotal - dIdle) * 100f / (float) dTotal;
+                    if (busyPct < 0f) {
+                        busyPct = 0f;
+                    }
+                    if (busyPct > 100f) {
+                        busyPct = 100f;
+                    }
+                    sb.append(String.format(Locale.US, "%.0f%%", busyPct));
                 } else {
                     sb.append("--");
                 }
                 sLastCpuTotal = total;
                 sLastCpuIdle = idle;
             } else {
-                sb.append("不可读 (或无权限)");
+                String est = cpuTextEstimates();
+                sb.append(est != null ? est : "平台受限 (需系统应用或 root)");
             }
 
             long wall = SystemClock.elapsedRealtime();
@@ -736,8 +753,245 @@ public class PlayFragment extends BaseLazyFragment {
             return "不可读 (无该节点或无权限)";
         }
 
+        /**
+         * /proc/stat 读不到时的 CPU 占用估算（Android 8 起第三方应用读不到 /proc/stat）。
+         * 一级：cpuidle 各状态的累计空闲时间——空闲占比越低占用越高，口径最接近真实占用率。
+         * 二级：cpufreq time_in_state 的时间占比——只统计忙了多少时间，不再用“平均频率 / 最高频率”。
+         * 三级：各核 scaling_cur_freq 与最高频率的瞬时比例。
+         * 都不可读返回 null（上层显示“平台受限”）。
+         */
+        private static String cpuTextEstimates() {
+            String byIdle = cpuTextByIdle();
+            if (byIdle != null) {
+                return byIdle;
+            }
+            String byShare = cpuTextByTimeShare();
+            if (byShare != null) {
+                return byShare;
+            }
+            return cpuTextByCurFreq();
+        }
+
+        /** 一级估算：cpuidle 空闲计数，形如 "28% (估算·空闲计数)" */
+        private static String cpuTextByIdle() {
+            int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+            long wall = SystemClock.elapsedRealtime();
+            if (sLastCpuidleUs == null || sCpuidleCores != cores) {
+                sLastCpuidleUs = new long[cores];
+                sCpuidleCores = cores;
+                for (int i = 0; i < cores; i++) {
+                    sLastCpuidleUs[i] = -1L;
+                }
+                sLastCpuidleWallMs = -1L;
+            }
+            long wallDelta = sLastCpuidleWallMs < 0 ? 0L : wall - sLastCpuidleWallMs;
+            int readable = 0;
+            long idleDeltaUs = 0L;
+            for (int i = 0; i < cores; i++) {
+                long now = readCpuidleUs(i);
+                if (now < 0) {
+                    continue;
+                }
+                long prev = sLastCpuidleUs[i];
+                sLastCpuidleUs[i] = now;
+                readable++;
+                if (prev >= 0 && now >= prev) {
+                    idleDeltaUs += now - prev;
+                }
+            }
+            sLastCpuidleWallMs = wall;
+            if (readable == 0) {
+                return null;
+            }
+            if (wallDelta < 200) {
+                return "-- (系统·空闲计数)";
+            }
+            long wallTotalMs = wallDelta * (long) readable;
+            // 空闲毫秒：cpuidle 的 time 多数内核按微秒记，少数按毫秒；偏差过大时按毫秒口径重算
+            float idleMs = (float) idleDeltaUs / 1000f;
+            if (idleDeltaUs > 0 && idleMs > (float) wallTotalMs * 2f) {
+                idleMs = (float) idleDeltaUs;
+            }
+            if (idleMs > (float) wallTotalMs) {
+                idleMs = (float) wallTotalMs;
+            }
+            // 占用 = 1 - 空闲 / (墙钟 × 可读核数)
+            float busyPct = 100f - idleMs * 100f / (float) wallTotalMs;
+            if (busyPct < 0f) {
+                busyPct = 0f;
+            }
+            if (busyPct > 100f) {
+                busyPct = 100f;
+            }
+            return String.format(Locale.US, "%.0f%% (估算·空闲计数)", busyPct);
+        }
+
+        /** 读单核 cpuidle 各状态的累计空闲时间（微秒）；一个都读不到返回 -1 */
+        private static long readCpuidleUs(int core) {
+            String base = "/sys/devices/system/cpu/cpu" + core + "/cpuidle/";
+            long sum = 0L;
+            boolean any = false;
+            // 状态编号固定探测 0~7，读不到就跳过；不枚举目录，避免触发 SELinux 拒绝
+            for (int s = 0; s < 8; s++) {
+                long us = firstLongToken(readText(base + "state" + s + "/time"));
+                if (us < 0) {
+                    continue;
+                }
+                sum += us;
+                any = true;
+            }
+            return any ? sum : -1L;
+        }
+
+        /** 二级估算：time_in_state 时间占比，形如 "28% (估算·时间占比)" */
+        private static String cpuTextByTimeShare() {
+            int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+            long wall = SystemClock.elapsedRealtime();
+            if (sLastTisTotal == null || sTisCores != cores) {
+                sLastTisTotal = new long[cores];
+                sTisCores = cores;
+                for (int i = 0; i < cores; i++) {
+                    sLastTisTotal[i] = -1L;
+                }
+                sLastTisWallMs = -1L;
+            }
+            long wallDelta = sLastTisWallMs < 0 ? 0L : wall - sLastTisWallMs;
+            int readable = 0;
+            int deltaCores = 0;
+            float shareSum = 0f;
+            for (int i = 0; i < cores; i++) {
+                long now = readTimeInStateTotal(i);
+                if (now < 0) {
+                    continue;
+                }
+                long prev = sLastTisTotal[i];
+                sLastTisTotal[i] = now;
+                readable++;
+                if (prev >= 0 && now > prev) {
+                    // time_in_state 单位是 10ms（内核文档），×10 折算成毫秒再与墙钟比
+                    float share = (now - prev) * 10f / (float) wallDelta;
+                    if (share > 1f) {
+                        share = 1f;
+                    }
+                    shareSum += share;
+                    deltaCores++;
+                }
+            }
+            sLastTisWallMs = wall;
+            if (readable == 0) {
+                return null;
+            }
+            if (deltaCores == 0 || wallDelta < 200) {
+                return "-- (系统·时间占比)";
+            }
+            float busyPct = shareSum * 100f / (float) deltaCores;
+            if (busyPct < 0f) {
+                busyPct = 0f;
+            }
+            if (busyPct > 100f) {
+                busyPct = 100f;
+            }
+            return String.format(Locale.US, "%.0f%% (估算·时间占比)", busyPct);
+        }
+
+        /** 读单核 time_in_state 各频率档累计时间之和（10ms 单位）；读不到返回 -1 */
+        private static long readTimeInStateTotal(int core) {
+            String path = "/sys/devices/system/cpu/cpu" + core + "/cpufreq/stats/time_in_state";
+            BufferedReader reader = null;
+            try {
+                reader = new BufferedReader(new InputStreamReader(new FileInputStream(path)), 256);
+                long total = 0L;
+                String line;
+                int n = 0;
+                while (n < 64 && (line = reader.readLine()) != null) {
+                    n++;
+                    String[] p = line.trim().split("\\s+");
+                    if (p.length < 2) {
+                        continue;
+                    }
+                    long freq = parseLongSafe(p[0]);
+                    long t = parseLongSafe(p[1]);
+                    if (freq <= 0 || t <= 0) {
+                        continue;
+                    }
+                    total += t;
+                }
+                return total > 0 ? total : -1L;
+            } catch (Throwable t) {
+                return -1L;
+            } finally {
+                closeQuietly(reader);
+            }
+        }
+
+        /** 三级兜底：各核当前频率与最高频率的瞬时比例，形如 "62% (估算·当前频率)" */
+        private static String cpuTextByCurFreq() {
+            int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+            int readable = 0;
+            float ratioSum = 0f;
+            for (int i = 0; i < cores; i++) {
+                String base = "/sys/devices/system/cpu/cpu" + i + "/cpufreq/";
+                long curKhz = parseLongSafe(readText(base + "scaling_cur_freq"));
+                if (curKhz <= 0) {
+                    continue;
+                }
+                long maxKhz = parseLongSafe(readText(base + "cpuinfo_max_freq"));
+                if (maxKhz <= 0) {
+                    maxKhz = parseLongSafe(readText(base + "scaling_max_freq"));
+                }
+                if (maxKhz <= 0) {
+                    continue;
+                }
+                readable++;
+                float r = (float) curKhz / (float) maxKhz;
+                if (r < 0f) {
+                    r = 0f;
+                }
+                if (r > 1f) {
+                    r = 1f;
+                }
+                ratioSum += r;
+            }
+            if (readable == 0) {
+                return null;
+            }
+            float busyPct = ratioSum * 100f / (float) readable;
+            if (busyPct < 0f) {
+                busyPct = 0f;
+            }
+            if (busyPct > 100f) {
+                busyPct = 100f;
+            }
+            return String.format(Locale.US, "%.0f%% (估算·当前频率)", busyPct);
+        }
+
+        /** 取字符串里第一段连续数字（long），如 "1908000" -> 1908000 */
+        private static long firstLongToken(String s) {
+            if (s == null) {
+                return -1L;
+            }
+            StringBuilder num = new StringBuilder();
+            for (int i = 0; i < s.length(); i++) {
+                char c = s.charAt(i);
+                if (c >= '0' && c <= '9') {
+                    num.append(c);
+                } else if (num.length() > 0) {
+                    break;
+                }
+            }
+            if (num.length() == 0) {
+                return -1L;
+            }
+            try {
+                return Long.parseLong(num.toString());
+            } catch (NumberFormatException e) {
+                return -1L;
+            }
+        }
+
         /** /proc/stat 首行 cpu 汇总：返回 {总时间, 空闲时间}，读不到返回 null */
         private static long[] readCpuStat() {
+
             BufferedReader reader = null;
             try {
                 reader = new BufferedReader(new InputStreamReader(new FileInputStream("/proc/stat")), 256);
