@@ -848,7 +848,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             if (vf != null && vf.frameRate > 0) {
                 sb.append(String.format(Locale.US, "%.3f fps (声明)", vf.frameRate));
             } else {
-                sb.append("未声明(容器未提供)");
+                sb.append("未声明 (容器未提供)");
             }
             if (measuredFps > 0) {
                 sb.append(String.format(Locale.US, "  /  %.2f fps (实测)", measuredFps));
