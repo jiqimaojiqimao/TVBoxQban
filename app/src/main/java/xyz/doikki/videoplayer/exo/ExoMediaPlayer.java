@@ -764,7 +764,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             }
             sb.append('\n');
 
-            sb.append("  声道/采样率: ");
+            sb.append("  声道 / 采样率: ");
             if (af != null && af.channelCount > 0) {
                 sb.append(af.channelCount).append(" 声道");
             } else {
