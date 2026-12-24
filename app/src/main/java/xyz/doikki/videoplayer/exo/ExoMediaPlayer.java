@@ -785,7 +785,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             // 与音频段用播放位置折算的"近似值"不同，这里是解码器上报的真实计数，故不标近似。
             // DecoderCounters 由播放线程写入、任意线程可读，读前调用 ensureUpdated 保证可见性。
             DecoderCounters vCounters = player == null ? null : player.getVideoDecoderCounters();
-            sb.append("  解码器计数: ");
+            sb.append("  视频缓冲: ");
             if (vCounters != null) {
                 vCounters.ensureUpdated();
                 sb.append("已入队 ").append(vCounters.queuedInputBufferCount)
@@ -845,7 +845,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             if (audioSr > 0 && player != null) {
                 long renderedSamples = (long) ((double) player.getCurrentPosition() * audioSr / 1000.0);
                 long queuedSamples = (long) ((double) player.getBufferedPosition() * audioSr / 1000.0);
-                sb.append("  音频计数(近似): 已入队 ").append(queuedSamples)
+                sb.append("  音频缓冲(近似): 已入队 ").append(queuedSamples)
                         .append(" / 已输出 ").append(renderedSamples)
                         .append(" / 被跳过 ").append(audioUnderruns)
                         .append("  (样本数, 按播放位置折算)");
