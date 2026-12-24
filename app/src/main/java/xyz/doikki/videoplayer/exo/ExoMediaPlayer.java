@@ -10,6 +10,7 @@ import android.view.SurfaceHolder;
 import androidx.annotation.NonNull;
 
 import android.media.MediaFormat;   //xuameng播放详情：逐帧渲染回调
+import android.media.AudioManager;  //xuameng播放详情：读取设备音频输出缓冲
 import androidx.media3.common.Format;   //xuameng播放详情
 import androidx.media3.exoplayer.DecoderReuseEvaluation;   //xuameng播放详情
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener;   //xuameng播放详情：逐帧渲染回调
@@ -648,7 +649,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             return "当前未使用 ExoPlayer 播放\n";
         }
         attachInfoCollector();
-        return mInfoCollector.buildReport(mMediaPlayer);
+        return mInfoCollector.buildReport(mMediaPlayer, mAppContext);
     }
 
     /** xuameng 播放详情采集器 */
@@ -731,7 +732,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             audioBufferMs = bufferSizeMs;
         }
 
-        String buildReport(ExoPlayer player) {
+        String buildReport(ExoPlayer player, Context context) {
             updateMeasuredFps(player);   //xuameng播放详情：先刷新实测帧率
             Format vf = videoFormat != null ? videoFormat : findSelectedFormat(player, XU_TRACK_TYPE_VIDEO);
             Format af = audioFormat != null ? audioFormat : findSelectedFormat(player, XU_TRACK_TYPE_AUDIO);
@@ -803,17 +804,39 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             }
             sb.append('\n');
 
+            // xuameng播放详情：欠载(underrun)。Media3 只在"欠载发生的那一刻"上报一次，
+            // 正常播放期间从不回调，所以两个字段会一直保持初值；以前这里回填 0，
+            // 看上去像"缓冲恒为 0"，其实只是没触发过。未触发时改为明确文案。
             sb.append("  欠载(underrun): ").append(audioUnderruns).append(" 次");
             if (audioBufferMs >= 0) {
-                sb.append("   最近缓冲: ").append(audioBufferMs).append(" ms");
+                sb.append("   最近内部缓冲: ").append(audioBufferMs).append(" ms");
                 if (audioBufferBytes > 0) {
                     sb.append(" (").append(audioBufferBytes).append(" 字节)");
                 }
             } else {
-                sb.append("   最近缓冲: 0 ms");
-                sb.append(" (0 字节)");
+                sb.append("   最近内部缓冲: 未发生欠载");
             }
             sb.append('\n');
+
+            // xuameng播放详情：音频计数（近似 Kodi 的 queued/rendered/skipped）。
+            // ExoPlayer 不公开音频渲染器内部环缓冲的 queued/rendered/skipped，这里用
+            // "播放位置"和"已缓冲位置"按采样率折算成样本数（实时可得、每秒在变），
+            // skipped 用欠载次数。口径与 Kodi 内部队列不同，故标注为近似。
+            int audioSr = (af != null && af.sampleRate > 0) ? af.sampleRate : 0;
+            if (audioSr > 0 && player != null) {
+                long renderedSamples = (long) ((double) player.getCurrentPosition() * audioSr / 1000.0);
+                long queuedSamples = (long) ((double) player.getBufferedPosition() * audioSr / 1000.0);
+                sb.append("  音频计数(近似): queued ").append(queuedSamples)
+                        .append(" / rendered ").append(renderedSamples)
+                        .append(" / skipped ").append(audioUnderruns)
+                        .append("  (样本数, 按播放位置折算)");
+            } else {
+                sb.append("  音频计数(近似): -");
+            }
+            sb.append('\n');
+
+            // xuameng播放详情：设备音频输出缓冲。AudioManager 的硬件层参数，实时可读，与是否欠载无关。
+            sb.append("  输出缓冲: ").append(hwAudioBufferDesc(context, audioSr)).append('\n');
             return sb.toString();
         }
 
@@ -1049,6 +1072,44 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                     return "Gamma 2.2";
                 default:
                     return v == XU_VALUE_UNSET ? "未声明" : ("未知(" + v + ")");
+            }
+        }
+
+        /** xuameng播放详情：设备音频输出缓冲（AudioManager 硬件层参数，实时可读） */
+        private static String hwAudioBufferDesc(Context context, int sampleRate) {
+            if (context == null) {
+                return "-";
+            }
+            try {
+                AudioManager am = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+                if (am == null) {
+                    return "-";
+                }
+                int frames = 0;
+                int rate = 0;
+                String framesStr = am.getProperty(AudioManager.PROPERTY_OUTPUT_FRAMES_PER_BUFFER);
+                String rateStr = am.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE);
+                if (framesStr != null) {
+                    try {
+                        frames = Integer.parseInt(framesStr.trim());
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                if (rateStr != null) {
+                    try {
+                        rate = Integer.parseInt(rateStr.trim());
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                if (frames <= 0) {
+                    return "-";
+                }
+                if (rate <= 0) {
+                    rate = sampleRate > 0 ? sampleRate : 48000;
+                }
+                return frames + " 帧 / " + String.format(Locale.US, "%.2f", frames * 1000f / rate) + " ms";
+            } catch (Throwable t) {
+                return "-";
             }
         }
 
