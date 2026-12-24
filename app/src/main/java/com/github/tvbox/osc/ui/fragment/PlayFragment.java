@@ -867,33 +867,39 @@ public class PlayFragment extends BaseLazyFragment {
         }
 
         // GPU 固定路径清单：不枚举目录（部分固件禁止第三方应用枚举 sysfs 目录），逐条直读，读不到即跳过
+        // 晶晨（Amlogic）的 Mali kbase 把占用率挂在设备目录下的 devfreq 子节点，
+        // 取值形如 "45@500000000"，即 百分比@频率(Hz)，所以 devfreq/load 排在最前
         private static final String[] GPU_PERCENT_PATHS = {
-                "/sys/class/misc/mali0/device/utilization",                  // Mali kbase（晶晨、瑞芯微、全志、三星等）
+                "/sys/class/misc/mali0/device/devfreq/load",                  // Mali kbase（晶晨等）：百分比@频率
+                "/sys/class/misc/mali0/device/utilization",                   // Mali kbase：部分版本直接给 utilization
                 "/sys/class/misc/mali0/device/utilisation",
                 "/sys/class/misc/mali0/device/gpu_utilization",
                 "/sys/class/misc/mali0/device/gpu_utilisation",
                 "/sys/class/misc/mali0/utilization",
-                "/sys/module/mali_kbase/parameters/mali_gpu_utilization",     // 取值 0~255
+                "/sys/class/devfreq/mali/load",                               // devfreq 类节点，设备名为 mali
+                "/sys/class/devfreq/gpu/load",
+                "/sys/module/mali_kbase/parameters/mali_gpu_utilization",     // 取值 0~255（旧内核才有）
                 "/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage",               // 高通
                 "/sys/kernel/gpu/gpu_busy_percentage",                        // 部分平台
                 "/sys/kernel/ged/hal/gpu_utilization",                        // 联发科
-                "/sys/class/devfreq/mali/load",                               // devfreq 固定名
         };
 
-        // dvfs 是 Amlogic Mali 常见的多行文本节点，含利用率与当前频率
+        // 多行文本节点：晶晨 Mali 的 gpuinfo 与 dvfs 都会把利用率、频率写在同一份文本里，必须整文读取
         private static final String[] GPU_DVFS_PATHS = {
+                "/sys/class/misc/mali0/device/gpuinfo",                       // 晶晨 Mali：可能含 Utilisation / Frequency
                 "/sys/class/misc/mali0/device/dvfs",
                 "/sys/devices/platform/ffe00000.mali/dvfs",
                 "/sys/devices/platform/ffe00000.gpu/dvfs",
-                "/sys/devices/platform/ffa30000.gpu/dvfs",
         };
 
         private static final String[] GPU_FREQ_PATHS = {
+                "/sys/class/misc/mali0/device/devfreq/cur_freq",              // Mali kbase devfreq 当前频率（Hz）
+                "/sys/class/misc/mali0/device/devfreq/target_freq",
                 "/sys/class/misc/mali0/device/clock",
                 "/sys/class/misc/mali0/device/cur_freq",
                 "/sys/class/misc/mali0/device/gpu_freq",
-                "/sys/module/mali_kbase/parameters/mali_gpu_clock",
                 "/sys/class/devfreq/mali/cur_freq",
+                "/sys/module/mali_kbase/parameters/mali_gpu_clock",
         };
 
         /** GPU 占用率；只读固定完整路径，避免目录枚举被 SELinux 拦下 */
@@ -910,7 +916,25 @@ public class PlayFragment extends BaseLazyFragment {
             if (onlyFreq != null) {
                 return onlyFreq;
             }
-            return "不可读 (无该节点或无权限)";
+            String model = gpuModel();
+            return model == null ? "不可读 (无该节点或无权限)" : (model + " (利用率不可读)");
+        }
+
+        /** 读 gpuinfo 里的 GPU 型号（如 "Mali-G52"），利用率读不到时用来至少标出芯片；读不到返回 null */
+        private static String gpuModel() {
+            String raw = readText("/sys/class/misc/mali0/device/gpuinfo");
+            if (raw == null) {
+                return null;
+            }
+            String t = raw.trim();
+            if (t.isEmpty() || t.length() > 48) {
+                return null;
+            }
+            String lower = t.toLowerCase(Locale.US);
+            if (!(lower.contains("mali") || lower.contains("gpu"))) {
+                return null;
+            }
+            return t;
         }
 
         /** 逐条试读百分比节点，首个可解析的缓存下来，之后每秒只读这一个 */
@@ -1036,12 +1060,15 @@ public class PlayFragment extends BaseLazyFragment {
             }
         }
 
-        /** utilization 可能是 "97"、"97 %"，也可能是 0.0~1.0 的比例 */
+        /** utilization 可能是 "97"、"97 %"，也可能是 0.0~1.0 的比例；"-1@500000000" 表示该节点不支持，返回 -1 */
         private static int parseUtilization(String raw) {
             if (raw == null) {
                 return -1;
             }
             String t = raw.trim();
+            if (t.startsWith("-")) {
+                return -1;
+            }
             if (t.contains(".")) {
                 try {
                     float v = Float.parseFloat(firstNumberToken(t));
@@ -1056,19 +1083,21 @@ public class PlayFragment extends BaseLazyFragment {
             return firstInt(t);
         }
 
-        /** 从 dvfs 多行文本里取利用率 */
+        /** 从多行文本节点（gpuinfo / dvfs）里取利用率，取值限定 0~100，避免把 busy_time 之类的大数当成占用率 */
         private static int utilizationFromDvfs(String text) {
             if (text == null) {
                 return -1;
             }
             for (String line : text.split("\\r?\\n")) {
                 String lower = line.toLowerCase(Locale.US);
-                if (lower.contains("utilisation") || lower.contains("utilization")) {
-                    int colon = line.indexOf(':');
-                    int pct = parseUtilization(colon >= 0 ? line.substring(colon + 1) : line);
-                    if (pct >= 0) {
-                        return pct;
-                    }
+                if (!(lower.contains("utilisation") || lower.contains("utilization")
+                        || lower.contains("usage") || lower.contains("load") || lower.contains("busy"))) {
+                    continue;
+                }
+                int colon = line.indexOf(':');
+                int pct = parseUtilization(colon >= 0 ? line.substring(colon + 1) : line);
+                if (pct >= 0 && pct <= 100) {
+                    return pct;
                 }
             }
             return -1;
