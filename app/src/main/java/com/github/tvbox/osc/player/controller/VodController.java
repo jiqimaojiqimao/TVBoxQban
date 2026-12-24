@@ -388,12 +388,12 @@ public class VodController extends BaseController {
 	private String videoPicUrl; //xuameng 新增给vod显示旋转图片用
     TextView mCastBtn;  //xuameng 投屏
 
-    // ===== xuameng 播放详情浮层 =====
+    // ===== xuameng 播放详情部分 =====
     private TextView mMediaInfoBtn;                 // 底部“详情”按钮
     private TextView mMediaInfoView;                // 左上角详情浮层
     private boolean mMediaInfoShowing = Hawk.get(HawkConfig.MEDIA_INFO_SHOW, false);    // 当前是否显示中
-    private OnMediaInfoProvider mMediaInfoProvider; // 详情文本来源（由播放页注入）
-    /** xuameng 详情文本提供者：播放页把播放器信息拼成文本交给控制器显示 */
+    private OnMediaInfoProvider mMediaInfoProvider; // 详情文本来源（由playfragment注入）
+    /** xuameng 详情文本提供者：playfragment把播放器信息拼成文本交给控制器显示 */
     public interface OnMediaInfoProvider {
         String getMediaInfoText();
     }
@@ -1708,7 +1708,6 @@ public class VodController extends BaseController {
                 toggleMediaInfo();
             }
         });
-        mMediaInfoBtn.setNextFocusUpId(R.id.mxuplay);   //xuameng 上键回到底部菜单播放键
         if (Build.VERSION.SDK_INT < 30) {
             mCastBtn.setVisibility(GONE);
         } else {
@@ -1753,6 +1752,7 @@ public class VodController extends BaseController {
 		mPlayerEXOBtn.setNextFocusUpId(R.id.mxuplay);
         mDanmuSettingBtn.setNextFocusUpId(R.id.mxuplay);
         mDanmuSearchUiBtn.setNextFocusUpId(R.id.mxuplay);
+        mMediaInfoBtn.setNextFocusUpId(R.id.mxuplay);   //xuameng 上键回到底部菜单播放键
         mLandscapePortraitBtn.setNextFocusUpId(R.id.mxuplay);  //xuameng底部菜单所有键上键都是播放完
 
         // xuameng防止上键乱跳
