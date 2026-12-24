@@ -86,7 +86,7 @@
         android:paddingRight="@dimen/vs_20"
         android:paddingBottom="@dimen/vs_15"
         android:textColor="@color/color_FFFFFF"
-        android:textSize="@dimen/vs_15"
+        android:textSize="@dimen/vs_14"
         android:typeface="monospace"
         android:shadowColor="@color/color_85000000"
         android:shadowDx="1"
