@@ -634,7 +634,7 @@ public class PlayFragment extends BaseLazyFragment {
         private static long sLastAppCpuMs = -1L;
         private static long sLastWallMs = -1L;
 
-        /** 形如 "34% / 应用 12%" */
+        /** 形如 "34% / 应用 12%"；应用值为“占整机”百分比，已按 CPU 核心数折算，不会超过 100% */
         static String cpuText() {
             StringBuilder sb = new StringBuilder();
             long[] stat = readCpuStat();
@@ -661,7 +661,13 @@ public class PlayFragment extends BaseLazyFragment {
             if (appCpu >= 0 && sLastAppCpuMs >= 0 && wall > sLastWallMs) {
                 long dApp = appCpu - sLastAppCpuMs;
                 if (dApp < 0) dApp = 0;
-                sb.append(String.format(Locale.US, " / 应用 %.0f%%", dApp * 100f / (wall - sLastWallMs)));
+                // Process.getElapsedCpuTime() 是多核累加值，除以核心数才是“占整机”百分比，上限 100%
+                int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+                float appPct = dApp * 100f / (wall - sLastWallMs) / cores;
+                if (appPct > 100f) {
+                    appPct = 100f;
+                }
+                sb.append(String.format(Locale.US, " / 应用 %.0f%%", appPct));
             }
             if (appCpu >= 0) {
                 sLastAppCpuMs = appCpu;
