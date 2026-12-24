@@ -1,7 +1,7 @@
 package com.github.tvbox.osc.base;
 
 import android.app.Activity;
-import android.app.Application;
+import androidx.multidex.MultiDexApplication;
 
 import com.github.tvbox.osc.bean.VodInfo;
 import com.github.tvbox.osc.callback.EmptyCallback;
@@ -34,7 +34,7 @@ import me.jessyan.autosize.unit.Subunits;
  * @date :2026/04/17
  * @description:  增加崩溃  配置中心 增加显示设备名称等
  */
-public class App extends Application {
+public class App extends MultiDexApplication {
     private static App instance;
     private static Toast mToast;   //xuameng  Toast
     private static P2PClass p;
@@ -128,6 +128,7 @@ public class App extends Application {
         putDefault(HawkConfig.VOD_SWITCHDECODE, false);       //xuameng解码切换  默认关闭
         putDefault(HawkConfig.VOD_SWITCHPLAYER, true);      //xuameng播放器切换  默认开启
         putDefault(HawkConfig.DANMU_OPEN, false);      //xuameng弹幕默认关闭
+        putDefault(HawkConfig.MEDIA_INFO_SHOW, false);      //xuameng详情默认关闭
 
     }
 
