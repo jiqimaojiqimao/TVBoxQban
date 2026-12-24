@@ -553,7 +553,7 @@ public class PlayFragment extends BaseLazyFragment {
                     long percent = position * 100 / duration;
                     if (percent < 0) percent = 0;
                     if (percent > 100) percent = 100;
-                    sb.append("  (").append(percent).append("%)");
+                    sb.append(" (已播放").append(percent).append("%)");
                 }
                 sb.append('\n');
                 long buffered = duration * mp.getBufferedPercentage() / 100 - position;
@@ -646,7 +646,7 @@ public class PlayFragment extends BaseLazyFragment {
                     long dIdle = idle - sLastCpuIdle;
                     if (dIdle < 0) dIdle = 0;
                     if (dIdle > dTotal) dIdle = dTotal;
-                    sb.append(String.format(Locale.US, "%.0f%%", (dTotal - dIdle) * 100f / dTotal));
+                    sb.append(String.format(Locale.US, "CPU (占用%.0f%%)", (dTotal - dIdle) * 100f / dTotal));
                 } else {
                     sb.append("--");
                 }
@@ -667,7 +667,7 @@ public class PlayFragment extends BaseLazyFragment {
                 if (appPct > 100f) {
                     appPct = 100f;
                 }
-                sb.append(String.format(Locale.US, " / 应用 %.0f%%", appPct));
+                sb.append(String.format(Locale.US, " / 应用 (占用%.0f%%)", appPct));
             }
             if (appCpu >= 0) {
                 sLastAppCpuMs = appCpu;
@@ -693,7 +693,7 @@ public class PlayFragment extends BaseLazyFragment {
                 Runtime rt = Runtime.getRuntime();
                 long appUsed = (rt.totalMemory() - rt.freeMemory()) / 1048576L;
                 long appMax = rt.maxMemory() / 1048576L;
-                return totalMb + " MB(总) / " + availMb + " MB(可用) / 应用堆 " + appUsed + " / " + appMax + " MB";
+                return totalMb + " MB(总数) / " + availMb + " MB(可用) / 应用堆 " + appUsed + " / " + appMax + " MB";
             } catch (Throwable t) {
                 return "不可读";
             }
