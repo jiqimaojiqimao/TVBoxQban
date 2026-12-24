@@ -73,6 +73,7 @@ public class HawkConfig {
     public static final String DANMU_SIZE_SCALE = "danmu_size_scale"; //xuameng 弹幕大小
     public static final String DANMU_RANDOM_COLOR = "danmu_random_color"; //xuameng 弹幕颜色
     public static final String DANMU_API = "danmu_api"; //xuameng 弹幕接口
+    public static final String MEDIA_INFO_SHOW = "media_info_show"; //xuameng 是否显示详情
     public static final int DEFAULT_HOME_REC = 1;  //xuameng 默认 0 豆瓣热播 1 数据源推荐 2 历史 兜底 用处不大
 
     public static boolean intLIVEPLAYTYPE = false;  //xuameng是否有直播默认播放器
