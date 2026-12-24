@@ -13,7 +13,7 @@ import android.media.MediaFormat;   //xuameng播放详情：逐帧渲染回调
 import android.media.AudioManager;  //xuameng播放详情：读取设备音频输出缓冲
 import androidx.media3.common.Format;   //xuameng播放详情
 import androidx.media3.exoplayer.DecoderReuseEvaluation;   //xuameng播放详情
-import androidx.media3.exoplayer.decoder.DecoderCounters;   //xuameng播放详情：视频解码器计数(queued/rendered/skipped)
+import androidx.media3.exoplayer.DecoderCounters;   //xuameng播放详情：视频解码器计数(queued/rendered/skipped)
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener;   //xuameng播放详情：逐帧渲染回调
 import androidx.media3.exoplayer.analytics.AnalyticsListener;   //xuameng播放详情
 import androidx.media3.common.PlaybackException;
@@ -788,12 +788,12 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             sb.append("  解码器计数: ");
             if (vCounters != null) {
                 vCounters.ensureUpdated();
-                sb.append("queued ").append(vCounters.queuedInputBufferCount)
-                        .append(" / rendered ").append(vCounters.renderedOutputBufferCount)
-                        .append(" / skipped ").append(vCounters.droppedBufferCount)
+                sb.append("已入队 ").append(vCounters.queuedInputBufferCount)
+                        .append(" / 已输出 ").append(vCounters.renderedOutputBufferCount)
+                        .append(" / 被跳过 ").append(vCounters.droppedBufferCount)
                         .append("  (解码器初始化 ").append(vCounters.decoderInitCount).append(" 次)");
             } else {
-                sb.append("-  (视频渲染器未启用)");
+                sb.append("暂无信息  (视频渲染器未启用)");
             }
             sb.append('\n');
 
@@ -845,12 +845,12 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             if (audioSr > 0 && player != null) {
                 long renderedSamples = (long) ((double) player.getCurrentPosition() * audioSr / 1000.0);
                 long queuedSamples = (long) ((double) player.getBufferedPosition() * audioSr / 1000.0);
-                sb.append("  音频计数(近似): queued ").append(queuedSamples)
-                        .append(" / rendered ").append(renderedSamples)
-                        .append(" / skipped ").append(audioUnderruns)
+                sb.append("  音频计数(近似): 已入队 ").append(queuedSamples)
+                        .append(" / 已输出 ").append(renderedSamples)
+                        .append(" / 被跳过 ").append(audioUnderruns)
                         .append("  (样本数, 按播放位置折算)");
             } else {
-                sb.append("  音频计数(近似): -");
+                sb.append("  音频计数(近似): 0");
             }
             sb.append('\n');
 
