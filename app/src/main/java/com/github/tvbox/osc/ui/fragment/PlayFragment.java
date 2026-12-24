@@ -58,6 +58,7 @@ import com.github.tvbox.osc.dlna.CastVideo;
 import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.player.IjkMediaPlayer;
 import com.github.tvbox.osc.player.EXOmPlayer;
+import xyz.doikki.videoplayer.exo.ExoMediaPlayer;   //xuameng播放详情
 import com.github.tvbox.osc.player.MyVideoView;
 import com.github.tvbox.osc.player.MusicPlaybackService;  //xuameng音乐小窗口
 import com.github.tvbox.osc.player.TrackInfo;
@@ -533,7 +534,7 @@ public class PlayFragment extends BaseLazyFragment {
         return url;
     }
 
-    // ===== xuameng 播放详情文本：VodController.java“详情显示”每秒回调一次 =====
+    // ===== xuameng 播放详情文本：控制器“详情”浮层每秒回调一次 =====
     // 按“文件 / 系统 / 显示 / 视频 / 音频”分组显示，子项用两格缩进（等宽字体下对齐）
     private String buildPlaybackInfoText() {
         StringBuilder sb = new StringBuilder();
@@ -552,7 +553,7 @@ public class PlayFragment extends BaseLazyFragment {
                     long percent = position * 100 / duration;
                     if (percent < 0) percent = 0;
                     if (percent > 100) percent = 100;
-                    sb.append(" (已播放").append(percent).append("%)");
+                    sb.append("  (").append(percent).append("%)");
                 }
                 sb.append('\n');
                 long buffered = duration * mp.getBufferedPercentage() / 100 - position;
@@ -586,8 +587,8 @@ public class PlayFragment extends BaseLazyFragment {
         }
 
         // ---------- 视频 / 音频（由播放器提供） ----------
-        if (mp instanceof EXOmPlayer) {
-            sb.append(((EXOmPlayer) mp).getMediaDebugInfo());
+        if (mp instanceof ExoMediaPlayer) {
+            sb.append(((ExoMediaPlayer) mp).getMediaDebugInfo());
         } else {
             sb.append("视频/音频:\n");
             sb.append("  当前播放器: ").append(mp == null ? "无" : mp.getClass().getSimpleName())
@@ -633,6 +634,10 @@ public class PlayFragment extends BaseLazyFragment {
         private static long sLastAppCpuMs = -1L;
         private static long sLastWallMs = -1L;
 
+        // Mali GPU 节点探测结果缓存：节点名随内核/驱动版本变化，首次遍历后记住，避免每秒重复扫描大目录
+        private static boolean sMaliResolved = false;
+        private static String[] sMaliDirs = null;
+
         /** 形如 "34% / 应用 12%"；应用值为“占整机”百分比，已按 CPU 核心数折算，不会超过 100% */
         static String cpuText() {
             StringBuilder sb = new StringBuilder();
@@ -645,14 +650,14 @@ public class PlayFragment extends BaseLazyFragment {
                     long dIdle = idle - sLastCpuIdle;
                     if (dIdle < 0) dIdle = 0;
                     if (dIdle > dTotal) dIdle = dTotal;
-                    sb.append(String.format(Locale.US, "CPU (占用%.0f%%)", (dTotal - dIdle) * 100f / dTotal));
+                    sb.append(String.format(Locale.US, "%.0f%%", (dTotal - dIdle) * 100f / dTotal));
                 } else {
                     sb.append("--");
                 }
                 sLastCpuTotal = total;
                 sLastCpuIdle = idle;
             } else {
-                sb.append("不可读 (或无权限)");
+                sb.append("不可读");
             }
 
             long wall = SystemClock.elapsedRealtime();
@@ -666,7 +671,7 @@ public class PlayFragment extends BaseLazyFragment {
                 if (appPct > 100f) {
                     appPct = 100f;
                 }
-                sb.append(String.format(Locale.US, " / 应用 (占用%.0f%%)", appPct));
+                sb.append(String.format(Locale.US, " / 应用 %.0f%%", appPct));
             }
             if (appCpu >= 0) {
                 sLastAppCpuMs = appCpu;
@@ -692,7 +697,7 @@ public class PlayFragment extends BaseLazyFragment {
                 Runtime rt = Runtime.getRuntime();
                 long appUsed = (rt.totalMemory() - rt.freeMemory()) / 1048576L;
                 long appMax = rt.maxMemory() / 1048576L;
-                return totalMb + " MB(总数) / " + availMb + " MB(可用) / 应用堆 " + appUsed + " / " + appMax + " MB";
+                return totalMb + " MB 总 / " + availMb + " MB 可用   应用堆 " + appUsed + " / " + appMax + " MB";
             } catch (Throwable t) {
                 return "不可读";
             }
@@ -729,11 +734,23 @@ public class PlayFragment extends BaseLazyFragment {
                 }
             }
 
+            // Mali 系列（晶晨 Amlogic、瑞芯微、全志、三星等）：节点名随驱动版本变化，需动态发现
+            String mali = readMaliGpu();
+            if (mali != null) {
+                return mali;
+            }
+
             String devfreq = readDevfreqGpu();
             if (devfreq != null) {
                 return devfreq;
             }
-            return "不可读 (无该节点或无权限)";
+
+            // 兜底：只拿得到频率时也显示，避免整行只有“不可读”
+            String onlyFreq = readGpuFreqOnly();
+            if (onlyFreq != null) {
+                return onlyFreq;
+            }
+            return "不可读（无该节点或无权限）";
         }
 
         /** /proc/stat 首行 cpu 汇总：返回 {总时间, 空闲时间}，读不到返回 null */
@@ -766,6 +783,233 @@ public class PlayFragment extends BaseLazyFragment {
             }
         }
 
+        /**
+         * Mali GPU 占用率（晶晨 Amlogic、瑞芯微、全志、三星等）。
+         * 三种常见形态：
+         *   1) 单值百分比节点：/sys/devices/platform/xxxx.mali/utilization、/sys/class/misc/mali0/device/utilization
+         *   2) Utgard 的 dvfs 多行文本：含 "gpu_utilisation : 97" 与 "current_gpu_clk_freq : 480 MHz"
+         *   3) devfreq 下的 mali/load
+         * 节点目录常以 SoC 地址命名（如 ffe00000.mali），无法预知，故先探测再缓存。
+         */
+        private static String readMaliGpu() {
+            if (!sMaliResolved) {
+                sMaliResolved = true;
+                sMaliDirs = collectMaliDirs();
+            }
+            if (sMaliDirs == null || sMaliDirs.length == 0) {
+                return null;
+            }
+            for (String dir : sMaliDirs) {
+                String u = readText(dir + "/utilization");
+                if (u != null) {
+                    int pct = parseUtilization(u);
+                    if (pct >= 0) {
+                        return clampPct(pct) + "%" + freqSuffix(dir);
+                    }
+                }
+                // dvfs 是多行文本，必须整文读取（旧写法只读首行会漏掉利用率那一行）
+                String dvfs = readAllText(dir + "/dvfs");
+                if (dvfs != null) {
+                    int pct = utilizationFromDvfs(dvfs);
+                    if (pct >= 0) {
+                        return clampPct(pct) + "%" + clockFromDvfs(dvfs);
+                    }
+                }
+            }
+            return null;
+        }
+
+        /** 汇总 Mali 可能出现的节点目录：已知固定路径 + 动态扫描 */
+        private static String[] collectMaliDirs() {
+            java.util.ArrayList<String> dirs = new java.util.ArrayList<>();
+            addIfDir(dirs, "/sys/class/misc/mali0/device");
+            addIfDir(dirs, "/sys/class/misc/mali0");
+            addIfDir(dirs, "/sys/kernel/mali");
+
+            String[] platform = new File("/sys/devices/platform").list();
+            if (platform != null) {
+                for (String name : platform) {
+                    String lower = name.toLowerCase(Locale.US);
+                    if (lower.contains("mali") || lower.contains(".gpu")) {
+                        addIfDir(dirs, "/sys/devices/platform/" + name);
+                    }
+                }
+            }
+
+            String[] misc = new File("/sys/class/misc").list();
+            if (misc != null) {
+                for (String name : misc) {
+                    if (name.toLowerCase(Locale.US).contains("mali")) {
+                        addIfDir(dirs, "/sys/class/misc/" + name + "/device");
+                    }
+                }
+            }
+            return dirs.toArray(new String[0]);
+        }
+
+        private static void addIfDir(java.util.ArrayList<String> dirs, String path) {
+            File f = new File(path);
+            if (f.isDirectory() && !dirs.contains(path)) {
+                dirs.add(path);
+            }
+        }
+
+        /** utilization 可能是 "97"、"97 %"，也可能是 0.0~1.0 的比例 */
+        private static int parseUtilization(String raw) {
+            if (raw == null) {
+                return -1;
+            }
+            String t = raw.trim();
+            if (t.contains(".")) {
+                try {
+                    float v = Float.parseFloat(firstNumberToken(t));
+                    if (v >= 0f && v <= 1f) {
+                        return (int) Math.round(v * 100f);
+                    }
+                    return (int) Math.round(v);
+                } catch (Throwable ignored) {
+                    return -1;
+                }
+            }
+            return firstInt(t);
+        }
+
+        /** 从 dvfs 多行文本里取利用率 */
+        private static int utilizationFromDvfs(String text) {
+            if (text == null) {
+                return -1;
+            }
+            for (String line : text.split("\\r?\\n")) {
+                String lower = line.toLowerCase(Locale.US);
+                if (lower.contains("utilisation") || lower.contains("utilization")) {
+                    int colon = line.indexOf(':');
+                    int pct = parseUtilization(colon >= 0 ? line.substring(colon + 1) : line);
+                    if (pct >= 0) {
+                        return pct;
+                    }
+                }
+            }
+            return -1;
+        }
+
+        /** 从 dvfs 多行文本里取当前频率，形如 "current_gpu_clk_freq : 480 MHz" */
+        private static String clockFromDvfs(String text) {
+            if (text == null) {
+                return "";
+            }
+            for (String line : text.split("\\r?\\n")) {
+                String lower = line.toLowerCase(Locale.US);
+                if (lower.contains("clk") || lower.contains("clock")) {
+                    int v = firstInt(line);
+                    if (v > 0) {
+                        return lower.contains("mhz") ? (" @ " + v + " MHz") : (" @ " + (v / 1000000) + " MHz");
+                    }
+                }
+            }
+            return "";
+        }
+
+        /** 读节点目录下的当前频率，拼成 " @ 800 MHz"；读不到返回空串 */
+        private static String freqSuffix(String dir) {
+            String cur = readText(dir + "/clock");
+            if (cur == null) {
+                cur = readText(dir + "/cur_freq");
+            }
+            if (cur == null) {
+                return "";
+            }
+            long hz = parseLongSafe(firstNumberToken(cur));
+            if (hz <= 0) {
+                return "";
+            }
+            return " @ " + toMhz(hz) + " MHz";
+        }
+
+        /** 频率节点单位不定：>=1e6 按 Hz，>=1e3 按 kHz，否则按 MHz */
+        private static long toMhz(long v) {
+            if (v >= 1000000L) {
+                return v / 1000000L;
+            }
+            if (v >= 1000L) {
+                return v / 1000L;
+            }
+            return v;
+        }
+
+        /** 兜底：利用率读不到时，至少把 GPU 频率显示出来 */
+        private static String readGpuFreqOnly() {
+            if (sMaliDirs != null) {
+                for (String dir : sMaliDirs) {
+                    String f = freqSuffix(dir);
+                    if (!TextUtils.isEmpty(f)) {
+                        return "频率" + f + "（利用率不可读）";
+                    }
+                }
+            }
+            String[] names = new File("/sys/class/devfreq").list();
+            if (names == null) {
+                return null;
+            }
+            for (String name : names) {
+                if (!isGpuDevfreqName(name.toLowerCase(Locale.US))) {
+                    continue;
+                }
+                String cur = readText("/sys/class/devfreq/" + name + "/cur_freq");
+                if (cur == null) {
+                    continue;
+                }
+                long hz = parseLongSafe(firstNumberToken(cur));
+                if (hz > 0) {
+                    return "频率 @ " + toMhz(hz) + " MHz（利用率不可读）";
+                }
+            }
+            return null;
+        }
+
+        private static boolean isGpuDevfreqName(String lower) {
+            return lower.contains("gpu") || lower.contains("mali") || lower.contains("kgsl")
+                    || lower.contains("adreno") || lower.contains("v3d") || lower.contains("pvr");
+        }
+
+        /** 读整个文本文件（供 dvfs 这类多行节点使用），最多 512 行 */
+        private static String readAllText(String path) {
+            BufferedReader reader = null;
+            try {
+                reader = new BufferedReader(new InputStreamReader(new FileInputStream(path)), 512);
+                StringBuilder sb = new StringBuilder();
+                String line;
+                int n = 0;
+                while (n < 512 && (line = reader.readLine()) != null) {
+                    sb.append(line).append('\n');
+                    n++;
+                }
+                return sb.length() == 0 ? null : sb.toString();
+            } catch (Throwable t) {
+                return null;
+            } finally {
+                closeQuietly(reader);
+            }
+        }
+
+        /** 取字符串里第一段连续数字（含小数点），如 "0.62" -> "0.62" */
+        private static String firstNumberToken(String s) {
+            if (s == null) {
+                return "";
+            }
+            StringBuilder num = new StringBuilder();
+            boolean started = false;
+            for (int i = 0; i < s.length(); i++) {
+                char c = s.charAt(i);
+                if ((c >= '0' && c <= '9') || (c == '.' && started)) {
+                    num.append(c);
+                    started = true;
+                } else if (started) {
+                    break;
+                }
+            }
+            return num.toString();
+        }
+
         /** 遍历 /sys/class/devfreq 找 GPU 的 load 节点，形如 "34@800000000" */
         private static String readDevfreqGpu() {
             String[] names = new File("/sys/class/devfreq").list();
@@ -774,28 +1018,35 @@ public class PlayFragment extends BaseLazyFragment {
             }
             for (String name : names) {
                 String lower = name.toLowerCase(Locale.US);
-                if (!(lower.contains("gpu") || lower.contains("mali") || lower.contains("kgsl"))) {
+                if (!isGpuDevfreqName(lower)) {
                     continue;
                 }
                 String base = "/sys/class/devfreq/" + name;
-                String load = readText(base + "/load");
-                if (load == null) {
+                // 不同平台分别使用 load / utilization / cur_load
+                String text = readText(base + "/load");
+                if (text == null) {
+                    text = readText(base + "/utilization");
+                }
+                if (text == null) {
+                    text = readText(base + "/cur_load");
+                }
+                if (text == null) {
                     continue;
                 }
-                int at = load.indexOf('@');
-                String pctPart = at >= 0 ? load.substring(0, at) : load;
-                int pct = firstInt(pctPart);
+                int at = text.indexOf('@');
+                String pctPart = at >= 0 ? text.substring(0, at) : text;
+                int pct = parseUtilization(pctPart);
                 if (pct < 0) {
                     continue;
                 }
                 long hz;
                 if (at >= 0) {
-                    hz = parseLongSafe(load.substring(at + 1).trim());
+                    hz = parseLongSafe(text.substring(at + 1).trim());
                 } else {
                     String cur = readText(base + "/cur_freq");
-                    hz = cur == null ? -1L : parseLongSafe(cur.trim());
+                    hz = cur == null ? -1L : parseLongSafe(firstNumberToken(cur));
                 }
-                String freqText = hz > 0 ? (" @ " + (hz / 1000000L) + " MHz") : "";
+                String freqText = hz > 0 ? (" @ " + toMhz(hz) + " MHz") : "";
                 return clampPct(pct) + "%" + freqText;
             }
             return null;
@@ -873,7 +1124,6 @@ public class PlayFragment extends BaseLazyFragment {
             }
         }
     }
-    // ===== xuameng 播放详情文本：VodController.java“详情显示”每秒回调一次END =====
 
     private boolean isM3u8ProxyUrl(String url) {
         return !TextUtils.isEmpty(m3u8ProxyUrl) && url.equals(m3u8ProxyUrl);
