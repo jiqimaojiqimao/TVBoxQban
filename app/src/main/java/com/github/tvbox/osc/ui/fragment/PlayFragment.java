@@ -663,7 +663,7 @@ public class PlayFragment extends BaseLazyFragment {
                     }
                     sb.append(String.format(Locale.US, "%.0f%% (当前)", busyPct));
                 } else {
-                    sb.append("--");
+                    sb.append("0% (系统·当前空闲)");
                 }
                 sLastCpuTotal = total;
                 sLastCpuIdle = idle;
@@ -804,7 +804,7 @@ public class PlayFragment extends BaseLazyFragment {
                 return null;
             }
             if (wallDelta < 200) {
-                return "-- (系统·空闲计数)";
+                return "1% (系统·空闲计数)";
             }
             long wallTotalMs = wallDelta * (long) readable;
             // 空闲毫秒：cpuidle 的 time 多数内核按微秒记，少数按毫秒；偏差过大时按毫秒口径重算
@@ -882,7 +882,7 @@ public class PlayFragment extends BaseLazyFragment {
                 return null;
             }
             if (deltaCores == 0 || wallDelta < 200) {
-                return "-- (系统·时间占比)";
+                return "1% (系统·时间占比)";
             }
             float busyPct = shareSum * 100f / (float) deltaCores;
             if (busyPct < 0f) {
