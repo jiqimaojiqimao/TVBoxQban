@@ -638,7 +638,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             return "当前未使用 ExoPlayer 播放\n";
         }
         attachInfoCollector();
-        return mInfoCollector.buildReport(mMediaPlayer, mLastUri);
+        return mInfoCollector.buildReport(mMediaPlayer);
     }
 
     /** xuameng 播放详情采集器 */
@@ -651,6 +651,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         private volatile long droppedFrames;
         private volatile long frameOffsetUs;
         private volatile long frameOffsetFrames;
+        private volatile long audioUnderruns;         //xuameng播放详情：音频欠载(underrun)次数，最接近“音频丢帧/卡顿”的指标
+        private volatile long audioBufferMs = -1L;    //xuameng播放详情：最近一次欠载时的音频缓冲时长
+        private volatile int audioBufferBytes;        //xuameng播放详情：最近一次欠载时的音频缓冲大小
 
         void reset() {
             videoFormat = null;
@@ -660,6 +663,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             droppedFrames = 0;
             frameOffsetUs = 0;
             frameOffsetFrames = 0;
+            audioUnderruns = 0;
+            audioBufferMs = -1L;
+            audioBufferBytes = 0;
         }
 
         @Override
@@ -695,31 +701,42 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             audioDecoderName = decoderName;
         }
 
-        String buildReport(ExoPlayer player, String uri) {
+        // xuameng播放详情：音频欠载(underrun)。ExoPlayer 不对音频统计“丢帧”，
+        // 欠载次数就是最接近“音频丢帧/卡顿”的指标；bufferSizeMs 为该时刻音频缓冲区时长。
+        @Override
+        public void onAudioUnderrun(EventTime eventTime, int bufferSize, long bufferSizeMs, long elapsedSinceLastFeedMs) {
+            audioUnderruns++;
+            audioBufferBytes = bufferSize;
+            audioBufferMs = bufferSizeMs;
+        }
+
+        String buildReport(ExoPlayer player) {
             Format vf = videoFormat != null ? videoFormat : findSelectedFormat(player, XU_TRACK_TYPE_VIDEO);
             Format af = audioFormat != null ? audioFormat : findSelectedFormat(player, XU_TRACK_TYPE_AUDIO);
             StringBuilder sb = new StringBuilder();
 
             // ---------- 视频 ----------
-            sb.append("视频: ").append(str(vf == null ? null : vf.sampleMimeType));
+            sb.append("视频:\n");
+            sb.append("  编码: ").append(str(vf == null ? null : vf.sampleMimeType));
             if (vf != null && !empty(vf.codecs)) {
                 sb.append(" (").append(vf.codecs).append(')');
             }
             sb.append('\n');
 
             if (vf != null) {
+                sb.append("  动态范围: ").append(dynamicRange(vf)).append('\n');
                 if (vf.width > 0 && vf.height > 0) {
-                    sb.append("分辨率: ").append(vf.width).append(" x ").append(vf.height);
+                    sb.append("  分辨率: ").append(vf.width).append(" x ").append(vf.height);
                     if (vf.frameRate > 0) {
                         sb.append(String.format(Locale.US, "  %.3f fps", vf.frameRate));
                     }
                     sb.append('\n');
                 }
-                sb.append("位深: ").append(bitDepth(vf)).append('\n');
-                sb.append("源色彩: ").append(colorDesc(vf)).append('\n');
+                sb.append("  位深: ").append(bitDepth(vf)).append('\n');
+                sb.append("  源色彩: ").append(colorDesc(vf)).append('\n');
             }
 
-            sb.append("解码器: ").append(str(videoDecoderName));
+            sb.append("  解码器: ").append(str(videoDecoderName));
             String vType = decoderType(videoDecoderName);
             if (!empty(vType)) {
                 sb.append(" (").append(vType).append(')');
@@ -728,11 +745,11 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
             int dvProfile = dolbyVisionProfile(vf);
             if (dvProfile > 0) {
-                sb.append("杜比视界: Profile ").append(dvProfile).append(" · ")
+                sb.append("  杜比视界: Profile ").append(dvProfile).append(" · ")
                         .append(dvMapping(dvProfile, videoDecoderName)).append('\n');
             }
 
-            sb.append("丢帧: ").append(droppedFrames);
+            sb.append("  丢帧: ").append(droppedFrames);
             if (frameOffsetFrames > 0) {
                 sb.append(String.format(Locale.US, "   渲染偏移: %.2f ms 平均 (%d 帧)",
                         frameOffsetUs / 1000f / frameOffsetFrames, frameOffsetFrames));
@@ -740,26 +757,39 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             sb.append('\n');
 
             // ---------- 音频 ----------
-            sb.append("音频: ").append(str(af == null ? null : af.sampleMimeType));
+            sb.append("音频:\n");
+            sb.append("  编码: ").append(str(af == null ? null : af.sampleMimeType));
             if (af != null && !empty(af.codecs)) {
                 sb.append(" (").append(af.codecs).append(')');
             }
+            sb.append('\n');
+
+            sb.append("  声道/采样率: ");
             if (af != null && af.channelCount > 0) {
-                sb.append("  ").append(af.channelCount).append(" 声道");
+                sb.append(af.channelCount).append(" 声道");
+            } else {
+                sb.append("-");
             }
             if (af != null && af.sampleRate > 0) {
-                sb.append("  ").append(af.sampleRate).append(" Hz");
+                sb.append("   ").append(af.sampleRate).append(" Hz");
             }
             sb.append('\n');
 
-            sb.append("音频解码器: ").append(str(audioDecoderName));
+            sb.append("  解码器: ").append(str(audioDecoderName));
             String aType = decoderType(audioDecoderName);
             if (!empty(aType)) {
                 sb.append(" (").append(aType).append(')');
             }
             sb.append('\n');
 
-            sb.append("协议: ").append(protocol(uri)).append('\n');
+            sb.append("  欠载(underrun): ").append(audioUnderruns).append(" 次");
+            if (audioBufferMs >= 0) {
+                sb.append("   最近缓冲: ").append(audioBufferMs).append(" ms");
+                if (audioBufferBytes > 0) {
+                    sb.append(" (").append(audioBufferBytes).append(" 字节)");
+                }
+            }
+            sb.append('\n');
             return sb.toString();
         }
 
@@ -873,6 +903,35 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             return "未知";
         }
 
+        /**
+         * 动态范围：杜比视界 / HDR10 / HLG / SDR。
+         * 依据是源色彩里的传输特性（PQ=ST2084、HLG）配合 BT.2020 色域；杜比视界优先判断，因为它也用 PQ。
+         */
+        private static String dynamicRange(Format f) {
+            if (f == null) {
+                return "未知";
+            }
+            int dvProfile = dolbyVisionProfile(f);
+            if (dvProfile > 0) {
+                return "杜比视界 Profile " + dvProfile;
+            }
+            if (f.colorInfo == null) {
+                return "未知";
+            }
+            int transfer = f.colorInfo.colorTransfer;
+            int space = f.colorInfo.colorSpace;
+            if (transfer == XU_COLOR_TRANSFER_ST2084) {
+                return space == XU_COLOR_SPACE_BT2020 ? "HDR10 (PQ/BT.2020)" : "HDR (PQ)";
+            }
+            if (transfer == XU_COLOR_TRANSFER_HLG) {
+                return space == XU_COLOR_SPACE_BT2020 ? "HLG (BT.2020)" : "HLG";
+            }
+            if (transfer == XU_VALUE_UNSET || transfer <= 0) {
+                return "未声明";
+            }
+            return "SDR";
+        }
+
         /** 源色彩：色彩空间 / 范围 / 传输特性，取值域见类顶部 XU_COLOR_* 常量 */
         private static String colorDesc(Format f) {
             if (f.colorInfo == null) {
@@ -958,18 +1017,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             return "未走 DV 解码器，已按兼容基础层解码";
         }
 
-        private static String protocol(String uri) {
-            if (empty(uri)) {
-                return "未知";
-            }
-            String u = uri.toLowerCase(Locale.US);
-            int idx = u.indexOf("://");
-            if (idx > 0) {
-                String scheme = u.substring(0, idx);
-                return scheme.startsWith("http") ? "http(s)" : scheme;
-            }
-            return u.startsWith("/") ? "本地文件" : "未知";
-        }
+        // 协议(protocol) 已移到播放页的“文件”分组显示，这里不再输出
     }
 
 }
