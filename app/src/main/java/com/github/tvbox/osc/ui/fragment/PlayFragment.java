@@ -58,7 +58,6 @@ import com.github.tvbox.osc.dlna.CastVideo;
 import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.player.IjkMediaPlayer;
 import com.github.tvbox.osc.player.EXOmPlayer;
-import xyz.doikki.videoplayer.exo.ExoMediaPlayer;   //xuameng播放详情
 import com.github.tvbox.osc.player.MyVideoView;
 import com.github.tvbox.osc.player.MusicPlaybackService;  //xuameng音乐小窗口
 import com.github.tvbox.osc.player.TrackInfo;
@@ -534,7 +533,7 @@ public class PlayFragment extends BaseLazyFragment {
         return url;
     }
 
-    // ===== xuameng 播放详情文本：控制器“详情”浮层每秒回调一次 =====
+    // ===== xuameng 播放详情文本：VodController.java“详情显示”每秒回调一次 =====
     // 按“文件 / 系统 / 显示 / 视频 / 音频”分组显示，子项用两格缩进（等宽字体下对齐）
     private String buildPlaybackInfoText() {
         StringBuilder sb = new StringBuilder();
@@ -587,8 +586,8 @@ public class PlayFragment extends BaseLazyFragment {
         }
 
         // ---------- 视频 / 音频（由播放器提供） ----------
-        if (mp instanceof ExoMediaPlayer) {
-            sb.append(((ExoMediaPlayer) mp).getMediaDebugInfo());
+        if (mp instanceof EXOmPlayer) {
+            sb.append(((EXOmPlayer) mp).getMediaDebugInfo());
         } else {
             sb.append("视频/音频:\n");
             sb.append("  当前播放器: ").append(mp == null ? "无" : mp.getClass().getSimpleName())
@@ -874,6 +873,7 @@ public class PlayFragment extends BaseLazyFragment {
             }
         }
     }
+    // ===== xuameng 播放详情文本：VodController.java“详情显示”每秒回调一次END =====
 
     private boolean isM3u8ProxyUrl(String url) {
         return !TextUtils.isEmpty(m3u8ProxyUrl) && url.equals(m3u8ProxyUrl);
