@@ -81,7 +81,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             mMediaPlayer.release();
         }
         mInfoAttached = false;      //xuameng播放详情：新实例要重新挂载采集器
-        mInfoCollector.reset();
+        mInfoCollector.reset();     //xuameng播放详情
 
         // xuameng渲染器配置  自动exoDecode=true为软解  false为硬解  手动exoSelect 0为没记录 1为硬解 2为软解。exoSelect优先
         boolean exoDecode = Hawk.get(HawkConfig.EXO_PLAYER_DECODE, false);
@@ -595,11 +595,10 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     }
     // ===================== xuameng PGS 等位图字幕缩放 非图形字幕由 playfragment中exo的 setFixedTextSize控制 END=====================
 
-    // ==================================================================================
-    // xuameng 播放详情采集（供播放页“详情”浮层显示）
+    // ======================== xuameng 播放详情采集（供播放页“详情”显示）============================================================
     // 解码器名 / 丢帧 / 渲染偏移 来自 AnalyticsListener 事件；
     // 轨道格式优先用事件里的 Format，事件没到则从当前选中轨道现取。
-    // ==================================================================================
+    // ===============================================================================================================================
 
     private static final int XU_TRACK_TYPE_VIDEO = 1;      // 等同 androidx.media3.common.C.TRACK_TYPE_VIDEO
     private static final int XU_TRACK_TYPE_AUDIO = 2;      // 等同 androidx.media3.common.C.TRACK_TYPE_AUDIO
@@ -678,8 +677,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             videoDecoderName = decoderName;
         }
 
-        // 注意：Media3 的 AnalyticsListener 里这个方法叫 onDroppedVideoFrames（带 Video），
-        // 不是 onDroppedFrames（后者是 MediaCodecVideoRenderer.EventListener 里的名字）。
         @Override
         public void onDroppedVideoFrames(EventTime eventTime, int count, long elapsedMs) {
             droppedFrames += count;
@@ -1020,8 +1017,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             return "未走 DV 解码器，已按兼容基础层解码";
         }
 
-        // 协议(protocol) 已移到播放页的“文件”分组显示，这里不再输出
+        // 协议(protocol) 已移到播放页的“PlayFragment.java”分组显示，这里不再输出
     }
+    // ======================== xuameng 播放详情采集（供播放页“详情”显示）END============================================================
 
 }
 
