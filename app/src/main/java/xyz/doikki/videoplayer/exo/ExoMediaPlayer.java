@@ -13,6 +13,7 @@ import android.media.MediaFormat;   //xuameng播放详情：逐帧渲染回调
 import android.media.AudioManager;  //xuameng播放详情：读取设备音频输出缓冲
 import androidx.media3.common.Format;   //xuameng播放详情
 import androidx.media3.exoplayer.DecoderReuseEvaluation;   //xuameng播放详情
+import androidx.media3.exoplayer.decoder.DecoderCounters;   //xuameng播放详情：视频解码器计数(queued/rendered/skipped)
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener;   //xuameng播放详情：逐帧渲染回调
 import androidx.media3.exoplayer.analytics.AnalyticsListener;   //xuameng播放详情
 import androidx.media3.common.PlaybackException;
@@ -775,6 +776,24 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                         frameOffsetUs / 1000f / frameOffsetFrames, frameOffsetFrames));
             } else {
                 sb.append("   渲染偏移: 0.0 ms 平均 (0 帧)");
+            }
+            sb.append('\n');
+
+            // xuameng播放详情：视频解码器计数(真实累计值)，对应音频段的"计数"行。
+            // 取自 ExoPlayer 的 DecoderCounters：queued=送入解码器的输入缓冲数、
+            // rendered=已渲染输出缓冲数、skipped=被丢弃的缓冲数、初始化=解码器重建次数。
+            // 与音频段用播放位置折算的"近似值"不同，这里是解码器上报的真实计数，故不标近似。
+            // DecoderCounters 由播放线程写入、任意线程可读，读前调用 ensureUpdated 保证可见性。
+            DecoderCounters vCounters = player == null ? null : player.getVideoDecoderCounters();
+            sb.append("  解码器计数: ");
+            if (vCounters != null) {
+                vCounters.ensureUpdated();
+                sb.append("queued ").append(vCounters.queuedInputBufferCount)
+                        .append(" / rendered ").append(vCounters.renderedOutputBufferCount)
+                        .append(" / skipped ").append(vCounters.droppedBufferCount)
+                        .append("  (解码器初始化 ").append(vCounters.decoderInitCount).append(" 次)");
+            } else {
+                sb.append("-  (视频渲染器未启用)");
             }
             sb.append('\n');
 
