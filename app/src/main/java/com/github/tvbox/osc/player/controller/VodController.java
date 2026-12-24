@@ -391,9 +391,8 @@ public class VodController extends BaseController {
     // ===== xuameng 播放详情浮层 =====
     private TextView mMediaInfoBtn;                 // 底部“详情”按钮
     private TextView mMediaInfoView;                // 左上角详情浮层
-    private boolean mMediaInfoShowing = false;      // 当前是否显示中
+    private boolean mMediaInfoShowing = Hawk.get(HawkConfig.MEDIA_INFO_SHOW, false);    // 当前是否显示中
     private OnMediaInfoProvider mMediaInfoProvider; // 详情文本来源（由播放页注入）
-
     /** xuameng 详情文本提供者：播放页把播放器信息拼成文本交给控制器显示 */
     public interface OnMediaInfoProvider {
         String getMediaInfoText();
@@ -472,6 +471,8 @@ public class VodController extends BaseController {
             return;
         }
         mMediaInfoShowing = !mMediaInfoShowing;
+		Hawk.put(HawkConfig.MEDIA_INFO_SHOW, mMediaInfoShowing);
+        mMediaInfoBtn.setText(mMediaInfoShowing ? "详情已开" : "详情已关"); 
         mHandler.removeCallbacks(mMediaInfoRunnable);
         if (mMediaInfoShowing) {
             mMediaInfoView.setVisibility(VISIBLE);
@@ -1895,6 +1896,14 @@ public class VodController extends BaseController {
             mVideoTrackBtn.setVisibility((playerType == 1 || playerType == 2) ? VISIBLE : GONE);  //xuameng视轨
             mAudioTrackBtn.setVisibility(View.VISIBLE);
             mPlayrender.setText((pr == 0) ? "T渲染" : "S渲染"); //xuameng 渲染
+            mMediaInfoBtn.setText(mMediaInfoShowing ? "详情已开" : "详情已关");  //xuameng 详情
+            mHandler.removeCallbacks(mMediaInfoRunnable);
+            if (mMediaInfoShowing) {
+                mMediaInfoView.setVisibility(VISIBLE);
+                mHandler.post(mMediaInfoRunnable);   // 立即刷新一次并开始每秒刷新
+            } else {
+                mMediaInfoView.setVisibility(GONE);
+            } //xuameng 详情完
             mPlayanimation.setText(musicAnimation ? "音柱已开" : "音柱已关");  //xuameng音乐播放动画获取状态
             if (exoSelect > 0){
                 mPlayerEXOBtn.setText(exoSelect == 1 ? "硬解码" : "软解码");  //xuameng EXO解码 
