@@ -791,7 +791,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 sb.append("已入队 ").append(vCounters.queuedInputBufferCount)
                         .append(" / 已输出 ").append(vCounters.renderedOutputBufferCount)
                         .append(" / 被跳过 ").append(vCounters.droppedBufferCount)
-                        .append("  (解码器初始化 ").append(vCounters.decoderInitCount).append(" 次)");
+                        .append(" (解码器初始化 ").append(vCounters.decoderInitCount).append(" 次)");
             } else {
                 sb.append("暂无信息  (视频渲染器未启用)");
             }
@@ -848,7 +848,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 sb.append("  音频缓冲(近似): 已入队 ").append(queuedSamples)
                         .append(" / 已输出 ").append(renderedSamples)
                         .append(" / 被跳过 ").append(audioUnderruns)
-                        .append("  (样本数, 按播放位置折算)");
+                        .append(" (样本数, 按播放位置折算)");
             } else {
                 sb.append("  音频计数(近似): 0");
             }
