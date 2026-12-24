@@ -661,7 +661,7 @@ public class PlayFragment extends BaseLazyFragment {
                     if (busyPct > 100f) {
                         busyPct = 100f;
                     }
-                    sb.append(String.format(Locale.US, "%.0f%%", busyPct));
+                    sb.append(String.format(Locale.US, "%.0f%% (当前)", busyPct));
                 } else {
                     sb.append("--");
                 }
@@ -683,7 +683,7 @@ public class PlayFragment extends BaseLazyFragment {
                 if (appPct > 100f) {
                     appPct = 100f;
                 }
-                sb.append(String.format(Locale.US, " / 应用 (占用%.0f%%)", appPct));
+                sb.append(String.format(Locale.US, " / 应用 %.0f%% (当前)", appPct));
             }
             if (appCpu >= 0) {
                 sLastAppCpuMs = appCpu;
@@ -709,7 +709,7 @@ public class PlayFragment extends BaseLazyFragment {
                 Runtime rt = Runtime.getRuntime();
                 long appUsed = (rt.totalMemory() - rt.freeMemory()) / 1048576L;
                 long appMax = rt.maxMemory() / 1048576L;
-                return totalMb + " MB(总数) / " + availMb + " MB(可用) / 应用堆 " + appUsed + " / " + appMax + " MB";
+                return totalMb + " MB (总数) / " + availMb + " MB (可用) / 应用堆 " + appUsed + " / " + appMax + " MB";
             } catch (Throwable t) {
                 return "不可读";
             }
@@ -729,7 +729,7 @@ public class PlayFragment extends BaseLazyFragment {
                 }
                 int pct = firstInt(s);
                 if (pct >= 0) {
-                    return clampPct(pct) + "%";
+                    return clampPct(pct) + "% (当前)";
                 }
             }
 
@@ -741,7 +741,7 @@ public class PlayFragment extends BaseLazyFragment {
                     long b = parseLongSafe(parts[0]);
                     long t = parseLongSafe(parts[1]);
                     if (b >= 0 && t > 0) {
-                        return clampPct((int) (b * 100L / t)) + "%";
+                        return clampPct((int) (b * 100L / t)) + "% (当前)";
                     }
                 }
             }
@@ -991,7 +991,6 @@ public class PlayFragment extends BaseLazyFragment {
 
         /** /proc/stat 首行 cpu 汇总：返回 {总时间, 空闲时间}，读不到返回 null */
         private static long[] readCpuStat() {
-
             BufferedReader reader = null;
             try {
                 reader = new BufferedReader(new InputStreamReader(new FileInputStream("/proc/stat")), 256);
