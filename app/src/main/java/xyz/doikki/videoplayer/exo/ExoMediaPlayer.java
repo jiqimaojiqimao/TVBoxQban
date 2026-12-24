@@ -9,8 +9,10 @@ import android.view.Surface;
 import android.view.SurfaceHolder;
 import androidx.annotation.NonNull;
 
+import android.media.MediaFormat;   //xuameng播放详情：逐帧渲染回调
 import androidx.media3.common.Format;   //xuameng播放详情
 import androidx.media3.exoplayer.DecoderReuseEvaluation;   //xuameng播放详情
+import androidx.media3.exoplayer.video.VideoFrameMetadataListener;   //xuameng播放详情：逐帧渲染回调
 import androidx.media3.exoplayer.analytics.AnalyticsListener;   //xuameng播放详情
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackParameters;
@@ -628,6 +630,14 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     public void attachInfoCollector() {
         if (mMediaPlayer != null && !mInfoAttached) {
             mMediaPlayer.addAnalyticsListener(mInfoCollector);
+            // xuameng播放详情：逐帧渲染回调，实测帧率靠它统计；该回调不上报时自动回退到处理偏移帧数
+            mMediaPlayer.setVideoFrameMetadataListener(new VideoFrameMetadataListener() {
+                @Override
+                public void onVideoFrameAboutToBeRendered(long presentationTimeUs, long releaseTimeNs,
+                                                          @NonNull Format format, MediaFormat mediaFormat) {
+                    mInfoCollector.onFrameRendered();
+                }
+            });
             mInfoAttached = true;
         }
     }
@@ -651,6 +661,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         private volatile long droppedFrames;
         private volatile long frameOffsetUs;
         private volatile long frameOffsetFrames;
+        private volatile long renderedFrames;          //xuameng播放详情：逐帧渲染回调累计帧数(可靠)
         private volatile long audioUnderruns;         //xuameng播放详情：音频欠载(underrun)次数，最接近“音频丢帧/卡顿”的指标
         private volatile long audioBufferMs = -1L;    //xuameng播放详情：最近一次欠载时的音频缓冲时长
         private volatile int audioBufferBytes;        //xuameng播放详情：最近一次欠载时的音频缓冲大小
@@ -671,6 +682,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             audioBufferBytes = 0;
             fpsSampleMs = 0;
             fpsSampleFrames = 0;
+            renderedFrames = 0;
             measuredFps = -1f;
         }
 
@@ -693,6 +705,11 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         public void onVideoFrameProcessingOffset(EventTime eventTime, long totalProcessingOffsetUs, int frameCount) {
             frameOffsetUs += totalProcessingOffsetUs;
             frameOffsetFrames += frameCount;
+        }
+
+        /** xuameng播放详情：每渲染一帧回调一次，用于可靠地统计实测帧率 */
+        void onFrameRendered() {
+            renderedFrames++;
         }
 
         @Override
@@ -801,7 +818,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         /** xuameng播放详情：实测渲染帧率。用累计渲染帧数在采样区间内的差值计算，暂停时保留上次结果 */
         private void updateMeasuredFps(ExoPlayer player) {
             long now = SystemClock.elapsedRealtime();
-            long frames = frameOffsetFrames;
+            // xuameng播放详情：优先用逐帧回调计数，未生效时回退到处理偏移帧数
+            long frames = renderedFrames > 0 ? renderedFrames : frameOffsetFrames;
             if (player == null || !player.isPlaying()) {
                 fpsSampleMs = 0;   // 暂停时重置基准，恢复播放后重新采样
                 fpsSampleFrames = frames;
@@ -830,7 +848,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             if (vf != null && vf.frameRate > 0) {
                 sb.append(String.format(Locale.US, "%.3f fps (声明)", vf.frameRate));
             } else {
-                sb.append("声明未知");
+                sb.append("未声明(容器未提供)");
             }
             if (measuredFps > 0) {
                 sb.append(String.format(Locale.US, "  /  %.2f fps (实测)", measuredFps));
