@@ -58,7 +58,6 @@ import com.github.tvbox.osc.dlna.CastVideo;
 import com.github.tvbox.osc.event.RefreshEvent;
 import com.github.tvbox.osc.player.IjkMediaPlayer;
 import com.github.tvbox.osc.player.EXOmPlayer;
-import xyz.doikki.videoplayer.exo.ExoMediaPlayer;   //xuameng播放详情
 import com.github.tvbox.osc.player.MyVideoView;
 import com.github.tvbox.osc.player.MusicPlaybackService;  //xuameng音乐小窗口
 import com.github.tvbox.osc.player.TrackInfo;
@@ -534,7 +533,7 @@ public class PlayFragment extends BaseLazyFragment {
         return url;
     }
 
-    // ===== xuameng 播放详情文本：控制器“详情”浮层每秒回调一次 =====
+    // ===== xuameng 播放详情文本：VodController.java“详情显示”每秒回调一次 =====
     // 按“文件 / 系统 / 显示 / 视频 / 音频”分组显示，子项用两格缩进（等宽字体下对齐）
     private String buildPlaybackInfoText() {
         StringBuilder sb = new StringBuilder();
@@ -553,7 +552,7 @@ public class PlayFragment extends BaseLazyFragment {
                     long percent = position * 100 / duration;
                     if (percent < 0) percent = 0;
                     if (percent > 100) percent = 100;
-                    sb.append("  (").append(percent).append("%)");
+                    sb.append(" (已播放").append(percent).append("%)");
                 }
                 sb.append('\n');
                 long buffered = duration * mp.getBufferedPercentage() / 100 - position;
@@ -587,8 +586,8 @@ public class PlayFragment extends BaseLazyFragment {
         }
 
         // ---------- 视频 / 音频（由播放器提供） ----------
-        if (mp instanceof ExoMediaPlayer) {
-            sb.append(((ExoMediaPlayer) mp).getMediaDebugInfo());
+        if (mp instanceof EXOmPlayer) {
+            sb.append(((EXOmPlayer) mp).getMediaDebugInfo());
         } else {
             sb.append("视频/音频:\n");
             sb.append("  当前播放器: ").append(mp == null ? "无" : mp.getClass().getSimpleName())
@@ -633,8 +632,6 @@ public class PlayFragment extends BaseLazyFragment {
         private static long sLastCpuIdle = -1L;
         private static long sLastAppCpuMs = -1L;
         private static long sLastWallMs = -1L;
-
-        // Mali GPU 节点探测结果缓存：节点名随内核/驱动版本变化，首次遍历后记住，避免每秒重复扫描大目录
         private static boolean sMaliResolved = false;
         private static String[] sMaliDirs = null;
 
@@ -650,14 +647,14 @@ public class PlayFragment extends BaseLazyFragment {
                     long dIdle = idle - sLastCpuIdle;
                     if (dIdle < 0) dIdle = 0;
                     if (dIdle > dTotal) dIdle = dTotal;
-                    sb.append(String.format(Locale.US, "%.0f%%", (dTotal - dIdle) * 100f / dTotal));
+                    sb.append(String.format(Locale.US, "CPU (占用%.0f%%)", (dTotal - dIdle) * 100f / dTotal));
                 } else {
                     sb.append("--");
                 }
                 sLastCpuTotal = total;
                 sLastCpuIdle = idle;
             } else {
-                sb.append("不可读");
+                sb.append("不可读 (或无权限)");
             }
 
             long wall = SystemClock.elapsedRealtime();
@@ -671,7 +668,7 @@ public class PlayFragment extends BaseLazyFragment {
                 if (appPct > 100f) {
                     appPct = 100f;
                 }
-                sb.append(String.format(Locale.US, " / 应用 %.0f%%", appPct));
+                sb.append(String.format(Locale.US, " / 应用 (占用%.0f%%)", appPct));
             }
             if (appCpu >= 0) {
                 sLastAppCpuMs = appCpu;
@@ -697,7 +694,7 @@ public class PlayFragment extends BaseLazyFragment {
                 Runtime rt = Runtime.getRuntime();
                 long appUsed = (rt.totalMemory() - rt.freeMemory()) / 1048576L;
                 long appMax = rt.maxMemory() / 1048576L;
-                return totalMb + " MB 总 / " + availMb + " MB 可用   应用堆 " + appUsed + " / " + appMax + " MB";
+                return totalMb + " MB(总数) / " + availMb + " MB(可用) / 应用堆 " + appUsed + " / " + appMax + " MB";
             } catch (Throwable t) {
                 return "不可读";
             }
@@ -750,7 +747,7 @@ public class PlayFragment extends BaseLazyFragment {
             if (onlyFreq != null) {
                 return onlyFreq;
             }
-            return "不可读（无该节点或无权限）";
+            return "不可读 (无该节点或无权限)";
         }
 
         /** /proc/stat 首行 cpu 汇总：返回 {总时间, 空闲时间}，读不到返回 null */
@@ -1124,6 +1121,7 @@ public class PlayFragment extends BaseLazyFragment {
             }
         }
     }
+    // ===== xuameng 播放详情文本：VodController.java“详情显示”每秒回调一次END =====
 
     private boolean isM3u8ProxyUrl(String url) {
         return !TextUtils.isEmpty(m3u8ProxyUrl) && url.equals(m3u8ProxyUrl);
