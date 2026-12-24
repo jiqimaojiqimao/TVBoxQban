@@ -783,12 +783,15 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             sb.append('\n');
 
             sb.append("  欠载(underrun): ").append(audioUnderruns).append(" 次");
-          //  if (audioBufferMs >= 0) {
+            if (audioBufferMs >= 0) {
                 sb.append("   最近缓冲: ").append(audioBufferMs).append(" ms");
-             //   if (audioBufferBytes > 0) {
+                if (audioBufferBytes > 0) {
                     sb.append(" (").append(audioBufferBytes).append(" 字节)");
-             //   }
-         //   }
+                }
+            } else {
+                sb.append("   最近缓冲: 0 ms");
+                sb.append(" (0 字节");
+            }
             sb.append('\n');
             return sb.toString();
         }
