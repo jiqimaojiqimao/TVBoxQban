@@ -1842,6 +1842,13 @@ public class VodController extends BaseController {
             mAudioTrackBtn.setVisibility(View.VISIBLE);
             mPlayrender.setText((pr == 0) ? "T渲染" : "S渲染"); //xuameng 渲染
             mMediaInfoBtn.setText(mMediaInfoShowing ? "详情已开" : "详情已关");  //xuameng 详情
+            mHandler.removeCallbacks(mMediaInfoRunnable);
+            if (mMediaInfoShowing) {
+                mMediaInfoView.setVisibility(VISIBLE);
+                mHandler.post(mMediaInfoRunnable);   // 立即刷新一次并开始每秒刷新
+            } else {
+                mMediaInfoView.setVisibility(GONE);
+            } //xuameng 详情完
             mPlayanimation.setText(musicAnimation ? "音柱已开" : "音柱已关");  //xuameng音乐播放动画获取状态
             if (exoSelect > 0){
                 mPlayerEXOBtn.setText(exoSelect == 1 ? "硬解码" : "软解码");  //xuameng EXO解码 
