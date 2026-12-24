@@ -633,22 +633,7 @@ public class PlayFragment extends BaseLazyFragment {
         private static long sLastAppCpuMs = -1L;
         private static long sLastWallMs = -1L;
 
-        // CPU 频率估算（第二级回退）：/proc/stat 读不到时，用 cpufreq 的 time_in_state 增量估算
-        private static int sFreqCores = -1;
-        private static boolean sTisBaselineReady = false;
-        private static long[] sTisWeighted = null;    // 各核上次的 频率×时间 累计值
-        private static long[] sTisTotal = null;       // 各核上次的总驻留时间累计值
-        private static long[] sTisMaxFreq = null;     // 各核最高频率档，单位 kHz
-
-        // GPU：固定路径探测只做一次，成功失败都缓存，避免每秒重试把 SELinux 日志刷满
-        private static boolean sGpuPctProbed = false;
-        private static String sGpuPctPath = null;
-        private static boolean sGpuDvfsProbed = false;
-        private static String sGpuDvfsPath = null;
-        private static boolean sGpuFreqProbed = false;
-        private static String sGpuFreqPath = null;
-
-        /** 形如 "CPU (占用34%) / 应用 (占用12%)"；应用值已按 CPU 核心数折算，不会超过 100% */
+        /** 形如 "34% / 应用 12%"；应用值为“占整机”百分比，已按 CPU 核心数折算，不会超过 100% */
         static String cpuText() {
             StringBuilder sb = new StringBuilder();
             long[] stat = readCpuStat();
@@ -660,21 +645,14 @@ public class PlayFragment extends BaseLazyFragment {
                     long dIdle = idle - sLastCpuIdle;
                     if (dIdle < 0) dIdle = 0;
                     if (dIdle > dTotal) dIdle = dTotal;
-                    // 必须先算成 float 再交给 %.0f；若把整数表达式直接传进去，
-                    // String.format 会抛 IllegalFormatConversionException: f != java.lang.Integer
-                    float busyPct = (dTotal - dIdle) * 100f / dTotal;
-                    if (busyPct < 0f) busyPct = 0f;
-                    if (busyPct > 100f) busyPct = 100f;
-                    sb.append(String.format(Locale.US, "CPU (占用%.0f%%)", busyPct));
+                    sb.append(String.format(Locale.US, "CPU (占用%.0f%%)", (dTotal - dIdle) * 100f / dTotal));
                 } else {
                     sb.append("--");
                 }
                 sLastCpuTotal = total;
                 sLastCpuIdle = idle;
             } else {
-                // Android 8 起 /proc/stat 对普通应用关闭，退到 sysfs 的频率估算
-                String est = cpuTextFromFreq();
-                sb.append(est == null ? "平台受限 (需系统应用/root)" : est);
+                sb.append("不可读 (或无权限)");
             }
 
             long wall = SystemClock.elapsedRealtime();
@@ -682,7 +660,7 @@ public class PlayFragment extends BaseLazyFragment {
             if (appCpu >= 0 && sLastAppCpuMs >= 0 && wall > sLastWallMs) {
                 long dApp = appCpu - sLastAppCpuMs;
                 if (dApp < 0) dApp = 0;
-                // Process.getElapsedCpuTime() 是多核累加值，除以核心数才是占整机百分比，上限 100%
+                // Process.getElapsedCpuTime() 是多核累加值，除以核心数才是“占整机”百分比，上限 100%
                 int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
                 float appPct = dApp * 100f / (wall - sLastWallMs) / cores;
                 if (appPct > 100f) {
@@ -695,152 +673,6 @@ public class PlayFragment extends BaseLazyFragment {
                 sLastWallMs = wall;
             }
             return sb.toString();
-        }
-
-        /**
-         * /proc/stat 读不到时的频率估算。
-         * 一级：各核 cpufreq/stats/time_in_state 的两次采样增量，算出区间平均频率占最高频率的比例，最接近真实占用率。
-         * 二级：各核 scaling_cur_freq 与 cpuinfo_max_freq 的瞬时比例，口径是当前频率，波动更大。
-         * 都不可读返回 null。
-         */
-        private static String cpuTextFromFreq() {
-            String tis = cpuTextFromTimeInState();
-            if (tis != null) {
-                return tis;
-            }
-            return cpuTextFromCurFreq();
-        }
-
-        /** 用 time_in_state 增量估算，形如 "CPU (估算28% · 频率估算)" */
-        private static String cpuTextFromTimeInState() {
-            int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
-            if (sTisWeighted == null || sFreqCores != cores) {
-                sFreqCores = cores;
-                sTisWeighted = new long[cores];
-                sTisTotal = new long[cores];
-                sTisMaxFreq = new long[cores];
-                for (int i = 0; i < cores; i++) {
-                    sTisWeighted[i] = -1L;
-                    sTisTotal[i] = -1L;
-                }
-                sTisBaselineReady = false;
-            }
-
-            int readable = 0;
-            int deltaCores = 0;
-            float ratioSum = 0f;
-            for (int i = 0; i < cores; i++) {
-                long[] w = readTimeInState(i);
-                if (w == null) {
-                    continue;
-                }
-                readable++;
-                long prevW = sTisWeighted[i];
-                long prevT = sTisTotal[i];
-                long maxFreq = sTisMaxFreq[i] > 0 ? sTisMaxFreq[i] : w[2];
-                sTisMaxFreq[i] = maxFreq;
-                sTisWeighted[i] = w[0];
-                sTisTotal[i] = w[1];
-                if (prevW >= 0 && prevT >= 0 && w[1] > prevT && maxFreq > 0) {
-                    long dW = w[0] - prevW;
-                    long dT = w[1] - prevT;
-                    if (dW < 0) dW = 0;
-                    if (dT > 0) {
-                        float avgKhz = (float) dW / (float) dT;
-                        float r = avgKhz / (float) maxFreq;
-                        if (r < 0f) r = 0f;
-                        if (r > 1f) r = 1f;
-                        ratioSum += r;
-                        deltaCores++;
-                    }
-                }
-            }
-            if (readable == 0) {
-                return null;
-            }
-            if (deltaCores == 0) {
-                // 第一次采样只建立基线，还没有增量可算
-                return sTisBaselineReady ? "CPU (估算0% · 频率估算)" : "-- (系统·频率估算)";
-            }
-            sTisBaselineReady = true;
-            // 显式先算成 float：%.0f 只接受浮点，整数表达式会抛 IllegalFormatConversionException
-            float estPct = deltaCores > 0 ? ratioSum * 100f / (float) deltaCores : 0f;
-            if (estPct < 0f) estPct = 0f;
-            if (estPct > 100f) estPct = 100f;
-            return String.format(Locale.US, "CPU (估算%.0f%% · 频率估算)", estPct);
-        }
-
-        /** 读单核 time_in_state，返回 {Σ(频率×时间), Σ时间, 最高频率档}；读不到返回 null */
-        private static long[] readTimeInState(int core) {
-            String path = "/sys/devices/system/cpu/cpu" + core + "/cpufreq/stats/time_in_state";
-            BufferedReader reader = null;
-            try {
-                reader = new BufferedReader(new InputStreamReader(new FileInputStream(path)), 256);
-                long weighted = 0L;
-                long total = 0L;
-                long maxFreq = 0L;
-                String line;
-                int n = 0;
-                while (n < 64 && (line = reader.readLine()) != null) {
-                    n++;
-                    String[] p = line.trim().split("\\s+");
-                    if (p.length < 2) {
-                        continue;
-                    }
-                    long freq = parseLongSafe(p[0]);
-                    long jiffy = parseLongSafe(p[1]);
-                    if (freq <= 0 || jiffy < 0) {
-                        continue;
-                    }
-                    weighted += freq * jiffy;
-                    total += jiffy;
-                    if (freq > maxFreq) {
-                        maxFreq = freq;
-                    }
-                }
-                if (total <= 0 || maxFreq <= 0) {
-                    return null;
-                }
-                return new long[]{weighted, total, maxFreq};
-            } catch (Throwable t) {
-                return null;
-            } finally {
-                closeQuietly(reader);
-            }
-        }
-
-        /** 用各核当前频率与最高频率的比值做瞬时估算，形如 "CPU (估算62% · 当前频率)" */
-        private static String cpuTextFromCurFreq() {
-            int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
-            int readable = 0;
-            float ratioSum = 0f;
-            for (int i = 0; i < cores; i++) {
-                String base = "/sys/devices/system/cpu/cpu" + i + "/cpufreq/";
-                long curKhz = parseLongSafe(firstNumberToken(readText(base + "scaling_cur_freq")));
-                if (curKhz <= 0) {
-                    continue;
-                }
-                long maxKhz = parseLongSafe(firstNumberToken(readText(base + "cpuinfo_max_freq")));
-                if (maxKhz <= 0) {
-                    maxKhz = parseLongSafe(firstNumberToken(readText(base + "scaling_max_freq")));
-                }
-                if (maxKhz <= 0) {
-                    continue;
-                }
-                readable++;
-                float r = (float) curKhz / (float) maxKhz;
-                if (r < 0f) r = 0f;
-                if (r > 1f) r = 1f;
-                ratioSum += r;
-            }
-            if (readable == 0) {
-                return null;
-            }
-            // 同上：先算成 float，避免整数结果直接进 %.0f
-            float estPct = readable > 0 ? ratioSum * 100f / (float) readable : 0f;
-            if (estPct < 0f) estPct = 0f;
-            if (estPct > 100f) estPct = 100f;
-            return String.format(Locale.US, "CPU (估算%.0f%% · 当前频率)", estPct);
         }
 
         /** 形如 "3900 MB 总 / 1800 MB 可用   应用堆 210 / 512 MB" */
@@ -866,168 +698,42 @@ public class PlayFragment extends BaseLazyFragment {
             }
         }
 
-        // GPU 固定路径清单：不枚举目录（部分固件禁止第三方应用枚举 sysfs 目录），逐条直读，读不到即跳过
-        // 晶晨（Amlogic）的 Mali kbase 把占用率挂在设备目录下的 devfreq 子节点，
-        // 取值形如 "45@500000000"，即 百分比@频率(Hz)，所以 devfreq/load 排在最前
-        private static final String[] GPU_PERCENT_PATHS = {
-                "/sys/class/misc/mali0/device/devfreq/load",                  // Mali kbase（晶晨等）：百分比@频率
-                "/sys/class/misc/mali0/device/utilization",                   // Mali kbase：部分版本直接给 utilization
-                "/sys/class/misc/mali0/device/utilisation",
-                "/sys/class/misc/mali0/device/gpu_utilization",
-                "/sys/class/misc/mali0/device/gpu_utilisation",
-                "/sys/class/misc/mali0/utilization",
-                "/sys/class/devfreq/mali/load",                               // devfreq 类节点，设备名为 mali
-                "/sys/class/devfreq/gpu/load",
-                "/sys/module/mali_kbase/parameters/mali_gpu_utilization",     // 取值 0~255（旧内核才有）
-                "/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage",               // 高通
-                "/sys/kernel/gpu/gpu_busy_percentage",                        // 部分平台
-                "/sys/kernel/ged/hal/gpu_utilization",                        // 联发科
-        };
-
-        // 多行文本节点：晶晨 Mali 的 gpuinfo 与 dvfs 都会把利用率、频率写在同一份文本里，必须整文读取
-        private static final String[] GPU_DVFS_PATHS = {
-                "/sys/class/misc/mali0/device/gpuinfo",                       // 晶晨 Mali：可能含 Utilisation / Frequency
-                "/sys/class/misc/mali0/device/dvfs",
-                "/sys/devices/platform/ffe00000.mali/dvfs",
-                "/sys/devices/platform/ffe00000.gpu/dvfs",
-        };
-
-        private static final String[] GPU_FREQ_PATHS = {
-                "/sys/class/misc/mali0/device/devfreq/cur_freq",              // Mali kbase devfreq 当前频率（Hz）
-                "/sys/class/misc/mali0/device/devfreq/target_freq",
-                "/sys/class/misc/mali0/device/clock",
-                "/sys/class/misc/mali0/device/cur_freq",
-                "/sys/class/misc/mali0/device/gpu_freq",
-                "/sys/class/devfreq/mali/cur_freq",
-                "/sys/module/mali_kbase/parameters/mali_gpu_clock",
-        };
-
-        /** GPU 占用率；只读固定完整路径，避免目录枚举被 SELinux 拦下 */
+        /** 先读百分比节点，再退到高通 gpubusy，最后试 devfreq 的 load */
         static String gpuText() {
-            String pct = probeGpuPercent();
-            if (pct != null) {
-                return pct;
+            String[] percentPaths = {
+                    "/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage",   // 高通
+                    "/sys/kernel/gpu/gpu_busy_percentage",            // 部分平台
+                    "/sys/kernel/ged/hal/gpu_utilization",            // 联发科
+            };
+            for (String path : percentPaths) {
+                String s = readText(path);
+                if (s == null) {
+                    continue;
+                }
+                int pct = firstInt(s);
+                if (pct >= 0) {
+                    return clampPct(pct) + "%";
+                }
             }
-            String dvfs = probeGpuDvfs();
-            if (dvfs != null) {
-                return dvfs;
-            }
-            String onlyFreq = probeGpuFreqOnly();
-            if (onlyFreq != null) {
-                return onlyFreq;
-            }
-            String model = gpuModel();
-            return model == null ? "不可读 (无该节点或无权限)" : (model + " (利用率不可读)");
-        }
 
-        /** 读 gpuinfo 里的 GPU 型号（如 "Mali-G52"），利用率读不到时用来至少标出芯片；读不到返回 null */
-        private static String gpuModel() {
-            String raw = readText("/sys/class/misc/mali0/device/gpuinfo");
-            if (raw == null) {
-                return null;
-            }
-            String t = raw.trim();
-            if (t.isEmpty() || t.length() > 48) {
-                return null;
-            }
-            String lower = t.toLowerCase(Locale.US);
-            if (!(lower.contains("mali") || lower.contains("gpu"))) {
-                return null;
-            }
-            return t;
-        }
-
-        /** 逐条试读百分比节点，首个可解析的缓存下来，之后每秒只读这一个 */
-        private static String probeGpuPercent() {
-            if (!sGpuPctProbed) {
-                sGpuPctProbed = true;
-                sGpuPctPath = null;
-                for (String path : GPU_PERCENT_PATHS) {
-                    String raw = readText(path);
-                    if (raw == null) {
-                        continue;
-                    }
-                    if (parseUtilization(raw) >= 0) {
-                        sGpuPctPath = path;
-                        break;
+            // 高通 gpubusy：两个数字，前者为忙、后者为总，占比即使用率
+            String busy = readText("/sys/class/kgsl/kgsl-3d0/gpubusy");
+            if (busy != null) {
+                String[] parts = busy.split("\\s+");
+                if (parts.length >= 2) {
+                    long b = parseLongSafe(parts[0]);
+                    long t = parseLongSafe(parts[1]);
+                    if (b >= 0 && t > 0) {
+                        return clampPct((int) (b * 100L / t)) + "%";
                     }
                 }
             }
-            if (sGpuPctPath == null) {
-                return null;
-            }
-            String raw = readText(sGpuPctPath);
-            if (raw == null) {
-                return null;
-            }
-            int pct = parseUtilization(raw);
-            if (pct < 0) {
-                return null;
-            }
-            // mali_gpu_utilization 这类节点的取值是 0~255，按 255 折算成百分比
-            if (sGpuPctPath.contains("mali_gpu_utilization")) {
-                pct = (int) Math.round(pct * 100.0 / 255.0);
-            }
-            return clampPct(pct) + "%" + gpuFreqSuffix();
-        }
 
-        /** dvfs 多行文本，形如 "gpu_utilisation : 97" 与 "current_gpu_clk_freq : 480 MHz" */
-        private static String probeGpuDvfs() {
-            if (!sGpuDvfsProbed) {
-                sGpuDvfsProbed = true;
-                sGpuDvfsPath = null;
-                for (String path : GPU_DVFS_PATHS) {
-                    String text = readAllText(path);
-                    if (text != null && utilizationFromDvfs(text) >= 0) {
-                        sGpuDvfsPath = path;
-                        break;
-                    }
-                }
+            String devfreq = readDevfreqGpu();
+            if (devfreq != null) {
+                return devfreq;
             }
-            if (sGpuDvfsPath == null) {
-                return null;
-            }
-            String text = readAllText(sGpuDvfsPath);
-            if (text == null) {
-                return null;
-            }
-            int pct = utilizationFromDvfs(text);
-            if (pct < 0) {
-                return null;
-            }
-            return clampPct(pct) + "%" + clockFromDvfs(text);
-        }
-
-        /** 兜底：利用率读不到时，至少把 GPU 频率显示出来 */
-        private static String probeGpuFreqOnly() {
-            String f = gpuFreqSuffix();
-            if (TextUtils.isEmpty(f)) {
-                return null;
-            }
-            return "频率" + f + "（利用率不可读）";
-        }
-
-        /** GPU 频率后缀，形如 " @ 800 MHz"；读不到返回空串 */
-        private static String gpuFreqSuffix() {
-            if (!sGpuFreqProbed) {
-                sGpuFreqProbed = true;
-                sGpuFreqPath = null;
-                for (String path : GPU_FREQ_PATHS) {
-                    long hz = parseLongSafe(firstNumberToken(readText(path)));
-                    if (hz > 0) {
-                        sGpuFreqPath = path;
-                        break;
-                    }
-                }
-            }
-            if (sGpuFreqPath == null) {
-                return "";
-            }
-            long hz = parseLongSafe(firstNumberToken(readText(sGpuFreqPath)));
-            if (hz <= 0) {
-                return "";
-            }
-            return " @ " + toMhz(hz) + " MHz";
+            return "不可读 (无该节点或无权限)";
         }
 
         /** /proc/stat 首行 cpu 汇总：返回 {总时间, 空闲时间}，读不到返回 null */
@@ -1060,114 +766,39 @@ public class PlayFragment extends BaseLazyFragment {
             }
         }
 
-        /** utilization 可能是 "97"、"97 %"，也可能是 0.0~1.0 的比例；"-1@500000000" 表示该节点不支持，返回 -1 */
-        private static int parseUtilization(String raw) {
-            if (raw == null) {
-                return -1;
+        /** 遍历 /sys/class/devfreq 找 GPU 的 load 节点，形如 "34@800000000" */
+        private static String readDevfreqGpu() {
+            String[] names = new File("/sys/class/devfreq").list();
+            if (names == null) {
+                return null;
             }
-            String t = raw.trim();
-            if (t.startsWith("-")) {
-                return -1;
-            }
-            if (t.contains(".")) {
-                try {
-                    float v = Float.parseFloat(firstNumberToken(t));
-                    if (v >= 0f && v <= 1f) {
-                        return (int) Math.round(v * 100f);
-                    }
-                    return (int) Math.round(v);
-                } catch (Throwable ignored) {
-                    return -1;
-                }
-            }
-            return firstInt(t);
-        }
-
-        /** 从多行文本节点（gpuinfo / dvfs）里取利用率，取值限定 0~100，避免把 busy_time 之类的大数当成占用率 */
-        private static int utilizationFromDvfs(String text) {
-            if (text == null) {
-                return -1;
-            }
-            for (String line : text.split("\\r?\\n")) {
-                String lower = line.toLowerCase(Locale.US);
-                if (!(lower.contains("utilisation") || lower.contains("utilization")
-                        || lower.contains("usage") || lower.contains("load") || lower.contains("busy"))) {
+            for (String name : names) {
+                String lower = name.toLowerCase(Locale.US);
+                if (!(lower.contains("gpu") || lower.contains("mali") || lower.contains("kgsl"))) {
                     continue;
                 }
-                int colon = line.indexOf(':');
-                int pct = parseUtilization(colon >= 0 ? line.substring(colon + 1) : line);
-                if (pct >= 0 && pct <= 100) {
-                    return pct;
+                String base = "/sys/class/devfreq/" + name;
+                String load = readText(base + "/load");
+                if (load == null) {
+                    continue;
                 }
-            }
-            return -1;
-        }
-
-        /** 从 dvfs 多行文本里取当前频率，形如 "current_gpu_clk_freq : 480 MHz" */
-        private static String clockFromDvfs(String text) {
-            if (text == null) {
-                return "";
-            }
-            for (String line : text.split("\\r?\\n")) {
-                String lower = line.toLowerCase(Locale.US);
-                if (lower.contains("clk") || lower.contains("clock")) {
-                    int v = firstInt(line);
-                    if (v > 0) {
-                        return lower.contains("mhz") ? (" @ " + v + " MHz") : (" @ " + (v / 1000000) + " MHz");
-                    }
+                int at = load.indexOf('@');
+                String pctPart = at >= 0 ? load.substring(0, at) : load;
+                int pct = firstInt(pctPart);
+                if (pct < 0) {
+                    continue;
                 }
-            }
-            return "";
-        }
-
-        /** 频率节点单位不定：>=1e6 按 Hz，>=1e3 按 kHz，否则按 MHz */
-        private static long toMhz(long v) {
-            if (v >= 1000000L) {
-                return v / 1000000L;
-            }
-            if (v >= 1000L) {
-                return v / 1000L;
-            }
-            return v;
-        }
-
-        /** 读整个文本文件（供 dvfs 这类多行节点使用），最多 512 行 */
-        private static String readAllText(String path) {
-            BufferedReader reader = null;
-            try {
-                reader = new BufferedReader(new InputStreamReader(new FileInputStream(path)), 512);
-                StringBuilder sb = new StringBuilder();
-                String line;
-                int n = 0;
-                while (n < 512 && (line = reader.readLine()) != null) {
-                    sb.append(line).append('\n');
-                    n++;
+                long hz;
+                if (at >= 0) {
+                    hz = parseLongSafe(load.substring(at + 1).trim());
+                } else {
+                    String cur = readText(base + "/cur_freq");
+                    hz = cur == null ? -1L : parseLongSafe(cur.trim());
                 }
-                return sb.length() == 0 ? null : sb.toString();
-            } catch (Throwable t) {
-                return null;
-            } finally {
-                closeQuietly(reader);
+                String freqText = hz > 0 ? (" @ " + (hz / 1000000L) + " MHz") : "";
+                return clampPct(pct) + "%" + freqText;
             }
-        }
-
-        /** 取字符串里第一段连续数字（含小数点），如 "0.62" -> "0.62" */
-        private static String firstNumberToken(String s) {
-            if (s == null) {
-                return "";
-            }
-            StringBuilder num = new StringBuilder();
-            boolean started = false;
-            for (int i = 0; i < s.length(); i++) {
-                char c = s.charAt(i);
-                if ((c >= '0' && c <= '9') || (c == '.' && started)) {
-                    num.append(c);
-                    started = true;
-                } else if (started) {
-                    break;
-                }
-            }
-            return num.toString();
+            return null;
         }
 
         private static String readText(String path) {
