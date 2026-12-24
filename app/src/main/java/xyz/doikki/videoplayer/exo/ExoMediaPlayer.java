@@ -772,6 +772,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             if (frameOffsetFrames > 0) {
                 sb.append(String.format(Locale.US, "   渲染偏移: %.2f ms 平均 (%d 帧)",
                         frameOffsetUs / 1000f / frameOffsetFrames, frameOffsetFrames));
+            } else {
+                sb.append("   渲染偏移: 0.0f ms 平均 (0 帧)");
             }
             sb.append('\n');
 
