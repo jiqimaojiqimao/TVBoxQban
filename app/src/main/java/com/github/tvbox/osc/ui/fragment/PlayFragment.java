@@ -693,7 +693,7 @@ public class PlayFragment extends BaseLazyFragment {
                 Runtime rt = Runtime.getRuntime();
                 long appUsed = (rt.totalMemory() - rt.freeMemory()) / 1048576L;
                 long appMax = rt.maxMemory() / 1048576L;
-                return totalMb + " MB 总 / " + availMb + " MB 可用   应用堆 " + appUsed + " / " + appMax + " MB";
+                return totalMb + " MB(总) / " + availMb + " MB(可用) / 应用堆 " + appUsed + " / " + appMax + " MB";
             } catch (Throwable t) {
                 return "不可读";
             }
