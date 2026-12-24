@@ -652,7 +652,7 @@ public class PlayFragment extends BaseLazyFragment {
                 sLastCpuTotal = total;
                 sLastCpuIdle = idle;
             } else {
-                sb.append("不可读");
+                sb.append("不可读 (或无权限)");
             }
 
             long wall = SystemClock.elapsedRealtime();
@@ -733,7 +733,7 @@ public class PlayFragment extends BaseLazyFragment {
             if (devfreq != null) {
                 return devfreq;
             }
-            return "不可读（无该节点或无权限）";
+            return "不可读 (无该节点或无权限)";
         }
 
         /** /proc/stat 首行 cpu 汇总：返回 {总时间, 空闲时间}，读不到返回 null */
