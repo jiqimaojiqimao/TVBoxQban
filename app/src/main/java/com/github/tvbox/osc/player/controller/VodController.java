@@ -74,6 +74,10 @@ import com.squareup.picasso.Picasso; //xuameng播放音频切换图片
 import com.squareup.picasso.MemoryPolicy; //xuameng播放音频切换图片
 import com.squareup.picasso.NetworkPolicy; //xuameng播放音频切换图片
 import android.graphics.Bitmap; //xuameng播放音频切换图片
+import android.graphics.Paint;                 //xuameng播放详情：量取字段前缀像素宽度，做悬挂缩进
+import android.text.SpannableStringBuilder;    //xuameng播放详情：悬挂缩进
+import android.text.Spanned;                   //xuameng播放详情：悬挂缩进
+import android.text.style.LeadingMarginSpan;   //xuameng播放详情：悬挂缩进
 import com.github.tvbox.osc.api.ApiConfig; //xuameng播放音频切换图片
 import com.github.tvbox.osc.ui.tv.widget.MusicVisualizerView;  //xuameng音乐播放动画
 import android.media.audiofx.Visualizer;  //xuameng音乐播放动画
@@ -387,8 +391,9 @@ public class VodController extends BaseController {
     // ===== xuameng 播放详情浮层 =====
     private TextView mMediaInfoBtn;                 // 底部“详情”按钮
     private TextView mMediaInfoView;                // 左上角详情浮层
-    private boolean mMediaInfoShowing = Hawk.get(HawkConfig.MEDIA_INFO_SHOW, false);    // 当前是否显示中
+    private boolean mMediaInfoShowing = false;      // 当前是否显示中
     private OnMediaInfoProvider mMediaInfoProvider; // 详情文本来源（由播放页注入）
+
     /** xuameng 详情文本提供者：播放页把播放器信息拼成文本交给控制器显示 */
     public interface OnMediaInfoProvider {
         String getMediaInfoText();
@@ -405,10 +410,61 @@ public class VodController extends BaseController {
                 return;
             }
             String text = (mMediaInfoProvider == null) ? null : mMediaInfoProvider.getMediaInfoText();
-            mMediaInfoView.setText(text == null ? "暂无播放信息" : text);
+            mMediaInfoView.setText(alignMediaInfo(text == null ? "暂无播放信息" : text));
             mHandler.postDelayed(this, 1000);
         }
     };
+
+    /** xuameng 播放详情：字段行折行后，让续行缩进到“值”的起始列（像素级悬挂缩进）。
+     *  规则：一行若以两个及以上空格开头、且行内有“: ”分隔，就是字段行；
+     *  该行首行不缩进（保持原样），其余折行出来的续行用 LeadingMarginSpan 的 rest 缩进，
+     *  缩进量直接取自该行前缀（缩进空格＋标签＋“: ”）的像素宽度，因此无论标签中是中文还是
+     *  英文，续行都与值精确对齐，不受等宽字体里汉字与半角字符宽度比不同的影响。 */
+    private CharSequence alignMediaInfo(String text) {
+        TextView view = mMediaInfoView;
+        if (view == null || text == null || text.indexOf('\n') < 0) {
+            return text;   // 单行文本没有续行，不必处理
+        }
+        Paint paint = view.getPaint();
+        SpannableStringBuilder ssb = new SpannableStringBuilder(text);
+        int length = text.length();
+        int lineStart = 0;
+        for (int i = 0; i <= length; i++) {
+            boolean atLineEnd = (i == length) || text.charAt(i) == '\n';
+            if (!atLineEnd) {
+                continue;
+            }
+            int indentPx = fieldIndentPx(text, lineStart, i, paint);
+            if (indentPx > 0) {
+                ssb.setSpan(new LeadingMarginSpan.Standard(0, indentPx),
+                        lineStart, i, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            lineStart = i + 1;
+        }
+        return ssb;
+    }
+
+    /** xuameng 播放详情：返回该行续行应缩进的像素宽度；不是字段行（或没有值）返回 0 */
+    private static int fieldIndentPx(String text, int lineStart, int lineEnd, Paint paint) {
+        // 至少两个前导空格才算字段行，分组标题行（如“文件:”）是顶格的，不缩进
+        if (lineStart + 2 > lineEnd
+                || text.charAt(lineStart) != ' '
+                || text.charAt(lineStart + 1) != ' ') {
+            return 0;
+        }
+        // 标签与值之间用“: ”分隔，值起点即该分隔符之后
+        int sep = text.indexOf(": ", lineStart);
+        if (sep < 0 || sep + 2 > lineEnd) {
+            return 0;
+        }
+        int valueStart = sep + 2;
+        if (valueStart >= lineEnd) {
+            return 0;   // 只有标签、没有值，无需缩进
+        }
+        // 用 CharSequence 重载量取，避开部分低版本机型缺少 String 重载的问题
+        float width = paint.measureText((CharSequence) text, lineStart, valueStart);
+        return width <= 0f ? 0 : (int) Math.ceil(width);
+    }
 
     /** xuameng 详情开关：点一下显示，再点一下关闭 */
     private void toggleMediaInfo() {
@@ -416,8 +472,6 @@ public class VodController extends BaseController {
             return;
         }
         mMediaInfoShowing = !mMediaInfoShowing;
-		Hawk.put(HawkConfig.MEDIA_INFO_SHOW, mMediaInfoShowing);
-        mMediaInfoBtn.setText(mMediaInfoShowing ? "详情已开" : "详情已关"); 
         mHandler.removeCallbacks(mMediaInfoRunnable);
         if (mMediaInfoShowing) {
             mMediaInfoView.setVisibility(VISIBLE);
@@ -1841,14 +1895,6 @@ public class VodController extends BaseController {
             mVideoTrackBtn.setVisibility((playerType == 1 || playerType == 2) ? VISIBLE : GONE);  //xuameng视轨
             mAudioTrackBtn.setVisibility(View.VISIBLE);
             mPlayrender.setText((pr == 0) ? "T渲染" : "S渲染"); //xuameng 渲染
-            mMediaInfoBtn.setText(mMediaInfoShowing ? "详情已开" : "详情已关");  //xuameng 详情
-            mHandler.removeCallbacks(mMediaInfoRunnable);
-            if (mMediaInfoShowing) {
-                mMediaInfoView.setVisibility(VISIBLE);
-                mHandler.post(mMediaInfoRunnable);   // 立即刷新一次并开始每秒刷新
-            } else {
-                mMediaInfoView.setVisibility(GONE);
-            } //xuameng 详情完
             mPlayanimation.setText(musicAnimation ? "音柱已开" : "音柱已关");  //xuameng音乐播放动画获取状态
             if (exoSelect > 0){
                 mPlayerEXOBtn.setText(exoSelect == 1 ? "硬解码" : "软解码");  //xuameng EXO解码 
