@@ -916,6 +916,7 @@ public class DetailActivity extends BaseActivity {
                 preFlag = vodInfo.playFlag;
                 //更新播放地址
                 setTextShow(tvPlayUrl, "播放地址：", seriesItem.url);
+                realUrl = seriesItem.url;      
                 // 新增：记录当前播放的源和剧集索引
                 vodInfo.currentPlayFlag = vodInfo.playFlag;
                 vodInfo.currentPlayIndex = vodInfo.playIndex;
