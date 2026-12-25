@@ -1313,6 +1313,9 @@ public class DetailActivity extends BaseActivity {
                         if (vodInfo.playFlag == null || !vodInfo.seriesMap.containsKey(vodInfo.playFlag))
                             vodInfo.playFlag = (String) vodInfo.seriesMap.keySet().toArray()[0];
 
+                        List<VodInfo.VodSeries> playingSeriesList = vodInfo.seriesMap.get(vodInfo.playFlag);
+                        vodInfo.playIndex = Math.max(0, Math.min(vodInfo.playIndex, playingSeriesList.size() - 1));
+
                         int flagScrollTo = 0;
                         for (int j = 0; j < vodInfo.seriesFlags.size(); j++) {
                             VodInfo.VodSeriesFlag flag = vodInfo.seriesFlags.get(j);
@@ -1321,10 +1324,8 @@ public class DetailActivity extends BaseActivity {
                             }
                         }
                         //设置播放地址
-                        if (vodInfo.seriesMap.get(vodInfo.playFlag) != null && !vodInfo.seriesMap.get(vodInfo.playFlag).isEmpty()) { //xuameng 防止首集列表为空越界
-                            setTextShow(tvPlayUrl, "播放地址：", vodInfo.seriesMap.get(vodInfo.playFlag).get(0).url);
-                            realUrl = vodInfo.seriesMap.get(vodInfo.playFlag).get(0).url;
-                        }
+                        setTextShow(tvPlayUrl, "播放地址：", playingSeriesList.get(vodInfo.playIndex).url);
+                        realUrl = playingSeriesList.get(vodInfo.playIndex).url);
 
                         //xuameng焦点锁定控制
                         holdFocusOnGrid();
