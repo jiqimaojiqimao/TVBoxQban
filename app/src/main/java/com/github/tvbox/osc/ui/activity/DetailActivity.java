@@ -1325,7 +1325,7 @@ public class DetailActivity extends BaseActivity {
                         }
                         //设置播放地址
                         setTextShow(tvPlayUrl, "播放地址：", playingSeriesList.get(vodInfo.playIndex).url);
-                        realUrl = playingSeriesList.get(vodInfo.playIndex).url);
+                        realUrl = playingSeriesList.get(vodInfo.playIndex).url;
 
                         //xuameng焦点锁定控制
                         holdFocusOnGrid();
