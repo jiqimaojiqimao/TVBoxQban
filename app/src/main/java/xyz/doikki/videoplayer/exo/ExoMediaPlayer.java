@@ -68,6 +68,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private DefaultTrackSelector mTrackSelector;
     private DecoderManager mDecoderManager;   //xuameng 运行时动态切换软硬解（仅软解时非空）
     private static volatile DecoderManager sCurrentDecoderManager;   //xuameng 供控制器跨层获取当前软解管理器
+    private static volatile ExoMediaPlayer sCurrentPlayer;   //xuameng 供控制器跨层在切换解码瞬间刷新播放详情
     private static AudioTrackMemory memory;    //xuameng记忆选择音轨
 	private SubtitleView mExoSubtitleView; // 用于显示ExoPlayer内置字幕
 
@@ -163,6 +164,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         } else {
             sCurrentDecoderManager = null;
         }
+        sCurrentPlayer = this;   //xuameng 供控制器在切换解码瞬间清空播放详情
 
         setOptions();
         mMediaPlayer.addListener(this);
@@ -318,6 +320,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             mDecoderManager = null;
         }
         sCurrentDecoderManager = null;
+        sCurrentPlayer = null;
     }
 
     /** xuameng 是否为解码失败类错误（解码器初始化失败/解码器查询失败/解码失败） */
@@ -774,13 +777,18 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         return mInfoCollector.buildReport(mMediaPlayer, mAppContext);
     }
 
-    /** xuameng：切换视频/音频解码时调用，立即清空详情缓存，避免详情停留在此前的解码信息 */
-    public void resetDecoderInfo(boolean video, boolean audio) {
+    /** xuameng：切换视频/音频解码时调用，立即清空详情缓存，避免详情停留在此前的解码信息。
+     *  静态入口：控制器只持有静态的 DecoderManager，改为静态后可在切换解码的点击处直接调用。 */
+    public static void resetDecoderInfo(boolean video, boolean audio) {
+        ExoMediaPlayer player = sCurrentPlayer;
+        if (player == null) {
+            return;
+        }
         if (video) {
-            mInfoCollector.resetVideoInfo();
+            player.mInfoCollector.resetVideoInfo();
         }
         if (audio) {
-            mInfoCollector.resetAudioInfo();
+            player.mInfoCollector.resetAudioInfo();
         }
     }
 
