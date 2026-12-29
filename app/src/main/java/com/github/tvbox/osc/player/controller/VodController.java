@@ -45,6 +45,9 @@ import com.github.tvbox.osc.ui.adapter.ParseAdapter;
 import com.github.tvbox.osc.ui.adapter.SelectDialogAdapter;
 import com.github.tvbox.osc.ui.dialog.SelectDialog;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager;  //xuameng EXO软解动态切换
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode;  //xuameng EXO软解动态切换
+import xyz.doikki.videoplayer.exo.ExoMediaPlayer;  //xuameng EXO软解动态切换
 import com.github.tvbox.osc.util.FastClickCheckUtilxu; //xuameng防连击1秒
 import com.github.tvbox.osc.server.ControlManager;
 import java.io.UnsupportedEncodingException;
@@ -100,7 +103,7 @@ import com.github.tvbox.osc.event.RefreshEvent; //xuameng弹幕
 import com.github.tvbox.osc.util.DanmuHelper; //xuameng弹幕
 import com.github.tvbox.osc.player.danmu.DanmuLoadController; //xuameng 弹幕
 
-import androidx.media3.ui.SubtitleView; // 用于显示ExoPlayer内置字幕
+import com.google.android.exoplayer2.ui.SubtitleView;   // 用于显示ExoPlayer内置字幕
 
 import android.os.Build;
 import android.webkit.WebView;
@@ -336,6 +339,8 @@ public class VodController extends BaseController {
     TextView mPlayerBtn;
     TextView mPlayerIJKBtn;
     TextView mPlayerEXOBtn;  //exo解码
+    TextView mVideoDecodeBtn;   //xuameng 视频软硬解动态切换
+    TextView mAudioDecodeBtn;   //xuameng 音频软硬解动态切换
     TextView mPlayerRetry;
     TextView mPlayrefresh;
     TextView mxuPlay; //xuameng 底部播放ID
@@ -709,6 +714,8 @@ public class VodController extends BaseController {
         mPlayerBtn = findViewById(R.id.play_player);
         mPlayerIJKBtn = findViewById(R.id.play_ijk);
         mPlayerEXOBtn = findViewById(R.id.play_exo);  //exo解码
+        mVideoDecodeBtn = findViewById(R.id.play_video_decode);  //xuameng 视频软硬解动态切换
+        mAudioDecodeBtn = findViewById(R.id.play_audio_decode);  //xuameng 音频软硬解动态切换
         mPlayerTimeStartBtn = findViewById(R.id.play_time_start);
         mPlayerTimeSkipBtn = findViewById(R.id.play_time_end);
         mPlayerTimeResetBtn = findViewById(R.id.play_time_reset);
@@ -1160,6 +1167,38 @@ public class VodController extends BaseController {
                 updatePlayerCfgView();
                 listener.updatePlayerCfg();
                 listener.replay(false);
+            }
+        });
+
+        mVideoDecodeBtn.setOnClickListener(new OnClickListener() { //xuameng 视频软硬解动态切换
+            @Override
+            public void onClick(View view) {
+                FastClickCheckUtil.check(view);
+                if((System.currentTimeMillis() - DOUBLE_CLICK_TIME_2) < 300 || isAnimation || isDisplay) { //xuameng 防播放打断动画
+                    return;
+                }
+                myHandle.removeCallbacks(myRunnable);
+                if(!isAnimation && mBottomRoot.getVisibility() == View.VISIBLE) {
+                    hideBottomXu();
+                }
+                DOUBLE_CLICK_TIME_2 = System.currentTimeMillis();
+                showDecoderSelectDialog(true);
+            }
+        });
+
+        mAudioDecodeBtn.setOnClickListener(new OnClickListener() { //xuameng 音频软硬解动态切换
+            @Override
+            public void onClick(View view) {
+                FastClickCheckUtil.check(view);
+                if((System.currentTimeMillis() - DOUBLE_CLICK_TIME_2) < 300 || isAnimation || isDisplay) { //xuameng 防播放打断动画
+                    return;
+                }
+                myHandle.removeCallbacks(myRunnable);
+                if(!isAnimation && mBottomRoot.getVisibility() == View.VISIBLE) {
+                    hideBottomXu();
+                }
+                DOUBLE_CLICK_TIME_2 = System.currentTimeMillis();
+                showDecoderSelectDialog(false);
             }
         });
 
@@ -1748,6 +1787,8 @@ public class VodController extends BaseController {
         mPlayrender.setNextFocusUpId(R.id.mxuplay);
 		mPlayanimation.setNextFocusUpId(R.id.mxuplay);
 		mPlayerEXOBtn.setNextFocusUpId(R.id.mxuplay);
+        mVideoDecodeBtn.setNextFocusUpId(R.id.mxuplay);   //xuameng 视频软硬解上键回播放键
+        mAudioDecodeBtn.setNextFocusUpId(R.id.mxuplay);   //xuameng 音频软硬解上键回播放键
         mDanmuSettingBtn.setNextFocusUpId(R.id.mxuplay);
         mDanmuSearchUiBtn.setNextFocusUpId(R.id.mxuplay);
         mMediaInfoBtn.setNextFocusUpId(R.id.mxuplay);   //xuameng 上键回到底部菜单播放键
@@ -1915,10 +1956,80 @@ public class VodController extends BaseController {
                 mPlayerEXOBtn.setText(exoCode ? "软解码" : "硬解码");  //xuameng EXO解码
             }
             mPlayerEXOBtn.setVisibility(playerType == 2 ? VISIBLE : GONE);  //xuameng EXO解码
+            // xuameng 仅 EXO + 软解 时显示视频/音频软硬解切换按钮
+            boolean exoSoftDecode = (exoSelect == 2) || (exoSelect == 0 && exoCode);
+            int decodeSwitchVisibility = (playerType == 2 && exoSoftDecode) ? VISIBLE : GONE;
+            mVideoDecodeBtn.setVisibility(decodeSwitchVisibility);
+            mAudioDecodeBtn.setVisibility(decodeSwitchVisibility);
         } catch (JSONException e) {
             e.printStackTrace();
         }
     }
+
+    // xuameng 弹出解码方式选择框，动态切换视频/音频软硬解（复用 SelectDialog）
+    private void showDecoderSelectDialog(final boolean isVideo) {
+        final DecoderManager decoderManager = ExoMediaPlayer.getCurrentDecoderManager();
+        if (decoderManager == null) {
+            return;
+        }
+        final ArrayList<DecoderMode> modes = new ArrayList<>();
+        modes.add(DecoderMode.HARDWARE);   // 硬解
+        modes.add(DecoderMode.FFMPEG);     // 软解（FFmpeg 软解）
+        modes.add(DecoderMode.AUTO);       // 自动：硬解 -> 系统软解 -> FFmpeg
+        DecoderMode current = isVideo ? decoderManager.getVideoMode() : decoderManager.getAudioMode();
+        int defaultPos = modes.indexOf(current);
+        SelectDialog<DecoderMode> dialog = new SelectDialog<>(mActivity);
+        dialog.setTip(isVideo ? "请选择视频解码方式" : "请选择音频解码方式");
+        dialog.setAdapter(new SelectDialogAdapter.SelectDialogInterface<DecoderMode>() {
+            @Override
+            public void click(DecoderMode value, int pos) {
+                dialog.cancel();
+                DecoderManager dm = ExoMediaPlayer.getCurrentDecoderManager();
+                if (dm == null) {
+                    return;
+                }
+                if (isVideo) {
+                    dm.selectVideoDecoder(value);
+                } else {
+                    dm.selectAudioDecoder(value);
+                }
+            }
+
+            @Override
+            public String getDisplay(DecoderMode value) {
+                return getDecoderModeName(value);
+            }
+        }, new DiffUtil.ItemCallback<DecoderMode>() {
+            @Override
+            public boolean areItemsTheSame(@NonNull @NotNull DecoderMode oldItem, @NonNull @NotNull DecoderMode newItem) {
+                return oldItem == newItem;
+            }
+
+            @Override
+            public boolean areContentsTheSame(@NonNull @NotNull DecoderMode oldItem, @NonNull @NotNull DecoderMode newItem) {
+                return oldItem == newItem;
+            }
+        }, modes, defaultPos < 0 ? 0 : defaultPos);
+        dialog.show();
+    }
+
+    // xuameng 解码方式显示名
+    private String getDecoderModeName(DecoderMode mode) {
+        switch (mode) {
+            case HARDWARE:
+                return "硬解";
+            case SYSTEM:
+                return "系统解码";
+            case SOFTWARE:
+                return "系统软解";
+            case FFMPEG:
+                return "软解(FFmpeg)";
+            case AUTO:
+            default:
+                return "自动";
+        }
+    }
+
     public void setTitle(String playTitleInfo) {
         mPlayTitle.setText(playTitleInfo);
         mPlayTitle1.setText(playTitleInfo);
