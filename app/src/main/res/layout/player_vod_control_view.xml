@@ -287,7 +287,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginRight="@dimen/vs_5"
-                    android:text="下一集"
+                    android:text="下集"
                     android:singleLine="true"
                     android:layout_marginEnd="@dimen/vs_5"/>
                 <TextView
@@ -300,7 +300,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginRight="@dimen/vs_5"
-                    android:text="上一集"
+                    android:text="上集"
                     android:singleLine="true"
                     android:layout_marginEnd="@dimen/vs_5"/>
                 <TextView
@@ -433,7 +433,7 @@
                     android:background="@drawable/button_dialog_main_1"
                     android:focusable="true"
                     android:padding="@dimen/vs_10"
-                    android:text="详情已关"
+                    android:text="详情关"
                     android:textColor="@android:color/white"
                     android:textSize="@dimen/ts_20"/>
                 <TextView
@@ -446,21 +446,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginRight="@dimen/vs_5"
-                    android:text="音柱动画"
-                    android:singleLine="true"
-                    android:layout_marginEnd="@dimen/vs_5"/>
-                <TextView
-                    android:textSize="@dimen/ts_20"
-                    android:textColor="@color/color_FFFFFF"
-                    android:id="@+id/play_time_start_end_text"
-                    android:background="@drawable/button_dialog_main_1"
-                    android:padding="@dimen/vs_10"
-                    android:focusable="false"
-                    android:focusableInTouchMode="false"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginRight="@dimen/vs_5"
-                    android:text="片头片尾"
+                    android:text="音柱关"
                     android:singleLine="true"
                     android:layout_marginEnd="@dimen/vs_5"/>
                 <TextView
