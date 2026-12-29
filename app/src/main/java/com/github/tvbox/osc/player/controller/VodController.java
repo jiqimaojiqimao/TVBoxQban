@@ -45,9 +45,6 @@ import com.github.tvbox.osc.ui.adapter.ParseAdapter;
 import com.github.tvbox.osc.ui.adapter.SelectDialogAdapter;
 import com.github.tvbox.osc.ui.dialog.SelectDialog;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
-import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager;  //xuameng EXO软解动态切换
-import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode;  //xuameng EXO软解动态切换
-import xyz.doikki.videoplayer.exo.ExoMediaPlayer;  //xuameng EXO软解动态切换
 import com.github.tvbox.osc.util.FastClickCheckUtilxu; //xuameng防连击1秒
 import com.github.tvbox.osc.server.ControlManager;
 import java.io.UnsupportedEncodingException;
@@ -103,7 +100,7 @@ import com.github.tvbox.osc.event.RefreshEvent; //xuameng弹幕
 import com.github.tvbox.osc.util.DanmuHelper; //xuameng弹幕
 import com.github.tvbox.osc.player.danmu.DanmuLoadController; //xuameng 弹幕
 
-import androidx.media3.ui.SubtitleView; // 用于显示ExoPlayer内置字幕
+import com.google.android.exoplayer2.ui.SubtitleView;   // 用于显示ExoPlayer内置字幕
 
 import android.os.Build;
 import android.webkit.WebView;
@@ -339,8 +336,6 @@ public class VodController extends BaseController {
     TextView mPlayerBtn;
     TextView mPlayerIJKBtn;
     TextView mPlayerEXOBtn;  //exo解码
-    TextView mVideoDecodeBtn;   //xuameng 视频软硬解动态切换
-    TextView mAudioDecodeBtn;   //xuameng 音频软硬解动态切换
     TextView mPlayerRetry;
     TextView mPlayrefresh;
     TextView mxuPlay; //xuameng 底部播放ID
@@ -389,7 +384,7 @@ public class VodController extends BaseController {
     private static final String TAG = "VodController";  //xuameng音乐播放动画
     public LrcView mLrcView;   //xuameng LRC歌词字幕
     private String mLrcContent = "";  //xuameng LRC歌词字幕
-    private String videoPicUrl; //xuameng 新增给vod显示旋转图片用
+	private String videoPicUrl; //xuameng 新增给vod显示旋转图片用
     TextView mCastBtn;  //xuameng 投屏
 
     // ===== xuameng 播放详情部分 =====
@@ -475,7 +470,7 @@ public class VodController extends BaseController {
             return;
         }
         mMediaInfoShowing = !mMediaInfoShowing;
-        Hawk.put(HawkConfig.MEDIA_INFO_SHOW, mMediaInfoShowing);
+		Hawk.put(HawkConfig.MEDIA_INFO_SHOW, mMediaInfoShowing);
         mMediaInfoBtn.setText(mMediaInfoShowing ? "详情开" : "详情关"); 
         mHandler.removeCallbacks(mMediaInfoRunnable);
         if (mMediaInfoShowing) {
@@ -620,7 +615,7 @@ public class VodController extends BaseController {
                 mHandler.postDelayed(this, 10);
             } else {
                 mHandler.postDelayed(this, 100);
-            }
+			}
         }
     };
     private Runnable myRunnableMusic = new Runnable() { //xuameng播放音频切换图片
@@ -630,33 +625,33 @@ public class VodController extends BaseController {
                 if(!ApiConfig.get().musicwallpaper.isEmpty()) {
                     String Url = ApiConfig.get().musicwallpaper;
                     Picasso.get().load(Url)
-                        // .placeholder(R.drawable.xumusic)   //xuameng默认的站位图
+                        //				.placeholder(R.drawable.xumusic)   //xuameng默认的站位图
                         .noPlaceholder() //不使用站位图，效果不好
-                        .resize(1920,1080)
-                        // centerCrop()
-                        // .error(R.drawable.xumusic)
+                        				.resize(1920,1080)
+                        //				.centerCrop()
+                        //				.error(R.drawable.xumusic)
                         .config(Bitmap.Config.RGB_565).memoryPolicy(MemoryPolicy.NO_CACHE, MemoryPolicy.NO_STORE).networkPolicy(NetworkPolicy.NO_CACHE).into(MxuamengMusic); // xuameng内容空显示banner
                     mHandler.postDelayed(this, 15000);
                     return;
                 } else if(!ApiConfig.get().wallpaper.isEmpty()) {
                     String Url = ApiConfig.get().wallpaper;
                     Picasso.get().load(Url)
-                        // .placeholder(R.drawable.xumusic)   //xuameng默认的站位图
+                        //				.placeholder(R.drawable.xumusic)   //xuameng默认的站位图
                         .noPlaceholder() //不使用站位图，效果不好
                         .resize(1920, 1080)
-                        // .centerCrop()
-                        // .error(R.drawable.xumusic)
+                        //				.centerCrop()
+                        //				.error(R.drawable.xumusic)
                         .config(Bitmap.Config.RGB_565).memoryPolicy(MemoryPolicy.NO_CACHE, MemoryPolicy.NO_STORE).networkPolicy(NetworkPolicy.NO_CACHE).into(MxuamengMusic); // xuameng内容空显示banner
                     mHandler.postDelayed(this, 15000);
                     return;
                 }
                 String Url = "https://www.dmoe.cc/random.php";
                 Picasso.get().load(Url)
-                    // .placeholder(R.drawable.xumusic)   //xuameng默认的站位图
+                    //				.placeholder(R.drawable.xumusic)   //xuameng默认的站位图
                     .noPlaceholder() //不使用站位图，效果不好
                     .resize(1920, 1080)
-                    // .centerCrop()
-                    // .error(R.drawable.xumusic)
+                    //				.centerCrop()
+                    //				.error(R.drawable.xumusic)
                     .config(Bitmap.Config.RGB_565).memoryPolicy(MemoryPolicy.NO_CACHE, MemoryPolicy.NO_STORE).networkPolicy(NetworkPolicy.NO_CACHE).into(MxuamengMusic); // xuameng内容空显示banner
             }
             mHandler.postDelayed(this, 15000);
@@ -714,8 +709,6 @@ public class VodController extends BaseController {
         mPlayerBtn = findViewById(R.id.play_player);
         mPlayerIJKBtn = findViewById(R.id.play_ijk);
         mPlayerEXOBtn = findViewById(R.id.play_exo);  //exo解码
-        mVideoDecodeBtn = findViewById(R.id.play_video_decode);  //xuameng 视频软硬解动态切换
-        mAudioDecodeBtn = findViewById(R.id.play_audio_decode);  //xuameng 音频软硬解动态切换
         mPlayerTimeStartBtn = findViewById(R.id.play_time_start);
         mPlayerTimeSkipBtn = findViewById(R.id.play_time_end);
         mPlayerTimeResetBtn = findViewById(R.id.play_time_reset);
@@ -1170,38 +1163,6 @@ public class VodController extends BaseController {
             }
         });
 
-        mVideoDecodeBtn.setOnClickListener(new OnClickListener() { //xuameng 视频软硬解动态切换
-            @Override
-            public void onClick(View view) {
-                FastClickCheckUtil.check(view);
-                if((System.currentTimeMillis() - DOUBLE_CLICK_TIME_2) < 300 || isAnimation || isDisplay) { //xuameng 防播放打断动画
-                    return;
-                }
-                myHandle.removeCallbacks(myRunnable);
-                if(!isAnimation && mBottomRoot.getVisibility() == View.VISIBLE) {
-                    hideBottom();
-                }
-                DOUBLE_CLICK_TIME_2 = System.currentTimeMillis();
-                showDecoderSelectDialog(true);
-            }
-        });
-
-        mAudioDecodeBtn.setOnClickListener(new OnClickListener() { //xuameng 音频软硬解动态切换
-            @Override
-            public void onClick(View view) {
-                FastClickCheckUtil.check(view);
-                if((System.currentTimeMillis() - DOUBLE_CLICK_TIME_2) < 300 || isAnimation || isDisplay) { //xuameng 防播放打断动画
-                    return;
-                }
-                myHandle.removeCallbacks(myRunnable);
-                if(!isAnimation && mBottomRoot.getVisibility() == View.VISIBLE) {
-                    hideBottom();
-                }
-                DOUBLE_CLICK_TIME_2 = System.currentTimeMillis();
-                showDecoderSelectDialog(false);
-            }
-        });
-
         mxuPlay.setOnFocusChangeListener(new View.OnFocusChangeListener() { //XUAMENG播放键预选取消SEEKBAR进度
             @Override //xuameng进入SEEKBAR
             public void onFocusChange(View v, boolean hasFocus) {
@@ -1458,7 +1419,7 @@ public class VodController extends BaseController {
                             } catch (Exception e) {
                                 e.printStackTrace();
                             }
-                      //xuameng不用选中焦点       mPlayerBtn.requestFocus();
+                     //xuameng不用选中焦点       mPlayerBtn.requestFocus();
                       //xuameng不用选中焦点      mPlayerBtn.requestFocusFromTouch();
                         }
                         @Override
@@ -1783,15 +1744,13 @@ public class VodController extends BaseController {
         mZimuBtn.setNextFocusUpId(R.id.mxuplay);
         mAudioTrackBtn.setNextFocusUpId(R.id.mxuplay);
         mVideoTrackBtn.setNextFocusUpId(R.id.mxuplay);
-        mCastBtn.setNextFocusUpId(R.id.mxuplay);
+		mCastBtn.setNextFocusUpId(R.id.mxuplay);
         mPlayrender.setNextFocusUpId(R.id.mxuplay);
-        mPlayanimation.setNextFocusUpId(R.id.mxuplay);
-        mPlayerEXOBtn.setNextFocusUpId(R.id.mxuplay);
-        mVideoDecodeBtn.setNextFocusUpId(R.id.mxuplay);   //xuameng 视频软硬解上键回播放键
-        mAudioDecodeBtn.setNextFocusUpId(R.id.mxuplay);   //xuameng 音频软硬解上键回播放键
+		mPlayanimation.setNextFocusUpId(R.id.mxuplay);
+		mPlayerEXOBtn.setNextFocusUpId(R.id.mxuplay);
         mDanmuSettingBtn.setNextFocusUpId(R.id.mxuplay);
         mDanmuSearchUiBtn.setNextFocusUpId(R.id.mxuplay);
-        mMediaInfoBtn.setNextFocusUpId(R.id.mxuplay);   //xuameng 详情上键回到底部菜单播放键
+        mMediaInfoBtn.setNextFocusUpId(R.id.mxuplay);   //xuameng 上键回到底部菜单播放键
         mLandscapePortraitBtn.setNextFocusUpId(R.id.mxuplay);  //xuameng底部菜单所有键上键都是播放完
 
         // xuameng防止上键乱跳
@@ -1846,7 +1805,7 @@ public class VodController extends BaseController {
                     mLandscapePortraitBtn.setText("横屏");
                     mLandscapePortraitBtn.setVisibility(View.VISIBLE);
                     mAudioTrackBtn.setNextFocusRightId(R.id.landscape_portrait);
-                    return;
+					return;
                 }
                 mLandscapePortraitBtn.setVisibility(View.GONE);
                 mAudioTrackBtn.setNextFocusRightId(R.id.play_next); //xuameng底部菜音轨右键是下一集
@@ -1956,145 +1915,10 @@ public class VodController extends BaseController {
                 mPlayerEXOBtn.setText(exoCode ? "软解码" : "硬解码");  //xuameng EXO解码
             }
             mPlayerEXOBtn.setVisibility(playerType == 2 ? VISIBLE : GONE);  //xuameng EXO解码
-            // xuameng EXO：软解时显示视频/音频切换按钮；硬解时只显示音频按钮（走扩展渲染器模式）
-            boolean exoSoftDecode = (exoSelect == 2) || (exoSelect == 0 && exoCode);
-            boolean isExo = (playerType == 2);
-            mVideoDecodeBtn.setVisibility((isExo && exoSoftDecode) ? VISIBLE : GONE);
-            mAudioDecodeBtn.setVisibility(isExo ? VISIBLE : GONE);
         } catch (JSONException e) {
             e.printStackTrace();
         }
     }
-
-    // xuameng 弹出解码方式选择框，动态切换视频/音频软硬解（复用 SelectDialog）
-    private void showDecoderSelectDialog(final boolean isVideo) {
-        final DecoderManager decoderManager = ExoMediaPlayer.getCurrentDecoderManager();
-        if (decoderManager == null) {
-            // xuameng 硬解场景没有 DecoderManager，改走扩展渲染器模式对话框（选择后需重播生效）
-            showHardDecoderSelectDialog();
-            return;
-        }
-        final ArrayList<DecoderMode> modes = new ArrayList<>();
-        modes.add(DecoderMode.HARDWARE);   // 硬解
-        modes.add(DecoderMode.SYSTEM);     // 系统解码（MediaCodec 软硬解均由系统选择）
-        modes.add(DecoderMode.SOFTWARE);   // 系统软解（只用 MediaCodec 软件解码器）
-        modes.add(DecoderMode.FFMPEG);     // 软解（FFmpeg 软解）
-        modes.add(DecoderMode.AUTO);       // 自动：硬解 -> 系统软解 -> FFmpeg
-        DecoderMode current = isVideo ? decoderManager.getVideoMode() : decoderManager.getAudioMode();
-        int defaultPos = modes.indexOf(current);
-        SelectDialog<DecoderMode> dialog = new SelectDialog<>(mActivity);
-        dialog.setTip(isVideo ? "请选择视频解码方式" : "请选择音频解码方式");
-        dialog.setAdapter(new SelectDialogAdapter.SelectDialogInterface<DecoderMode>() {
-            @Override
-            public void click(DecoderMode value, int pos) {
-                dialog.cancel();
-                DecoderManager dm = ExoMediaPlayer.getCurrentDecoderManager();
-                if (dm == null) {
-                    return;
-                }
-                try {
-                    if (isVideo) {
-                        // xuameng 仅当本次切换会真正更换视频解码器时才清空视频详情：判据是“实际使用的渲染器类别是否改变”，
-                        // 而不是“模式名是否改变”——音频 AUTO 与 FFMPEG 都用 FFmpeg 渲染器，切了模式也没有解码器上报事件，清空就会永久“未知”。
-                        ExoMediaPlayer.resetDecoderInfoBeforeSwitch(true, value);
-                        dm.selectVideoDecoder(value);
-                        ExoMediaPlayer.saveDecoderMode(HawkConfig.EXO_VIDEO_DECODER_MODE, value);  // xuameng 持久化视频解码方式
-                    } else {
-                        // xuameng 同上：仅当本次切换会真正更换音频解码器时才清空音频详情
-                        ExoMediaPlayer.resetDecoderInfoBeforeSwitch(false, value);
-                        dm.selectAudioDecoder(value);
-                        ExoMediaPlayer.saveDecoderMode(HawkConfig.EXO_AUDIO_DECODER_MODE, value);  // xuameng 持久化音频解码方式
-                    }
-                } catch (Exception e) {
-                    // xuameng 切换失败立即回退 AUTO，避免播放器卡死；同时清空详情，等回退后的解码器重新上报
-                    ExoMediaPlayer.resetDecoderInfo(true, true);
-                    try {
-                        if (isVideo) {
-                            dm.selectVideoDecoder(DecoderMode.AUTO);
-                        } else {
-                            dm.selectAudioDecoder(DecoderMode.AUTO);
-                        }
-                    } catch (Exception ignored) {
-                    }
-                    ExoMediaPlayer.saveDecoderMode(isVideo ? HawkConfig.EXO_VIDEO_DECODER_MODE : HawkConfig.EXO_AUDIO_DECODER_MODE, DecoderMode.AUTO);
-                    App.showToastShort(getContext(), "该解码方式不可用，已回退到自动解码！");
-                }
-            }
-
-            @Override
-            public String getDisplay(DecoderMode value) {
-                return getDecoderModeName(value);
-            }
-        }, new DiffUtil.ItemCallback<DecoderMode>() {
-            @Override
-            public boolean areItemsTheSame(@NonNull @NotNull DecoderMode oldItem, @NonNull @NotNull DecoderMode newItem) {
-                return oldItem == newItem;
-            }
-
-            @Override
-            public boolean areContentsTheSame(@NonNull @NotNull DecoderMode oldItem, @NonNull @NotNull DecoderMode newItem) {
-                return oldItem == newItem;
-            }
-        }, modes, defaultPos < 0 ? 0 : defaultPos);
-        dialog.show();
-    }
-
-    // xuameng 硬解场景弹窗：在扩展渲染器模式「软件解码(PREFER)/硬件解码(OFF)」之间切换，
-    // 切换后写入 Hawk 持久化并重播一次才生效（DefaultRenderersFactory 的模式在 build 时固定）
-    private void showHardDecoderSelectDialog() {
-        final ArrayList<Integer> modes = new ArrayList<>();
-        modes.add(0);   // 硬件解码 -> EXTENSION_RENDERER_MODE_OFF（不加载 FFmpeg 扩展）
-        modes.add(1);   // 软件解码 -> EXTENSION_RENDERER_MODE_PREFER（FFmpeg 扩展优先）
-        int defaultPos = ExoMediaPlayer.isHardExtensionPrefer() ? 1 : 0;
-        SelectDialog<Integer> dialog = new SelectDialog<>(mActivity);
-        dialog.setTip("请选择音频解码方式");
-        dialog.setAdapter(new SelectDialogAdapter.SelectDialogInterface<Integer>() {
-            @Override
-            public void click(Integer value, int pos) {
-                dialog.cancel();
-                boolean prefer = (value != null && value == 1);
-                ExoMediaPlayer.saveHardExtensionPrefer(prefer);   // xuameng 持久化硬解解码方式
-                // xuameng 扩展渲染器模式改动后必须重播一次才会生效
-                if (listener != null) {
-                    listener.replay(false);
-                }
-            }
-
-            @Override
-            public String getDisplay(Integer value) {
-                return (value != null && value == 1) ? "扩展软解" : "硬件解码";
-            }
-        }, new DiffUtil.ItemCallback<Integer>() {
-            @Override
-            public boolean areItemsTheSame(@NonNull @NotNull Integer oldItem, @NonNull @NotNull Integer newItem) {
-                return oldItem.intValue() == newItem.intValue();
-            }
-
-            @Override
-            public boolean areContentsTheSame(@NonNull @NotNull Integer oldItem, @NonNull @NotNull Integer newItem) {
-                return oldItem.intValue() == newItem.intValue();
-            }
-        }, modes, defaultPos);
-        dialog.show();
-    }
-
-    // xuameng 解码方式显示名
-    private String getDecoderModeName(DecoderMode mode) {
-        switch (mode) {
-            case HARDWARE:
-                return "硬件解码";
-            case SYSTEM:
-                return "系统解码";
-            case SOFTWARE:
-                return "系统软解";
-            case FFMPEG:
-                return "扩展软解";
-            case AUTO:
-            default:
-                return "自动解码";
-        }
-    }
-
     public void setTitle(String playTitleInfo) {
         mPlayTitle.setText(playTitleInfo);
         mPlayTitle1.setText(playTitleInfo);
@@ -2217,7 +2041,7 @@ public class VodController extends BaseController {
             mControlWrapper.seekTo(simSeekPosition);
             if (mLrcView != null && mLrcView.getVisibility() == View.VISIBLE) mLrcView.setSeekPosition(simSeekPosition);  //xuameng解决歌词同步问题 暂停立即停止绘画，播放马上开始绘画
             //if(!mControlWrapper.isPlaying())
-            //xuameng快进暂停就暂停测试    mControlWrapper.start();    //测试成功，如果想暂停时快进自动播放取消注销
+                //xuameng快进暂停就暂停测试    mControlWrapper.start();    //测试成功，如果想暂停时快进自动播放取消注销
             simSlideStart = false;
             //simSeekPosition = 0;  //XUAMENG重要要不然重0播放
             simSlideOffset = 0;
@@ -2237,7 +2061,7 @@ public class VodController extends BaseController {
         //if(!mControlWrapper.isPlaying())
             //xuameng快进暂停就暂停测试    mControlWrapper.start();    //测试成功，如果想暂停时快进自动播放取消注销
         simSlideStartXu = false;
-        // simSeekPosition = 0;      //XUAMENG重要
+        //		simSeekPosition = 0;      //XUAMENG重要
         simSlideOffset = 0;
     }
     public void tvSlideStart(int dir) {
@@ -2447,7 +2271,7 @@ public class VodController extends BaseController {
         MxuamengMusic.setVisibility(GONE);  //xuameng播放音乐背景
         iv_circle_bg.setVisibility(GONE); //xuameng音乐播放时图标
         customVisualizer.setVisibility(GONE); //xuameng播放音乐柱状图
-        mLrcView.setVisibility(View.GONE);  //xuameng LRC歌词字幕
+		mLrcView.setVisibility(View.GONE);  //xuameng LRC歌词字幕
         mPlayLoadNetSpeed.setVisibility(View.GONE); //xuameng 网速显示
         noHaveVideo = false;   //xuameng 判断是否有视频
     }
@@ -2863,7 +2687,7 @@ public class VodController extends BaseController {
             iv_circle_bg.setVisibility(GONE); //xuameng音乐播放时图标
             MxuamengMusic.setVisibility(GONE); //xuameng播放音乐背景
             customVisualizer.setVisibility(GONE);  //xuameng播放音乐柱状图
-            mLrcView.setVisibility(View.GONE);  //xuameng LRC歌词字幕
+		    mLrcView.setVisibility(View.GONE);  //xuameng LRC歌词字幕
             return true;
         }
         if(isBottomVisible() && (System.currentTimeMillis() - DOUBLE_CLICK_TIME > 300)) { //xuameng按返回键退出
