@@ -49,9 +49,8 @@ import java.util.ArrayList; //xuameng 用于PGS 等位图字幕缩放
 import xyz.doikki.videoplayer.player.AbstractPlayer;
 import xyz.doikki.videoplayer.util.PlayerUtils;
 
-import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager;
-import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode;
-
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager;  //xuameng 运行时动态切换软硬解
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode;  //xuameng 运行时动态切换软硬解
 
 public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
@@ -67,6 +66,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private LoadControl mLoadControl;
     private RenderersFactory mRenderersFactory;
     private DefaultTrackSelector mTrackSelector;
+    private DecoderManager mDecoderManager;   //xuameng 运行时动态切换软硬解（仅软解时非空）
+    private static volatile DecoderManager sCurrentDecoderManager;   //xuameng 供控制器跨层获取当前软解管理器
     private static AudioTrackMemory memory;    //xuameng记忆选择音轨
 	private SubtitleView mExoSubtitleView; // 用于显示ExoPlayer内置字幕
 
@@ -75,8 +76,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private Map<String, String> mLastHeaders;  //xuameng 上次头部
     private int mRetryCount = 0; // xuameng当前重试次数
     private static final int MAX_RETRY_COUNT = 3; // xuameng最大重试次数
-
-private DecoderManager mDecoderManager;   // xuameng 软硬解强制指定
 
     public ExoMediaPlayer(Context context) {
         mAppContext = context.getApplicationContext();
@@ -87,10 +86,7 @@ private DecoderManager mDecoderManager;   // xuameng 软硬解强制指定
     public void initPlayer() {
         // xuameng释放旧实例
         if (mMediaPlayer != null) {
-    if (mDecoderManager != null) {
-        mDecoderManager.detach();
-        mDecoderManager = null;
-    }
+            releaseDecoderManager();   //xuameng 先解绑动态解码管理器
             mMediaPlayer.removeAnalyticsListener(mInfoCollector);   //xuameng播放详情
             mMediaPlayer.removeListener(this);
             mMediaPlayer.release();
@@ -115,13 +111,14 @@ private DecoderManager mDecoderManager;   // xuameng 软硬解强制指定
 
         // 构建 RendererFactory
         if (useSoftDecode) {
-    mDecoderManager = new DecoderManager(DecoderMode.AUTO, DecoderMode.AUTO);
             // 软解场景 TvRenderersFactory 是自定义的 NextRenderersFactory
-    mRenderersFactory = new TvRenderersFactory(mAppContext)
-            .setDecoderManager(mDecoderManager);
-
+            // xuameng 软解时挂载 DecoderManager，用于播放中动态切换音视频软硬解
+            mDecoderManager = new DecoderManager(DecoderMode.AUTO, DecoderMode.AUTO);
+            mRenderersFactory = new TvRenderersFactory(mAppContext)
+                    .setDecoderManager(mDecoderManager);
         } else {
-    mDecoderManager = null;
+            // 硬解场景不使用 DecoderManager
+            mDecoderManager = null;
             // 硬解场景 DefaultRenderersFactory 加 ffmpeg扩展
             mRenderersFactory = new DefaultRenderersFactory(mAppContext)
                     .setEnableDecoderFallback(true)
@@ -152,15 +149,14 @@ private DecoderManager mDecoderManager;   // xuameng 软硬解强制指定
                 .setLoadControl(mLoadControl)
                 .setRenderersFactory(mRenderersFactory)
                 .setTrackSelector(mTrackSelector).build();
-if (mDecoderManager != null) {
-    mDecoderManager.attach(mMediaPlayer);
 
-    // 强制软解（视频、音频可分别指定）
-    mDecoderManager.selectVideoDecoder(DecoderMode.FFMPEG);   // 想走系统软解改写 OPTWARE
-    mDecoderManager.selectAudioDecoder(DecoderMode.FFMPEG);
-
-    // 想强制硬解则改为：mDecoderManager.selectVideoDecoder(DecoderMode.HARDWARE);
-}
+        // xuameng 软解时绑定动态解码管理器，并对外发布供控制器调用
+        if (mDecoderManager != null) {
+            mDecoderManager.attach(mMediaPlayer);
+            sCurrentDecoderManager = mDecoderManager;
+        } else {
+            sCurrentDecoderManager = null;
+        }
 
         setOptions();
         mMediaPlayer.addListener(this);
@@ -169,6 +165,11 @@ if (mDecoderManager != null) {
 
     public DefaultTrackSelector getTrackSelector() {
         return mTrackSelector;
+    }
+
+    /** xuameng 返回当前软解 ExoPlayer 的 DecoderManager，非软解或未初始化时返回 null */
+    public static DecoderManager getCurrentDecoderManager() {
+        return sCurrentDecoderManager;
     }
 
     @Override
@@ -254,10 +255,7 @@ if (mDecoderManager != null) {
     @Override
     public void release() {
         if (mMediaPlayer != null) {
-    if (mDecoderManager != null) {
-        mDecoderManager.detach();
-        mDecoderManager = null;
-    }
+            releaseDecoderManager();   //xuameng 解绑动态解码管理器
             mMediaPlayer.removeAnalyticsListener(mInfoCollector);   //xuameng播放详情
             mMediaPlayer.removeListener(this);
             mMediaPlayer.release();
@@ -267,6 +265,18 @@ if (mDecoderManager != null) {
 
         mIsPreparing = false;
         mSpeedPlaybackParameters = null;
+    }
+
+    // xuameng 解绑并清空动态解码管理器（仅软解时非空），detach 异常不影响播放器释放
+    private void releaseDecoderManager() {
+        if (mDecoderManager != null) {
+            try {
+                mDecoderManager.detach();
+            } catch (Exception ignored) {
+            }
+            mDecoderManager = null;
+        }
+        sCurrentDecoderManager = null;
     }
 
     @Override
