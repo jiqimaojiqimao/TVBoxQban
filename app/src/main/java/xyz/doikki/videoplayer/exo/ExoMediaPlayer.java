@@ -774,6 +774,16 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         return mInfoCollector.buildReport(mMediaPlayer, mAppContext);
     }
 
+    /** xuameng：切换视频/音频解码时调用，立即清空详情缓存，避免详情停留在此前的解码信息 */
+    public void resetDecoderInfo(boolean video, boolean audio) {
+        if (video) {
+            mInfoCollector.resetVideoInfo();
+        }
+        if (audio) {
+            mInfoCollector.resetAudioInfo();
+        }
+    }
+
     /** xuameng 播放详情采集器 */
     private static class PlaybackInfoCollector implements AnalyticsListener {
 
@@ -791,6 +801,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         private volatile long fpsSampleMs;            //xuameng播放详情：实测帧率上次采样时刻(ms)
         private volatile long fpsSampleFrames;        //xuameng播放详情：实测帧率上次采样时的累计渲染帧数
         private volatile float measuredFps = -1f;     //xuameng播放详情：实测渲染帧率，-1 表示尚未测出
+        private volatile boolean videoCodecFailed;    //xuameng播放详情：视频解码器报错标记，用于区分“未知”与“解码失败”
+        private volatile boolean audioCodecFailed;    //xuameng播放详情：音频解码器报错标记
 
         void reset() {
             videoFormat = null;
@@ -807,16 +819,62 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             fpsSampleFrames = 0;
             renderedFrames = 0;
             measuredFps = -1f;
+            videoCodecFailed = false;
+            audioCodecFailed = false;
+        }
+
+        /** xuameng播放详情：切换视频解码后清空视频轨缓存，等新解码器重新上报，避免停留在旧解码信息 */
+        void resetVideoInfo() {
+            videoFormat = null;
+            videoDecoderName = null;
+            droppedFrames = 0;
+            frameOffsetUs = 0;
+            frameOffsetFrames = 0;
+            renderedFrames = 0;
+            measuredFps = -1f;
+            fpsSampleMs = 0;
+            fpsSampleFrames = 0;
+            videoCodecFailed = false;
+        }
+
+        /** xuameng播放详情：切换音频解码后清空音频轨缓存，等新解码器重新上报 */
+        void resetAudioInfo() {
+            audioFormat = null;
+            audioDecoderName = null;
+            audioUnderruns = 0;
+            audioBufferMs = -1L;
+            audioBufferBytes = 0;
+            audioCodecFailed = false;
         }
 
         @Override
         public void onVideoInputFormatChanged(EventTime eventTime, Format format, DecoderReuseEvaluation reuseEvaluation) {
             videoFormat = format;
+            // xuameng播放详情：切换解码命中“解码器复用”时，Media3 不会再回调 onVideoDecoderInitialized，
+            // 解码器名只在这里由 reuseEvaluation 给出；不取就会一直停在上一次的解码器上。
+            if (reuseEvaluation != null && reuseEvaluation.result != DecoderReuseEvaluation.REUSE_RESULT_NO) {
+                videoDecoderName = reuseEvaluation.decoderName;
+                videoCodecFailed = false;
+            }
         }
 
         @Override
         public void onVideoDecoderInitialized(EventTime eventTime, String decoderName, long initializedTimestampMs, long initializationDurationMs) {
             videoDecoderName = decoderName;
+            videoCodecFailed = false;
+        }
+
+        /** xuameng播放详情：视频渲染器停用（切换解码 / 停止）时清空视频轨详情，避免停留在上一次的解码信息 */
+        @Override
+        public void onVideoDisabled(EventTime eventTime, DecoderCounters decoderCounters) {
+            resetVideoInfo();
+        }
+
+        /** xuameng播放详情：视频解码器报错（当前选中的解码解不了该视频）时清掉解码器名并标记失败 */
+        @Override
+        public void onVideoCodecError(EventTime eventTime, Exception videoCodecError) {
+            videoCodecFailed = true;
+            videoDecoderName = null;
         }
 
         @Override
@@ -838,11 +896,30 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         @Override
         public void onAudioInputFormatChanged(EventTime eventTime, Format format, DecoderReuseEvaluation reuseEvaluation) {
             audioFormat = format;
+            // xuameng播放详情：同上，音频命中解码器复用时也要靠这里更新解码器名
+            if (reuseEvaluation != null && reuseEvaluation.result != DecoderReuseEvaluation.REUSE_RESULT_NO) {
+                audioDecoderName = reuseEvaluation.decoderName;
+                audioCodecFailed = false;
+            }
         }
 
         @Override
         public void onAudioDecoderInitialized(EventTime eventTime, String decoderName, long initializedTimestampMs, long initializationDurationMs) {
             audioDecoderName = decoderName;
+            audioCodecFailed = false;
+        }
+
+        /** xuameng播放详情：音频渲染器停用（切换解码 / 停止）时清空音频轨详情 */
+        @Override
+        public void onAudioDisabled(EventTime eventTime, DecoderCounters decoderCounters) {
+            resetAudioInfo();
+        }
+
+        /** xuameng播放详情：音频解码器报错（当前选中的解码解不了该音频）时清掉解码器名并标记失败 */
+        @Override
+        public void onAudioCodecError(EventTime eventTime, Exception audioCodecError) {
+            audioCodecFailed = true;
+            audioDecoderName = null;
         }
 
         // xuameng播放详情：音频欠载(underrun)。ExoPlayer 不对音频统计“丢帧”，
@@ -879,7 +956,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 sb.append("  源色彩: ").append(colorDesc(vf)).append('\n');
             }
 
-            sb.append("  解码器: ").append(str(videoDecoderName));
+            sb.append("  解码器: ").append(decoderNameDesc(videoDecoderName, videoCodecFailed));
             String vType = decoderType(videoDecoderName);
             if (!empty(vType)) {
                 sb.append(" (").append(vType).append(')');
@@ -939,7 +1016,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             }
             sb.append('\n');
 
-            sb.append("  解码器: ").append(str(audioDecoderName));
+            sb.append("  解码器: ").append(decoderNameDesc(audioDecoderName, audioCodecFailed));
             String aType = decoderType(audioDecoderName);
             if (!empty(aType)) {
                 sb.append(" (").append(aType).append(')');
@@ -1053,6 +1130,14 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
         private static String str(String s) {
             return empty(s) ? "未知" : s;
+        }
+
+        /** xuameng播放详情：解码器名。名称为空时按是否报错区分“未知/解码失败”，切换解码后立即反映 */
+        private static String decoderNameDesc(String name, boolean failed) {
+            if (!empty(name)) {
+                return name;
+            }
+            return failed ? "解码失败" : "未知";
         }
 
         /** 从 codec 字符串解析杜比视界 profile，非 DV 返回 -1。形如 dvhe.05.06 / dvh1.08.07 */
