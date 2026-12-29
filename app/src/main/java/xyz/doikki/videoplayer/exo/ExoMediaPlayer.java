@@ -49,6 +49,12 @@ import java.util.ArrayList; //xuameng 用于PGS 等位图字幕缩放
 import xyz.doikki.videoplayer.player.AbstractPlayer;
 import xyz.doikki.videoplayer.util.PlayerUtils;
 
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager;
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode;
+
+private DecoderManager mDecoderManager;   // xuameng 软硬解强制指定
+
+
 public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
     protected Context mAppContext;
@@ -81,6 +87,10 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     public void initPlayer() {
         // xuameng释放旧实例
         if (mMediaPlayer != null) {
+    if (mDecoderManager != null) {
+        mDecoderManager.detach();
+        mDecoderManager = null;
+    }
             mMediaPlayer.removeAnalyticsListener(mInfoCollector);   //xuameng播放详情
             mMediaPlayer.removeListener(this);
             mMediaPlayer.release();
@@ -105,9 +115,13 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
         // 构建 RendererFactory
         if (useSoftDecode) {
+    mDecoderManager = new DecoderManager(DecoderMode.AUTO, DecoderMode.AUTO);
             // 软解场景 TvRenderersFactory 是自定义的 NextRenderersFactory
-            mRenderersFactory = new TvRenderersFactory(mAppContext);
+    mRenderersFactory = new TvRenderersFactory(mAppContext)
+            .setDecoderManager(mDecoderManager);
+
         } else {
+    mDecoderManager = null;
             // 硬解场景 DefaultRenderersFactory 加 ffmpeg扩展
             mRenderersFactory = new DefaultRenderersFactory(mAppContext)
                     .setEnableDecoderFallback(true)
@@ -138,6 +152,15 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 .setLoadControl(mLoadControl)
                 .setRenderersFactory(mRenderersFactory)
                 .setTrackSelector(mTrackSelector).build();
+if (mDecoderManager != null) {
+    mDecoderManager.attach(mMediaPlayer);
+
+    // 强制软解（视频、音频可分别指定）
+    mDecoderManager.selectVideoDecoder(DecoderMode.FFMPEG);   // 想走系统软解改写 OPTWARE
+    mDecoderManager.selectAudioDecoder(DecoderMode.FFMPEG);
+
+    // 想强制硬解则改为：mDecoderManager.selectVideoDecoder(DecoderMode.HARDWARE);
+}
 
         setOptions();
         mMediaPlayer.addListener(this);
@@ -231,6 +254,10 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     @Override
     public void release() {
         if (mMediaPlayer != null) {
+    if (mDecoderManager != null) {
+        mDecoderManager.detach();
+        mDecoderManager = null;
+    }
             mMediaPlayer.removeAnalyticsListener(mInfoCollector);   //xuameng播放详情
             mMediaPlayer.removeListener(this);
             mMediaPlayer.release();
