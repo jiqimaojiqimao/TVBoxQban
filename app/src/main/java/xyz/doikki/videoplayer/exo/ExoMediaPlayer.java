@@ -777,10 +777,12 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         return mInfoCollector.buildReport(mMediaPlayer, mAppContext);
     }
 
-    /** xuameng：切换视频/音频解码时由控制器调用，重置该轨的解码计数与失败标记。
+    /** xuameng：切换视频/音频解码时由控制器调用，重置该轨计数、清空解码器名并清除失败标记。
      *  静态入口：控制器只持有静态的 DecoderManager，改为静态后可在切换解码的点击处直接调用。
-     *  注意：只重置计数，不清空源格式与解码器名——二者由真实事件驱动更新；
-     *  若在此处清空，遇到“旧渲染器停用事件晚于新渲染器上报”的时序时会把新信息一并抹掉，详情会永久变空白。 */
+     *  必须紧挨在 selectVideoDecoder / selectAudioDecoder 之前调用：先把上一次的解码器名清掉，
+     *  使详情立刻脱离旧解码信息，再由新解码器的上报事件（初始化 / 复用评估 / 解码报错）填充。
+     *  只在切换“之前”清空一次是安全的：渲染器停用事件已不再清空详情，不会被时序抹掉。
+     *  源格式 videoFormat / audioFormat 刻意保留：源编码与用哪个解码器无关，保留可避免切换瞬间详情整块变未知。 */
     public static void resetDecoderInfo(boolean video, boolean audio) {
         ExoMediaPlayer player = sCurrentPlayer;
         if (player == null) {
@@ -833,9 +835,11 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             audioCodecFailed = false;
         }
 
-        /** xuameng播放详情：切换视频解码时重置视频轨计数。
-         *  刻意只重置计数，保留 videoFormat 与 videoDecoderName：换解码器不改变片源编码，
-         *  源格式由 onVideoInputFormatChanged 更新、解码器名由初始化/复用上报更新、解码报错时清空。 */
+        /** xuameng播放详情：切换视频解码时重置视频轨计数并清空解码器名。
+         *  videoDecoderName 必须清掉：切换到的解码器解不了该视频时，Media3 不一定会派发
+         *  onVideoDecoderInitialized / onVideoCodecError，若保留旧名，详情就会一直停在上一次的解码器。
+         *  清空后：能解 → 由初始化 / 复用上报写入新名；解不了 → 停在“未知”，解码报错则变“解码失败”。
+         *  videoFormat 保留：源编码与解码器无关，保留可避免切换瞬间详情整块变未知。 */
         void resetVideoInfo() {
             droppedFrames = 0;
             frameOffsetUs = 0;
@@ -844,14 +848,17 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             measuredFps = -1f;
             fpsSampleMs = 0;
             fpsSampleFrames = 0;
+            videoDecoderName = null;
             videoCodecFailed = false;
         }
 
-        /** xuameng播放详情：切换音频解码时重置音频轨计数（源格式与解码器名保留，原因同视频轨） */
+        /** xuameng播放详情：切换音频解码时重置音频轨计数并清空解码器名（原因同视频轨）。
+         *  audioFormat 保留：源编码 / 声道 / 采样率与解码器无关，保留可避免详情整块变未知。 */
         void resetAudioInfo() {
             audioUnderruns = 0;
             audioBufferMs = -1L;
             audioBufferBytes = 0;
+            audioDecoderName = null;
             audioCodecFailed = false;
         }
 
