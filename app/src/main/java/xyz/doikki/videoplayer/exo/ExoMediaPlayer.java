@@ -796,6 +796,59 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
     }
 
+    /** xuameng 某解码模式实际是否使用 FFmpeg 渲染器。
+     *  nextlib 的 DecoderMode.enables 规则：HARDWARE / SYSTEM / SOFTWARE 一律禁用 FFmpeg 渲染器，
+     *  只有 AUTO / FFMPEG 放行；其中 AUTO 下音频侧 FFmpeg 渲染器优先、视频侧 MediaCodec 渲染器优先，
+     *  所以 AUTO 对音频算 FFmpeg 类、对视频算 MediaCodec 类。 */
+    private static boolean usesFfmpegRenderer(boolean isVideo, DecoderMode mode) {
+        if (mode == DecoderMode.FFMPEG) {
+            return true;
+        }
+        if (mode != DecoderMode.AUTO) {
+            return false;   // HARDWARE / SYSTEM / SOFTWARE：FFmpeg 渲染器被禁用
+        }
+        return !isVideo;    // AUTO：音频走 FFmpeg 渲染器，视频走 MediaCodec 渲染器
+    }
+
+    /** xuameng 判断切换某轨道解码时，该轨道“实际使用的渲染器类别”是否会改变。
+     *  返回 false 表示不会变：nextlib 既不会重建解码器、也不会再次上报解码器事件。
+     *  典型就是音频的 AUTO 与 FFMPEG 互切——两者都使用 FFmpeg 渲染器，requiresMediaCodecRestart 为 false，
+     *  apply 只改 MediaCodec 渲染器的禁用标志，FFmpeg 渲染器启用状态不变，因此没有任何上报事件。
+     *  这种情况下若先清空详情，就会因为再也等不到事件而永久停在“未知”。 */
+    public static boolean willDecoderRendererChange(boolean isVideo, DecoderMode targetMode) {
+        DecoderManager dm = sCurrentDecoderManager;
+        if (dm == null) {
+            return false;   // 无动态解码管理器（硬解分支）不走本逻辑
+        }
+        DecoderMode current = isVideo ? dm.getVideoMode() : dm.getAudioMode();
+        if (current == targetMode) {
+            return false;   // 模式未变：nextlib 的 select 直接 return，不产生任何事件
+        }
+        // 该轨道当前实际在用的解码器模式：运行时状态优先，取不到（尚未上报）时退回当前请求模式推导
+        DecoderMode active = isVideo ? dm.getActiveVideoMode() : dm.getActiveAudioMode();
+        if (active == null) {
+            active = current;
+        }
+        return usesFfmpegRenderer(isVideo, active) != usesFfmpegRenderer(isVideo, targetMode);
+    }
+
+    /** xuameng 切换某轨道解码前调用：仅当本次切换会真正更换该轨道解码器时才清空该轨详情。
+     *  只清“会换”的那一轨：视频切 FFMPEG 会换（清视频详情），音频同时切 AUTO↔FFMPEG 不会换（音频详情保留）。 */
+    public static void resetDecoderInfoBeforeSwitch(boolean isVideo, DecoderMode targetMode) {
+        if (!willDecoderRendererChange(isVideo, targetMode)) {
+            return;
+        }
+        ExoMediaPlayer player = sCurrentPlayer;
+        if (player == null) {
+            return;
+        }
+        if (isVideo) {
+            player.mInfoCollector.resetVideoInfo();
+        } else {
+            player.mInfoCollector.resetAudioInfo();
+        }
+    }
+
     /** xuameng 播放详情采集器 */
     private static class PlaybackInfoCollector implements AnalyticsListener {
 
