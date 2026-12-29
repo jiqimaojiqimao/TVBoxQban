@@ -103,7 +103,7 @@ import com.github.tvbox.osc.event.RefreshEvent; //xuameng弹幕
 import com.github.tvbox.osc.util.DanmuHelper; //xuameng弹幕
 import com.github.tvbox.osc.player.danmu.DanmuLoadController; //xuameng 弹幕
 
-import androidx.media3.ui.SubtitleView; // 用于显示ExoPlayer内置字幕
+import com.google.android.exoplayer2.ui.SubtitleView;   // 用于显示ExoPlayer内置字幕
 
 import android.os.Build;
 import android.webkit.WebView;
@@ -1974,6 +1974,8 @@ public class VodController extends BaseController {
         }
         final ArrayList<DecoderMode> modes = new ArrayList<>();
         modes.add(DecoderMode.HARDWARE);   // 硬解
+        modes.add(DecoderMode.SYSTEM);     // 系统解码（MediaCodec 软硬解均由系统选择）
+        modes.add(DecoderMode.SOFTWARE);   // 系统软解（只用 MediaCodec 软件解码器）
         modes.add(DecoderMode.FFMPEG);     // 软解（FFmpeg 软解）
         modes.add(DecoderMode.AUTO);       // 自动：硬解 -> 系统软解 -> FFmpeg
         DecoderMode current = isVideo ? decoderManager.getVideoMode() : decoderManager.getAudioMode();
@@ -1988,10 +1990,26 @@ public class VodController extends BaseController {
                 if (dm == null) {
                     return;
                 }
-                if (isVideo) {
-                    dm.selectVideoDecoder(value);
-                } else {
-                    dm.selectAudioDecoder(value);
+                try {
+                    if (isVideo) {
+                        dm.selectVideoDecoder(value);
+                        ExoMediaPlayer.saveDecoderMode(HawkConfig.EXO_VIDEO_DECODER_MODE, value);  // xuameng 持久化视频解码方式
+                    } else {
+                        dm.selectAudioDecoder(value);
+                        ExoMediaPlayer.saveDecoderMode(HawkConfig.EXO_AUDIO_DECODER_MODE, value);  // xuameng 持久化音频解码方式
+                    }
+                } catch (Exception e) {
+                    // xuameng 切换失败立即回退 AUTO，避免播放器卡死
+                    try {
+                        if (isVideo) {
+                            dm.selectVideoDecoder(DecoderMode.AUTO);
+                        } else {
+                            dm.selectAudioDecoder(DecoderMode.AUTO);
+                        }
+                    } catch (Exception ignored) {
+                    }
+                    ExoMediaPlayer.saveDecoderMode(isVideo ? HawkConfig.EXO_VIDEO_DECODER_MODE : HawkConfig.EXO_AUDIO_DECODER_MODE, DecoderMode.AUTO);
+                    App.showToastShort(getContext(), "该解码方式不可用，已回退自动！");
                 }
             }
 
