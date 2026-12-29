@@ -113,7 +113,10 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         if (useSoftDecode) {
             // 软解场景 TvRenderersFactory 是自定义的 NextRenderersFactory
             // xuameng 软解时挂载 DecoderManager，用于播放中动态切换音视频软硬解
-            mDecoderManager = new DecoderManager(DecoderMode.AUTO, DecoderMode.AUTO);
+            // xuameng 初始模式取持久化记录，避免重进播放器总是回到自动
+            DecoderMode initVideoMode = loadDecoderMode(HawkConfig.EXO_VIDEO_DECODER_MODE);
+            DecoderMode initAudioMode = loadDecoderMode(HawkConfig.EXO_AUDIO_DECODER_MODE);
+            mDecoderManager = new DecoderManager(initVideoMode, initAudioMode);
             mRenderersFactory = new TvRenderersFactory(mAppContext)
                     .setDecoderManager(mDecoderManager);
         } else {
@@ -170,6 +173,21 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     /** xuameng 返回当前软解 ExoPlayer 的 DecoderManager，非软解或未初始化时返回 null */
     public static DecoderManager getCurrentDecoderManager() {
         return sCurrentDecoderManager;
+    }
+
+    /** xuameng 读取持久化的解码模式，未存或已失效时回退 AUTO */
+    public static DecoderMode loadDecoderMode(String key) {
+        try {
+            Object value = Hawk.get(key, DecoderMode.AUTO.name());
+            return DecoderMode.valueOf(String.valueOf(value));
+        } catch (Exception e) {
+            return DecoderMode.AUTO;
+        }
+    }
+
+    /** xuameng 持久化当前选定的解码模式 */
+    public static void saveDecoderMode(String key, DecoderMode mode) {
+        Hawk.put(key, (mode == null ? DecoderMode.AUTO : mode).name());
     }
 
     @Override
@@ -277,6 +295,31 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             mDecoderManager = null;
         }
         sCurrentDecoderManager = null;
+    }
+
+    /** xuameng 是否为解码失败类错误（解码器初始化失败/解码器查询失败/解码失败） */
+    private static boolean isDecoderErrorCode(int code) {
+        return code == 4001 || code == 4002 || code == 4003;
+    }
+
+    /** xuameng 把手动指定的解码模式回退到 AUTO，并同步更新持久化记录 */
+    private void rollbackDecoderToAuto() {
+        if (mDecoderManager == null) {
+            return;
+        }
+        try {
+            if (mDecoderManager.getVideoMode() != DecoderMode.AUTO) {
+                mDecoderManager.selectVideoDecoder(DecoderMode.AUTO);
+                saveDecoderMode(HawkConfig.EXO_VIDEO_DECODER_MODE, DecoderMode.AUTO);
+            }
+            if (mDecoderManager.getAudioMode() != DecoderMode.AUTO) {
+                mDecoderManager.selectAudioDecoder(DecoderMode.AUTO);
+                saveDecoderMode(HawkConfig.EXO_AUDIO_DECODER_MODE, DecoderMode.AUTO);
+            }
+            Log.e("EXOPLAYER", "decoder error, rollback to AUTO");   //xuameng解码失败回退自动
+        } catch (Exception e) {
+            Log.e("EXOPLAYER", "rollback decoder to AUTO failed: " + e);
+        }
     }
 
     @Override
@@ -395,6 +438,24 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         String progressKey = Hawk.get(HawkConfig.EXO_PROGRESS_KEY, "");
         errorCode = error.errorCode;
         Log.e("EXOPLAYER", "" + error.errorCode);      //xuameng音频出错后尝试重播
+
+        // xuameng 动态切换解码失败（解码器初始化/查询/解码失败）时，先回退 AUTO 再重试一次，
+        // 避免因为手动指定了不可用的解码模式而导致整个片源播放失败
+        if (isDecoderErrorCode(errorCode) && mDecoderManager != null
+                && (mDecoderManager.getVideoMode() != DecoderMode.AUTO
+                || mDecoderManager.getAudioMode() != DecoderMode.AUTO)) {
+            rollbackDecoderToAuto();
+            if (mLastUri != null && mMediaPlayer != null) {
+                mRetryCount = 0;
+                mMediaPlayer.stop();
+                mMediaPlayer.clearMediaItems();
+                mIsPreparing = false;
+                setDataSource(mLastUri, mLastHeaders);
+                prepareAsync();
+                start();
+                return;   // 回退后自行重试，不再走外层错误流程
+            }
+        }
 
         if (errorCode == 5001 || errorCode == 5002 || errorCode == 4001 || errorCode == 4002 || errorCode == 4003){
             memory.getInstance(mAppContext).deleteExoTrack(progressKey);   //xuameng删除记忆音轨
