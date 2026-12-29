@@ -1179,7 +1179,7 @@ public class VodController extends BaseController {
                 }
                 myHandle.removeCallbacks(myRunnable);
                 if(!isAnimation && mBottomRoot.getVisibility() == View.VISIBLE) {
-                    hideBottom();
+                    hideBottomXu();
                 }
                 DOUBLE_CLICK_TIME_2 = System.currentTimeMillis();
                 showDecoderSelectDialog(true);
@@ -1195,7 +1195,7 @@ public class VodController extends BaseController {
                 }
                 myHandle.removeCallbacks(myRunnable);
                 if(!isAnimation && mBottomRoot.getVisibility() == View.VISIBLE) {
-                    hideBottom();
+                    hideBottomXu();
                 }
                 DOUBLE_CLICK_TIME_2 = System.currentTimeMillis();
                 showDecoderSelectDialog(false);
@@ -1994,14 +1994,24 @@ public class VodController extends BaseController {
                 }
                 try {
                     if (isVideo) {
+                        // xuameng 仅当解码方式确实变化时才先清空视频详情：nextlib 在模式相同时直接 return，
+                        // 不会重新上报解码器，若无条件清空会一直停留在“未知”。
+                        if (dm.getVideoMode() != value) {
+                            ExoMediaPlayer.resetDecoderInfo(true, false);
+                        }
                         dm.selectVideoDecoder(value);
                         ExoMediaPlayer.saveDecoderMode(HawkConfig.EXO_VIDEO_DECODER_MODE, value);  // xuameng 持久化视频解码方式
                     } else {
+                        // xuameng 同上：仅当音频解码方式变化时才先清空音频详情
+                        if (dm.getAudioMode() != value) {
+                            ExoMediaPlayer.resetDecoderInfo(false, true);
+                        }
                         dm.selectAudioDecoder(value);
                         ExoMediaPlayer.saveDecoderMode(HawkConfig.EXO_AUDIO_DECODER_MODE, value);  // xuameng 持久化音频解码方式
                     }
                 } catch (Exception e) {
-                    // xuameng 切换失败立即回退 AUTO，避免播放器卡死
+                    // xuameng 切换失败立即回退 AUTO，避免播放器卡死；同时清空详情，等回退后的解码器重新上报
+                    ExoMediaPlayer.resetDecoderInfo(true, true);
                     try {
                         if (isVideo) {
                             dm.selectVideoDecoder(DecoderMode.AUTO);
@@ -2056,7 +2066,7 @@ public class VodController extends BaseController {
 
             @Override
             public String getDisplay(Integer value) {
-                return (value != null && value == 1) ? "扩展解码" : "硬件解码";
+                return (value != null && value == 1) ? "软件解码" : "硬件解码";
             }
         }, new DiffUtil.ItemCallback<Integer>() {
             @Override
