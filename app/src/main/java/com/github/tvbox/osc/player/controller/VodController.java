@@ -47,7 +47,7 @@ import com.github.tvbox.osc.ui.dialog.SelectDialog;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager;  //xuameng EXO软解动态切换
 import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode;  //xuameng EXO软解动态切换
-import xyz.doikki.videoplayer.exo.ExoMediaPlayer;  //xuameng EXO软解动态切换
+import com.github.tvbox.osc.player.EXOmPlayer; //xuameng EXO软解动态切换
 import com.github.tvbox.osc.util.FastClickCheckUtilxu; //xuameng防连击1秒
 import com.github.tvbox.osc.server.ControlManager;
 import java.io.UnsupportedEncodingException;
@@ -1966,9 +1966,9 @@ public class VodController extends BaseController {
         }
     }
 
-    // xuameng 弹出解码方式选择框，动态切换视频/音频软硬解（复用 SelectDialog）
+    // xuameng 弹出解码方式选择框，动态切换视频/音频软硬解
     private void showDecoderSelectDialog(final boolean isVideo) {
-        final DecoderManager decoderManager = ExoMediaPlayer.getCurrentDecoderManager();
+        final DecoderManager decoderManager = EXOmPlayer.getCurrentDecoderManager();
         if (decoderManager == null) {
             // xuameng 硬解场景没有 DecoderManager，改走扩展渲染器模式对话框（选择后需重播生效）
             showHardDecoderSelectDialog();
@@ -1988,7 +1988,7 @@ public class VodController extends BaseController {
             @Override
             public void click(DecoderMode value, int pos) {
                 dialog.cancel();
-                DecoderManager dm = ExoMediaPlayer.getCurrentDecoderManager();
+                DecoderManager dm = EXOmPlayer.getCurrentDecoderManager();
                 if (dm == null) {
                     return;
                 }
@@ -1996,18 +1996,18 @@ public class VodController extends BaseController {
                     if (isVideo) {
                         // xuameng 仅当本次切换会真正更换视频解码器时才清空视频详情：判据是“实际使用的渲染器类别是否改变”，
                         // 而不是“模式名是否改变”——音频 AUTO 与 FFMPEG 都用 FFmpeg 渲染器，切了模式也没有解码器上报事件，清空就会永久“未知”。
-                        ExoMediaPlayer.resetDecoderInfoBeforeSwitch(true, value);
+                        EXOmPlayer.resetDecoderInfoBeforeSwitch(true, value);
                         dm.selectVideoDecoder(value);
-                        ExoMediaPlayer.saveDecoderMode(HawkConfig.EXO_VIDEO_DECODER_MODE, value);  // xuameng 持久化视频解码方式
+                        EXOmPlayer.saveDecoderMode(HawkConfig.EXO_VIDEO_DECODER_MODE, value);  // xuameng 持久化视频解码方式
                     } else {
                         // xuameng 同上：仅当本次切换会真正更换音频解码器时才清空音频详情
-                        ExoMediaPlayer.resetDecoderInfoBeforeSwitch(false, value);
+                        EXOmPlayer.resetDecoderInfoBeforeSwitch(false, value);
                         dm.selectAudioDecoder(value);
-                        ExoMediaPlayer.saveDecoderMode(HawkConfig.EXO_AUDIO_DECODER_MODE, value);  // xuameng 持久化音频解码方式
+                        EXOmPlayer.saveDecoderMode(HawkConfig.EXO_AUDIO_DECODER_MODE, value);  // xuameng 持久化音频解码方式
                     }
                 } catch (Exception e) {
                     // xuameng 切换失败立即回退 AUTO，避免播放器卡死；同时清空详情，等回退后的解码器重新上报
-                    ExoMediaPlayer.resetDecoderInfo(true, true);
+                    EXOmPlayer.resetDecoderInfo(true, true);
                     try {
                         if (isVideo) {
                             dm.selectVideoDecoder(DecoderMode.AUTO);
@@ -2016,7 +2016,7 @@ public class VodController extends BaseController {
                         }
                     } catch (Exception ignored) {
                     }
-                    ExoMediaPlayer.saveDecoderMode(isVideo ? HawkConfig.EXO_VIDEO_DECODER_MODE : HawkConfig.EXO_AUDIO_DECODER_MODE, DecoderMode.AUTO);
+                    EXOmPlayer.saveDecoderMode(isVideo ? HawkConfig.EXO_VIDEO_DECODER_MODE : HawkConfig.EXO_AUDIO_DECODER_MODE, DecoderMode.AUTO);
                     App.showToastShort(getContext(), "该解码方式不可用，已回退到自动解码！");
                 }
             }
@@ -2045,7 +2045,7 @@ public class VodController extends BaseController {
         final ArrayList<Integer> modes = new ArrayList<>();
         modes.add(0);   // 硬件解码 -> EXTENSION_RENDERER_MODE_OFF（不加载 FFmpeg 扩展）
         modes.add(1);   // 软件解码 -> EXTENSION_RENDERER_MODE_PREFER（FFmpeg 扩展优先）
-        int defaultPos = ExoMediaPlayer.isHardExtensionPrefer() ? 1 : 0;
+        int defaultPos = EXOmPlayer.isHardExtensionPrefer() ? 1 : 0;
         SelectDialog<Integer> dialog = new SelectDialog<>(mActivity);
         dialog.setTip("请选择音频解码方式");
         dialog.setAdapter(new SelectDialogAdapter.SelectDialogInterface<Integer>() {
@@ -2053,7 +2053,7 @@ public class VodController extends BaseController {
             public void click(Integer value, int pos) {
                 dialog.cancel();
                 boolean prefer = (value != null && value == 1);
-                ExoMediaPlayer.saveHardExtensionPrefer(prefer);   // xuameng 持久化硬解解码方式
+                EXOmPlayer.saveHardExtensionPrefer(prefer);   // xuameng 持久化硬解解码方式
                 // xuameng 扩展渲染器模式改动后必须重播一次才会生效
                 if (listener != null) {
                     listener.replay(false);
