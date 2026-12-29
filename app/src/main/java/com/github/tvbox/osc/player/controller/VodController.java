@@ -1179,7 +1179,7 @@ public class VodController extends BaseController {
                 }
                 myHandle.removeCallbacks(myRunnable);
                 if(!isAnimation && mBottomRoot.getVisibility() == View.VISIBLE) {
-                    hideBottomXu();
+                    hideBottom();
                 }
                 DOUBLE_CLICK_TIME_2 = System.currentTimeMillis();
                 showDecoderSelectDialog(true);
@@ -1195,7 +1195,7 @@ public class VodController extends BaseController {
                 }
                 myHandle.removeCallbacks(myRunnable);
                 if(!isAnimation && mBottomRoot.getVisibility() == View.VISIBLE) {
-                    hideBottomXu();
+                    hideBottom();
                 }
                 DOUBLE_CLICK_TIME_2 = System.currentTimeMillis();
                 showDecoderSelectDialog(false);
@@ -2066,7 +2066,7 @@ public class VodController extends BaseController {
 
             @Override
             public String getDisplay(Integer value) {
-                return (value != null && value == 1) ? "软件解码" : "硬件解码";
+                return (value != null && value == 1) ? "扩展软解" : "硬件解码";
             }
         }, new DiffUtil.ItemCallback<Integer>() {
             @Override
