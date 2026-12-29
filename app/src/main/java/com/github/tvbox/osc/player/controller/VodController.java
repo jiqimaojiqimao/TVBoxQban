@@ -347,7 +347,6 @@ public class VodController extends BaseController {
     private TextView tv_slide_progress_text;  //xuameng 旧的亮度调节框已作废
     ImageView MxuamengMusic; //xuameng播放音乐背景
     private ProgressBar XuLoading; //xuameng  loading
-    public TextView mPlayerTimeStartEndText;
     public TextView mPlayerTimeStartBtn;
     public TextView mPlayerTimeSkipBtn;
     public TextView mPlayerTimeResetBtn;
@@ -472,7 +471,7 @@ public class VodController extends BaseController {
         }
         mMediaInfoShowing = !mMediaInfoShowing;
 		Hawk.put(HawkConfig.MEDIA_INFO_SHOW, mMediaInfoShowing);
-        mMediaInfoBtn.setText(mMediaInfoShowing ? "详情已开" : "详情已关"); 
+        mMediaInfoBtn.setText(mMediaInfoShowing ? "详情开" : "详情关"); 
         mHandler.removeCallbacks(mMediaInfoRunnable);
         if (mMediaInfoShowing) {
             mMediaInfoView.setVisibility(VISIBLE);
@@ -511,7 +510,7 @@ public class VodController extends BaseController {
                 Date afterAdd = new Date(t + TimeRemaining);
                 SimpleDateFormat timeEnd = new SimpleDateFormat("HH:mm:ss", Locale.ENGLISH);
                 mPlayTimeEnd.setVisibility(VISIBLE);
-                mPlayTimeEnd.setText("影片剩余时间" + " " + PlayerUtils.stringForTime((int) TimeRemaining) + " ｜ " + "影片结束时间" + " " + timeEnd.format(afterAdd));
+                mPlayTimeEnd.setText("影片剩余时间" + " " + stringForTime((int) TimeRemaining) + " ｜ " + "影片结束时间" + " " + timeEnd.format(afterAdd));
             } else {
                 mPlayTimeEnd.setVisibility(GONE);
             }
@@ -710,7 +709,6 @@ public class VodController extends BaseController {
         mPlayerBtn = findViewById(R.id.play_player);
         mPlayerIJKBtn = findViewById(R.id.play_ijk);
         mPlayerEXOBtn = findViewById(R.id.play_exo);  //exo解码
-        mPlayerTimeStartEndText = findViewById(R.id.play_time_start_end_text);
         mPlayerTimeStartBtn = findViewById(R.id.play_time_start);
         mPlayerTimeSkipBtn = findViewById(R.id.play_time_end);
         mPlayerTimeResetBtn = findViewById(R.id.play_time_reset);
@@ -1771,14 +1769,12 @@ public class VodController extends BaseController {
     private void hideLiveAboutBtn() {
         if(mControlWrapper != null && mControlWrapper.getDuration() <= 1) {
             mPlayerSpeedBtn.setVisibility(GONE);
-            mPlayerTimeStartEndText.setVisibility(GONE);
             mPlayerTimeStartBtn.setVisibility(GONE);
             mPlayerTimeSkipBtn.setVisibility(GONE);
             mPlayerTimeResetBtn.setVisibility(GONE);
             mNextBtn.setNextFocusLeftId(R.id.audio_track_select); //xuameng底部菜单下一集左键是音轨
         } else {
             mPlayerSpeedBtn.setVisibility(View.VISIBLE);
-            mPlayerTimeStartEndText.setVisibility(View.VISIBLE);
             mPlayerTimeStartBtn.setVisibility(View.VISIBLE);
             mPlayerTimeSkipBtn.setVisibility(View.VISIBLE);
             mPlayerTimeResetBtn.setVisibility(View.VISIBLE);
@@ -1890,13 +1886,15 @@ public class VodController extends BaseController {
             mPlayerIJKBtn.setVisibility(playerType == 1 ? VISIBLE : GONE);
             mPlayerScaleBtn.setText(PlayerHelper.getScaleName(mPlayerConfig.getInt("sc")));
             mPlayerSpeedBtn.setText(mPlayerConfig.getDouble("sp") + "x");
-            mPlayerTimeStartBtn.setText(PlayerUtils.stringForTime(mPlayerConfig.getInt("st") * 1000));
-            mPlayerTimeSkipBtn.setText(PlayerUtils.stringForTime(mPlayerConfig.getInt("et") * 1000));
+            int start = mPlayerConfig.getInt("st");
+            int end = mPlayerConfig.getInt("et");
+            mPlayerTimeStartBtn.setText(start == 0 ? "片头" : stringForTime(start * 1000));
+            mPlayerTimeSkipBtn.setText(end == 0 ? "片尾" : stringForTime(end * 1000));
   //          mAudioTrackBtn.setVisibility((playerType == 1 || playerType == 2) ? VISIBLE : GONE);     //xuameng不判断音轨了全部显示
             mVideoTrackBtn.setVisibility((playerType == 1 || playerType == 2) ? VISIBLE : GONE);  //xuameng视轨
             mAudioTrackBtn.setVisibility(View.VISIBLE);
             mPlayrender.setText((pr == 0) ? "T渲染" : "S渲染"); //xuameng 渲染
-            mMediaInfoBtn.setText(mMediaInfoShowing ? "详情已开" : "详情已关");  //xuameng 详情
+            mMediaInfoBtn.setText(mMediaInfoShowing ? "详情开" : "详情关");  //xuameng 详情
             mHandler.removeCallbacks(mMediaInfoRunnable);
             if (mMediaInfoShowing) {
                 mMediaInfoView.setVisibility(VISIBLE);
@@ -1904,7 +1902,7 @@ public class VodController extends BaseController {
             } else {
                 mMediaInfoView.setVisibility(GONE);
             } //xuameng 详情完
-            mPlayanimation.setText(musicAnimation ? "音柱已开" : "音柱已关");  //xuameng音乐播放动画获取状态
+            mPlayanimation.setText(musicAnimation ? "音柱开" : "音柱关");  //xuameng音乐播放动画获取状态
             if (exoSelect > 0){
                 mPlayerEXOBtn.setText(exoSelect == 1 ? "硬解码" : "软解码");  //xuameng EXO解码 
                 // xuameng EXO 动态选择解码 存储选择状态
@@ -2008,15 +2006,15 @@ public class VodController extends BaseController {
             mSeekBar.setEnabled(true);
             mSeekBar.setProgress(position); //xuameng当前进程
             mSeekBar.setMax(duration); //xuameng设置总进程必须
-            mCurrentTime.setText(PlayerUtils.stringForTime(position)); //xuameng当前进程时间
-            mTotalTime.setText(PlayerUtils.stringForTime(duration)); //xuameng总进程时间
+            mCurrentTime.setText(stringForTime(position)); //xuameng当前进程时间
+            mTotalTime.setText(stringForTime(duration)); //xuameng总进程时间
         } else {
             mSeekBar.setEnabled(false);
             duration = 0;
             mSeekBar.setProgress(0); //xuameng视频总长度为0重置进度条为0
             mSeekBar.setMax(duration); //xuameng设置总进程必须
-            mCurrentTime.setText(PlayerUtils.stringForTime(position)); //xuameng当前进程时间
-            mTotalTime.setText(PlayerUtils.stringForTime(duration)); //xuameng总进程时间
+            mCurrentTime.setText(stringForTime(position)); //xuameng当前进程时间
+            mTotalTime.setText(stringForTime(duration)); //xuameng总进程时间
         }
         int percent = mControlWrapper.getBufferedPercentage();
         int totalBuffer = percent * duration;
@@ -2098,7 +2096,7 @@ public class VodController extends BaseController {
             updateSeekUI(currentPosition, position, duration);
             simSeekPosition = position;
             mSeekBar.setProgress(simSeekPosition); //xuameng设置SEEKBAR当前进度
-            mCurrentTime.setText(PlayerUtils.stringForTime(simSeekPosition)); //xuameng设置SEEKBAR当前进度
+            mCurrentTime.setText(stringForTime(simSeekPosition)); //xuameng设置SEEKBAR当前进度
         }
     }
     public void tvSlideStartXu(int dir) {
@@ -2132,7 +2130,7 @@ public class VodController extends BaseController {
         if(position < 0) position = 0;
         simSeekPosition = position;
         mSeekBar.setProgress(simSeekPosition); //xuameng设置SEEKBAR当前进度
-        mCurrentTime.setText(PlayerUtils.stringForTime(simSeekPosition)); //xuameng设置SEEKBAR当前进度
+        mCurrentTime.setText(stringForTime(simSeekPosition)); //xuameng设置SEEKBAR当前进度
     }
     @Override
     protected void updateSeekUI(int curr, int seekTo, int duration) { //xuameng手机滑动屏幕快进
@@ -2145,7 +2143,7 @@ public class VodController extends BaseController {
         mIsDragging = false; //xuamengsetProgress监听
         mControlWrapper.startProgress(); //xuameng启动进程 手机滑动快进时候暂停图标文字跟随变化
         mControlWrapper.startFadeOut();
-        mProgressText.setText(PlayerUtils.stringForTime(seekTo) + " / " + PlayerUtils.stringForTime(duration));
+        mProgressText.setText(stringForTime(seekTo) + " / " + stringForTime(duration));
         mHandler.sendEmptyMessage(1000);
         mHandler.removeMessages(1001);
         if(!simSlideStart) {
