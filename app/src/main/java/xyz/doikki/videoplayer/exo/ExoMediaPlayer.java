@@ -2,73 +2,77 @@ package xyz.doikki.videoplayer.exo;
 
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
-import android.util.Log;  //xuameng 错误日志
+import android.net.TrafficStats;
+import android.os.SystemClock;   //xuameng播放详情：实测帧率采样
+import android.util.Log;
 import android.view.Surface;
 import android.view.SurfaceHolder;
-import android.os.SystemClock;   //xuameng播放详情：实测帧率采样
-import androidx.annotation.NonNull;  //xuameng用于显示字幕等
+import androidx.annotation.NonNull;
+
 import android.media.MediaFormat;   //xuameng播放详情：逐帧渲染回调
 import android.media.AudioManager;  //xuameng播放详情：读取设备音频输出缓冲
-
-import com.google.android.exoplayer2.PlaybackException;
-import com.google.android.exoplayer2.DefaultLoadControl;
-import com.google.android.exoplayer2.DefaultRenderersFactory;
-import com.google.android.exoplayer2.PlaybackParameters;
-import com.google.android.exoplayer2.Player;
-import com.google.android.exoplayer2.SimpleExoPlayer;
-import com.google.android.exoplayer2.ExoPlayer;
-import com.google.android.exoplayer2.analytics.DefaultAnalyticsCollector;
-import com.google.android.exoplayer2.source.DefaultMediaSourceFactory;
-import com.google.android.exoplayer2.source.MediaSource;
-import com.google.android.exoplayer2.source.TrackGroupArray;
-import com.google.android.exoplayer2.Tracks;
-import com.google.android.exoplayer2.trackselection.DefaultTrackSelector;
-import com.google.android.exoplayer2.trackselection.MappingTrackSelector;
-import com.google.android.exoplayer2.upstream.DefaultBandwidthMeter;
-import com.google.android.exoplayer2.util.Clock;
-import com.google.android.exoplayer2.util.EventLogger;
-import com.google.android.exoplayer2.video.VideoSize;
-import com.google.android.exoplayer2.ui.SubtitleView;  //xuameng用于显示字幕
-import com.google.android.exoplayer2.text.Cue;  //xuameng用于显示字幕
-import com.google.android.exoplayer2.ui.CaptionStyleCompat;  //xuameng用于显示字幕
-import com.google.android.exoplayer2.mediacodec.MediaCodecSelector;
-import com.google.android.exoplayer2.Format; //xuameng播放详情
-import com.google.android.exoplayer2.decoder.DecoderReuseEvaluation; //xuameng播放详情
-import com.google.android.exoplayer2.decoder.DecoderCounters; //xuameng播放详情：视频解码器计数(queued/rendered/skipped)
-import com.google.android.exoplayer2.video.VideoFrameMetadataListener; //xuameng播放详情：逐帧渲染回调
-import com.google.android.exoplayer2.analytics.AnalyticsListener; //xuameng播放详情
-
-import android.graphics.Color;     //xuameng用于显示字幕
+import androidx.media3.common.Format;   //xuameng播放详情
+import androidx.media3.exoplayer.DecoderReuseEvaluation;   //xuameng播放详情
+import androidx.media3.exoplayer.DecoderCounters;   //xuameng播放详情：视频解码器计数(queued/rendered/skipped)
+import androidx.media3.exoplayer.video.VideoFrameMetadataListener;   //xuameng播放详情：逐帧渲染回调
+import androidx.media3.exoplayer.analytics.AnalyticsListener;   //xuameng播放详情
+import androidx.media3.common.PlaybackException;
+import androidx.media3.common.PlaybackParameters;
+import androidx.media3.common.Player;
+import androidx.media3.common.Tracks;
+import androidx.media3.common.VideoSize;
+import androidx.media3.exoplayer.DefaultLoadControl;
+import androidx.media3.exoplayer.RenderersFactory;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.LoadControl;
+import androidx.media3.exoplayer.source.MediaSource;
+import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
+import androidx.media3.exoplayer.trackselection.TrackSelectionArray;
+import androidx.media3.exoplayer.DefaultRenderersFactory;
+import androidx.media3.ui.PlayerView;
+import androidx.media3.ui.SubtitleView;   //xuameng用于显示字幕
+import androidx.media3.common.text.Cue;   //xuameng用于显示字幕
+import androidx.media3.ui.CaptionStyleCompat;
+import android.graphics.Color;
 import com.github.tvbox.osc.util.HawkConfig;  //xuameng EXO解码
 import com.orhanobut.hawk.Hawk; //xuameng EXO解码
 import com.github.tvbox.osc.util.AudioTrackMemory;  //xuameng记忆选择音轨
 import com.github.tvbox.osc.base.App;  //xuameng 提示消息
 
+import android.util.Log; //xuameng音乐播放动画
+
 import java.util.List;   //xuameng用于显示字幕
+import java.util.Locale;   //xuameng播放详情
 import java.util.Map;
 import java.util.ArrayList; //xuameng 用于PGS 等位图字幕缩放
-import java.util.Locale; //xuameng播放详情
 
 import xyz.doikki.videoplayer.player.AbstractPlayer;
-import xyz.doikki.videoplayer.player.VideoViewManager;
 import xyz.doikki.videoplayer.util.PlayerUtils;
+
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager;  //xuameng 运行时动态切换软硬解
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode;  //xuameng 运行时动态切换软硬解
 
 public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
     protected Context mAppContext;
-    protected SimpleExoPlayer mMediaPlayer;
+    protected ExoPlayer mMediaPlayer;
     protected MediaSource mMediaSource;
     protected ExoMediaSourceHelper mMediaSourceHelper;
+    protected ExoTrackNameProvider trackNameProvider;
+    protected TrackSelectionArray mTrackSelections;
     private PlaybackParameters mSpeedPlaybackParameters;
     private boolean mIsPreparing;
-    private DefaultLoadControl mLoadControl;
-    private DefaultRenderersFactory mRenderersFactory;
-    private DefaultTrackSelector mTrackSelector;
-    protected ExoTrackNameProvider trackNameProvider;
-    private static AudioTrackMemory memory;    //xuameng记忆选择音轨
-    private SubtitleView mExoSubtitleView; // 用于显示ExoPlayer内置字幕
 
-    private int errorCode = -100;   //xuameng错误日志
+    private LoadControl mLoadControl;
+    private RenderersFactory mRenderersFactory;
+    private DefaultTrackSelector mTrackSelector;
+    private DecoderManager mDecoderManager;   //xuameng 运行时动态切换软硬解（仅软解时非空）
+    private static volatile DecoderManager sCurrentDecoderManager;   //xuameng 供控制器跨层获取当前软解管理器
+    private static volatile ExoMediaPlayer sCurrentPlayer;   //xuameng 供控制器跨层在切换解码瞬间刷新播放详情
+    private static AudioTrackMemory memory;    //xuameng记忆选择音轨
+	private SubtitleView mExoSubtitleView; // 用于显示ExoPlayer内置字幕
+
+    private int errorCode = -100;
     private String mLastUri;   //xuameng 上次播放地址
     private Map<String, String> mLastHeaders;  //xuameng 上次头部
     private int mRetryCount = 0; // xuameng当前重试次数
@@ -83,7 +87,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     public void initPlayer() {
         // xuameng释放旧实例
         if (mMediaPlayer != null) {
-            mMediaPlayer.removeAnalyticsListener(mInfoCollector); //xuameng播放详情
+            releaseDecoderManager();   //xuameng 先解绑动态解码管理器
+            mMediaPlayer.removeAnalyticsListener(mInfoCollector);   //xuameng播放详情
             mMediaPlayer.removeListener(this);
             mMediaPlayer.release();
         }
@@ -105,23 +110,27 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             useSoftDecode = exoDecode;
         }
 
-        // 用自定义 MediaCodecSelector 主要用于 DV → HEVC转换 尽量可以显示出图像
-        MediaCodecSelector mediaCodecSelector =
-                new DvFallbackMediaCodecSelector(useSoftDecode);
-
         // 构建 RendererFactory
         if (useSoftDecode) {
-            mRenderersFactory = new DefaultRenderersFactory(mAppContext)
-                    .setMediaCodecSelector(mediaCodecSelector)  // MediaCodecSelector
-                    .setEnableDecoderFallback(true)
-                    .setExtensionRendererMode(
-                            DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
-                    );
+            // 软解场景 TvRenderersFactory 是自定义的 NextRenderersFactory
+            // xuameng 软解时挂载 DecoderManager，用于播放中动态切换音视频软硬解
+            // xuameng 初始模式取持久化记录，避免重进播放器总是回到自动
+            DecoderMode initVideoMode = loadDecoderMode(HawkConfig.EXO_VIDEO_DECODER_MODE);
+            DecoderMode initAudioMode = loadDecoderMode(HawkConfig.EXO_AUDIO_DECODER_MODE);
+            mDecoderManager = new DecoderManager(initVideoMode, initAudioMode);
+            mRenderersFactory = new TvRenderersFactory(mAppContext)
+                    .setDecoderManager(mDecoderManager);
         } else {
+            // 硬解场景不使用 DecoderManager
+            mDecoderManager = null;
+            // 硬解场景 DefaultRenderersFactory 加 ffmpeg扩展
+            // xuameng 扩展渲染器模式取持久化记录：prefer=扩展软解，off=纯硬解；未存时沿用原 PREFER
             mRenderersFactory = new DefaultRenderersFactory(mAppContext)
                     .setEnableDecoderFallback(true)
                     .setExtensionRendererMode(
-                            DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
+                            isHardExtensionPrefer()
+                                    ? DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+                                    : DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
                     );
         }
 
@@ -138,33 +147,72 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             .setBackBuffer(0, false)
             .build();
 
-        mTrackSelector.setParameters(
-        mTrackSelector.getParameters().buildUpon()
+        mTrackSelector.setParameters(mTrackSelector.getParameters().buildUpon()
             .setPreferredTextLanguages("zh", "chi", "zh-CN", "zh-TW", "en")      // 设置首选字幕语言为中文
             .setPreferredAudioLanguages("zh", "chi", "zh-CN", "zh-TW", "en")     // 设置首选音频语言为中文
-        .build());                         // 必须调用build()完成构建
+            .setTunnelingEnabled(false));   //xuameng解决TCL等电视无图像
 
-        mMediaPlayer = new SimpleExoPlayer.Builder(
-                mAppContext,
-                mRenderersFactory,  // xuameng使用已配置的实例
-                mTrackSelector,
-                new DefaultMediaSourceFactory(mAppContext),
-                mLoadControl,
-                DefaultBandwidthMeter.getSingletonInstance(mAppContext),
-                new DefaultAnalyticsCollector(Clock.DEFAULT))
-                .build();
+        mMediaPlayer = new ExoPlayer.Builder(mAppContext)
+                .setLoadControl(mLoadControl)
+                .setRenderersFactory(mRenderersFactory)
+                .setTrackSelector(mTrackSelector).build();
+
+        // xuameng 软解时绑定动态解码管理器，并对外发布供控制器调用
+        if (mDecoderManager != null) {
+            mDecoderManager.attach(mMediaPlayer);
+            sCurrentDecoderManager = mDecoderManager;
+        } else {
+            sCurrentDecoderManager = null;
+        }
+        sCurrentPlayer = this;   //xuameng 供控制器在切换解码瞬间清空播放详情
+
         setOptions();
         mMediaPlayer.addListener(this);
         attachInfoCollector();      //xuameng播放详情
     }
+
     public DefaultTrackSelector getTrackSelector() {
         return mTrackSelector;
     }
 
-    @Override
-    public void onTracksChanged(@NonNull Tracks tracks) {
-        Player.Listener.super.onTracksChanged(tracks);
-        trackNameProvider = new ExoTrackNameProvider(mAppContext.getResources());
+    /** xuameng 返回当前软解 ExoPlayer 的 DecoderManager，非软解或未初始化时返回 null */
+    public static DecoderManager getCurrentDecoderManager() {
+        return sCurrentDecoderManager;
+    }
+
+    /** xuameng 读取持久化的解码模式，未存或已失效时回退 AUTO */
+    public static DecoderMode loadDecoderMode(String key) {
+        try {
+            Object value = Hawk.get(key, DecoderMode.AUTO.name());
+            return DecoderMode.valueOf(String.valueOf(value));
+        } catch (Exception e) {
+            return DecoderMode.AUTO;
+        }
+    }
+
+    /** xuameng 持久化当前选定的解码模式 */
+    public static void saveDecoderMode(String key, DecoderMode mode) {
+        Hawk.put(key, (mode == null ? DecoderMode.AUTO : mode).name());
+    }
+
+    /** xuameng 硬解场景扩展渲染器模式：纯硬解（不加载 FFmpeg 扩展渲染器） */
+    public static final String EXT_MODE_OFF = "off";
+    /** xuameng 硬解场景扩展渲染器模式：扩展软解（FFmpeg 扩展渲染器优先） */
+    public static final String EXT_MODE_PREFER = "prefer";
+
+    /** xuameng 硬解场景当前是否使用扩展软解（PREFER），未存时沿用原默认 PREFER */
+    public static boolean isHardExtensionPrefer() {
+        try {
+            Object value = Hawk.get(HawkConfig.EXO_HARD_RENDERER_MODE, EXT_MODE_PREFER);
+            return EXT_MODE_PREFER.equals(String.valueOf(value));
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /** xuameng 持久化硬解场景的扩展渲染器模式（true=软解 PREFER，false=硬解 OFF） */
+    public static void saveHardExtensionPrefer(boolean prefer) {
+        Hawk.put(HawkConfig.EXO_HARD_RENDERER_MODE, prefer ? EXT_MODE_PREFER : EXT_MODE_OFF);
     }
 
     @Override
@@ -250,6 +298,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     @Override
     public void release() {
         if (mMediaPlayer != null) {
+            releaseDecoderManager();   //xuameng 解绑动态解码管理器
             mMediaPlayer.removeAnalyticsListener(mInfoCollector);   //xuameng播放详情
             mMediaPlayer.removeListener(this);
             mMediaPlayer.release();
@@ -259,6 +308,44 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
         mIsPreparing = false;
         mSpeedPlaybackParameters = null;
+    }
+
+    // xuameng 解绑并清空动态解码管理器（仅软解时非空），detach 异常不影响播放器释放
+    private void releaseDecoderManager() {
+        if (mDecoderManager != null) {
+            try {
+                mDecoderManager.detach();
+            } catch (Exception ignored) {
+            }
+            mDecoderManager = null;
+        }
+        sCurrentDecoderManager = null;
+        sCurrentPlayer = null;
+    }
+
+    /** xuameng 是否为解码失败类错误（解码器初始化失败/解码器查询失败/解码失败） */
+    private static boolean isDecoderErrorCode(int code) {
+        return code == 4001 || code == 4002 || code == 4003 || code == 5001 || code == 5002;
+    }
+
+    /** xuameng 把手动指定的解码模式回退到 AUTO，并同步更新持久化记录 */
+    private void rollbackDecoderToAuto() {
+        if (mDecoderManager == null) {
+            return;
+        }
+        try {
+            if (mDecoderManager.getVideoMode() != DecoderMode.AUTO) {
+                mDecoderManager.selectVideoDecoder(DecoderMode.AUTO);
+                saveDecoderMode(HawkConfig.EXO_VIDEO_DECODER_MODE, DecoderMode.AUTO);
+            }
+            if (mDecoderManager.getAudioMode() != DecoderMode.AUTO) {
+                mDecoderManager.selectAudioDecoder(DecoderMode.AUTO);
+                saveDecoderMode(HawkConfig.EXO_AUDIO_DECODER_MODE, DecoderMode.AUTO);
+            }
+            Log.e("EXOPLAYER", "decoder error, rollback to AUTO");   //xuameng解码失败回退自动
+        } catch (Exception e) {
+            Log.e("EXOPLAYER", "rollback decoder to AUTO failed: " + e);
+        }
     }
 
     @Override
@@ -276,13 +363,13 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     }
 
     @Override
-    public int getBufferedPercentage() {
-        return mMediaPlayer == null ? 0 : mMediaPlayer.getBufferedPercentage();
+    public int getAudioSessionId() {       //XUAMENG 获取音频ID
+        return mMediaPlayer.getAudioSessionId();
     }
 
     @Override
-    public int getAudioSessionId() {       //XUAMENG 获取音频ID
-        return mMediaPlayer.getAudioSessionId();
+    public int getBufferedPercentage() {
+        return mMediaPlayer == null ? 0 : mMediaPlayer.getBufferedPercentage();
     }
 
     @Override
@@ -308,7 +395,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
     @Override
     public void setLooping(boolean isLooping) {
-       if (mMediaPlayer != null)
+        if (mMediaPlayer != null)
             mMediaPlayer.setRepeatMode(isLooping ? Player.REPEAT_MODE_ALL : Player.REPEAT_MODE_OFF);
     }
 
@@ -341,6 +428,12 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     }
 
     @Override
+    public void onTracksChanged(Tracks tracks) {
+        if (trackNameProvider == null)
+            trackNameProvider = new ExoTrackNameProvider(mAppContext.getResources());
+    }
+
+    @Override
     public void onPlaybackStateChanged(int playbackState) {
         if (mPlayerEventListener == null) return;
         if (mIsPreparing) {
@@ -367,10 +460,28 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     }
 
     @Override
-    public void onPlayerError(PlaybackException error) {
+    public void onPlayerError(@NonNull PlaybackException error) {
         String progressKey = Hawk.get(HawkConfig.EXO_PROGRESS_KEY, "");
         errorCode = error.errorCode;
         Log.e("EXOPLAYER", "" + error.errorCode);      //xuameng音频出错后尝试重播
+
+        // xuameng 动态切换解码失败（解码器初始化/查询/解码失败）时，先回退 AUTO 再重试一次，
+        // 避免因为手动指定了不可用的解码模式而导致整个片源播放失败
+        if (isDecoderErrorCode(errorCode) && mDecoderManager != null
+                && (mDecoderManager.getVideoMode() != DecoderMode.AUTO
+                || mDecoderManager.getAudioMode() != DecoderMode.AUTO)) {
+            rollbackDecoderToAuto();
+            if (mLastUri != null && mMediaPlayer != null) {
+                mRetryCount = 0;
+                mMediaPlayer.stop();
+                mMediaPlayer.clearMediaItems();
+                mIsPreparing = false;
+                setDataSource(mLastUri, mLastHeaders);
+                prepareAsync();
+                start();
+                return;   // 回退后自行重试，不再走外层错误流程
+            }
+        }
 
         if (errorCode == 5001 || errorCode == 5002 || errorCode == 4001 || errorCode == 4002 || errorCode == 4003){
             memory.getInstance(mAppContext).deleteExoTrack(progressKey);   //xuameng删除记忆音轨
@@ -410,13 +521,14 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 mRetryCount = 0;    // 重置重试次数，避免影响下一次播放
             }
         }
+
         if (mPlayerEventListener != null) {
             mPlayerEventListener.onError();
         }
     }
 
     @Override
-    public void onVideoSizeChanged(VideoSize videoSize) {
+    public void onVideoSizeChanged(@NonNull VideoSize videoSize) {
         if (mPlayerEventListener != null) {
             mPlayerEventListener.onVideoSizeChanged(videoSize.width, videoSize.height);
             if (videoSize.unappliedRotationDegrees > 0) {
@@ -665,6 +777,78 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         return mInfoCollector.buildReport(mMediaPlayer, mAppContext);
     }
 
+    /** xuameng：切换视频/音频解码时由控制器调用，重置该轨计数、清空解码器名并清除失败标记。
+     *  静态入口：控制器只持有静态的 DecoderManager，改为静态后可在切换解码的点击处直接调用。
+     *  必须紧挨在 selectVideoDecoder / selectAudioDecoder 之前调用：先把上一次的解码器名清掉，
+     *  使详情立刻脱离旧解码信息，再由新解码器的上报事件（初始化 / 复用评估 / 解码报错）填充。
+     *  只在切换“之前”清空一次是安全的：渲染器停用事件已不再清空详情，不会被时序抹掉。
+     *  源格式 videoFormat / audioFormat 刻意保留：源编码与用哪个解码器无关，保留可避免切换瞬间详情整块变未知。 */
+    public static void resetDecoderInfo(boolean video, boolean audio) {
+        ExoMediaPlayer player = sCurrentPlayer;
+        if (player == null) {
+            return;
+        }
+        if (video) {
+            player.mInfoCollector.resetVideoInfo();
+        }
+        if (audio) {
+            player.mInfoCollector.resetAudioInfo();
+        }
+    }
+
+    /** xuameng 某解码模式实际是否使用 FFmpeg 渲染器。
+     *  nextlib 的 DecoderMode.enables 规则：HARDWARE / SYSTEM / SOFTWARE 一律禁用 FFmpeg 渲染器，
+     *  只有 AUTO / FFMPEG 放行；其中 AUTO 下音频侧 FFmpeg 渲染器优先、视频侧 MediaCodec 渲染器优先，
+     *  所以 AUTO 对音频算 FFmpeg 类、对视频算 MediaCodec 类。 */
+    private static boolean usesFfmpegRenderer(boolean isVideo, DecoderMode mode) {
+        if (mode == DecoderMode.FFMPEG) {
+            return true;
+        }
+        if (mode != DecoderMode.AUTO) {
+            return false;   // HARDWARE / SYSTEM / SOFTWARE：FFmpeg 渲染器被禁用
+        }
+        return !isVideo;    // AUTO：音频走 FFmpeg 渲染器，视频走 MediaCodec 渲染器
+    }
+
+    /** xuameng 判断切换某轨道解码时，该轨道“实际使用的渲染器类别”是否会改变。
+     *  返回 false 表示不会变：nextlib 既不会重建解码器、也不会再次上报解码器事件。
+     *  典型就是音频的 AUTO 与 FFMPEG 互切——两者都使用 FFmpeg 渲染器，requiresMediaCodecRestart 为 false，
+     *  apply 只改 MediaCodec 渲染器的禁用标志，FFmpeg 渲染器启用状态不变，因此没有任何上报事件。
+     *  这种情况下若先清空详情，就会因为再也等不到事件而永久停在“未知”。 */
+    public static boolean willDecoderRendererChange(boolean isVideo, DecoderMode targetMode) {
+        DecoderManager dm = sCurrentDecoderManager;
+        if (dm == null) {
+            return false;   // 无动态解码管理器（硬解分支）不走本逻辑
+        }
+        DecoderMode current = isVideo ? dm.getVideoMode() : dm.getAudioMode();
+        if (current == targetMode) {
+            return false;   // 模式未变：nextlib 的 select 直接 return，不产生任何事件
+        }
+        // 该轨道当前实际在用的解码器模式：运行时状态优先，取不到（尚未上报）时退回当前请求模式推导
+        DecoderMode active = isVideo ? dm.getActiveVideoMode() : dm.getActiveAudioMode();
+        if (active == null) {
+            active = current;
+        }
+        return usesFfmpegRenderer(isVideo, active) != usesFfmpegRenderer(isVideo, targetMode);
+    }
+
+    /** xuameng 切换某轨道解码前调用：仅当本次切换会真正更换该轨道解码器时才清空该轨详情。
+     *  只清“会换”的那一轨：视频切 FFMPEG 会换（清视频详情），音频同时切 AUTO↔FFMPEG 不会换（音频详情保留）。 */
+    public static void resetDecoderInfoBeforeSwitch(boolean isVideo, DecoderMode targetMode) {
+        if (!willDecoderRendererChange(isVideo, targetMode)) {
+            return;
+        }
+        ExoMediaPlayer player = sCurrentPlayer;
+        if (player == null) {
+            return;
+        }
+        if (isVideo) {
+            player.mInfoCollector.resetVideoInfo();
+        } else {
+            player.mInfoCollector.resetAudioInfo();
+        }
+    }
+
     /** xuameng 播放详情采集器 */
     private static class PlaybackInfoCollector implements AnalyticsListener {
 
@@ -682,6 +866,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         private volatile long fpsSampleMs;            //xuameng播放详情：实测帧率上次采样时刻(ms)
         private volatile long fpsSampleFrames;        //xuameng播放详情：实测帧率上次采样时的累计渲染帧数
         private volatile float measuredFps = -1f;     //xuameng播放详情：实测渲染帧率，-1 表示尚未测出
+        private volatile boolean videoCodecFailed;    //xuameng播放详情：视频解码器报错标记，用于区分“未知”与“解码失败”
+        private volatile boolean audioCodecFailed;    //xuameng播放详情：音频解码器报错标记
 
         void reset() {
             videoFormat = null;
@@ -698,16 +884,66 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             fpsSampleFrames = 0;
             renderedFrames = 0;
             measuredFps = -1f;
+            videoCodecFailed = false;
+            audioCodecFailed = false;
+        }
+
+        /** xuameng播放详情：切换视频解码时重置视频轨计数并清空解码器名。
+         *  videoDecoderName 必须清掉：切换到的解码器解不了该视频时，Media3 不一定会派发
+         *  onVideoDecoderInitialized / onVideoCodecError，若保留旧名，详情就会一直停在上一次的解码器。
+         *  清空后：能解 → 由初始化 / 复用上报写入新名；解不了 → 停在“未知”，解码报错则变“解码失败”。
+         *  videoFormat 保留：源编码与解码器无关，保留可避免切换瞬间详情整块变未知。 */
+        void resetVideoInfo() {
+            droppedFrames = 0;
+            frameOffsetUs = 0;
+            frameOffsetFrames = 0;
+            renderedFrames = 0;
+            measuredFps = -1f;
+            fpsSampleMs = 0;
+            fpsSampleFrames = 0;
+            videoDecoderName = null;
+            videoCodecFailed = false;
+        }
+
+        /** xuameng播放详情：切换音频解码时重置音频轨计数并清空解码器名（原因同视频轨）。
+         *  audioFormat 保留：源编码 / 声道 / 采样率与解码器无关，保留可避免详情整块变未知。 */
+        void resetAudioInfo() {
+            audioUnderruns = 0;
+            audioBufferMs = -1L;
+            audioBufferBytes = 0;
+            audioDecoderName = null;
+            audioCodecFailed = false;
         }
 
         @Override
         public void onVideoInputFormatChanged(EventTime eventTime, Format format, DecoderReuseEvaluation reuseEvaluation) {
             videoFormat = format;
+            // xuameng播放详情：切换解码命中“解码器复用”时，Media3 不会再回调 onVideoDecoderInitialized，
+            // 解码器名只在这里由 reuseEvaluation 给出；不取就会一直停在上一次的解码器上。
+            if (reuseEvaluation != null && reuseEvaluation.result != DecoderReuseEvaluation.REUSE_RESULT_NO) {
+                videoDecoderName = reuseEvaluation.decoderName;
+                videoCodecFailed = false;
+            }
         }
 
         @Override
         public void onVideoDecoderInitialized(EventTime eventTime, String decoderName, long initializedTimestampMs, long initializationDurationMs) {
             videoDecoderName = decoderName;
+            videoCodecFailed = false;
+        }
+
+        // xuameng播放详情：这里不再覆写 onVideoDisabled。
+        // 原因：ExoPlayer 切换解码时按渲染器顺序处理——索引小的新渲染器先 enable 并上报格式/解码器名，
+        // 索引大的旧渲染器后 disable；若在停用回调里清空，会把新渲染器刚写入的信息一并抹掉。
+        // 而当旧渲染器（如 FFmpeg）是被持续启用的那条时，不会再有格式事件来填充，详情就会永久变空白。
+        // 源格式与解码器名因此改为“只由真实事件驱动”：格式随输入格式变化更新，解码器名随初始化/复用更新、
+        // 随解码报错（onVideoCodecError / onAudioCodecError）清空并标记失败。
+
+        /** xuameng播放详情：视频解码器报错（当前选中的解码解不了该视频）时清掉解码器名并标记失败 */
+        @Override
+        public void onVideoCodecError(EventTime eventTime, Exception videoCodecError) {
+            videoCodecFailed = true;
+            videoDecoderName = null;
         }
 
         @Override
@@ -729,11 +965,24 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         @Override
         public void onAudioInputFormatChanged(EventTime eventTime, Format format, DecoderReuseEvaluation reuseEvaluation) {
             audioFormat = format;
+            // xuameng播放详情：同上，音频命中解码器复用时也要靠这里更新解码器名
+            if (reuseEvaluation != null && reuseEvaluation.result != DecoderReuseEvaluation.REUSE_RESULT_NO) {
+                audioDecoderName = reuseEvaluation.decoderName;
+                audioCodecFailed = false;
+            }
         }
 
         @Override
         public void onAudioDecoderInitialized(EventTime eventTime, String decoderName, long initializedTimestampMs, long initializationDurationMs) {
             audioDecoderName = decoderName;
+            audioCodecFailed = false;
+        }
+
+        /** xuameng播放详情：音频解码器报错（当前选中的解码解不了该音频）时清掉解码器名并标记失败 */
+        @Override
+        public void onAudioCodecError(EventTime eventTime, Exception audioCodecError) {
+            audioCodecFailed = true;
+            audioDecoderName = null;
         }
 
         // xuameng播放详情：音频欠载(underrun)。ExoPlayer 不对音频统计“丢帧”，
@@ -770,7 +1019,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 sb.append("  源色彩: ").append(colorDesc(vf)).append('\n');
             }
 
-            sb.append("  解码器: ").append(str(videoDecoderName));
+            sb.append("  解码器: ").append(decoderNameDesc(videoDecoderName, videoCodecFailed));
             String vType = decoderType(videoDecoderName);
             if (!empty(vType)) {
                 sb.append(" (").append(vType).append(')');
@@ -830,7 +1079,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             }
             sb.append('\n');
 
-            sb.append("  解码器: ").append(str(audioDecoderName));
+            sb.append("  解码器: ").append(decoderNameDesc(audioDecoderName, audioCodecFailed));
             String aType = decoderType(audioDecoderName);
             if (!empty(aType)) {
                 sb.append(" (").append(aType).append(')');
@@ -930,12 +1179,21 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             if (tracks == null) {
                 return null;
             }
+            // 优先取该类型里已被选中的分组；切换解码的瞬间渲染器可能正被启用/停用、
+            // 分组暂未标记选中，此时退回该类型里第一个有格式的分组，避免详情因一时没选中而整块变未知。
+            Format fallback = null;
             for (Tracks.Group group : tracks.getGroups()) {
-                if (group.getType() == trackType && group.isSelected() && group.length > 0) {
+                if (group.getType() != trackType || group.length <= 0) {
+                    continue;
+                }
+                if (group.isSelected()) {
                     return group.getTrackFormat(0);
                 }
+                if (fallback == null) {
+                    fallback = group.getTrackFormat(0);
+                }
             }
-            return null;
+            return fallback;
         }
 
         private static boolean empty(String s) {
@@ -944,6 +1202,14 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
         private static String str(String s) {
             return empty(s) ? "未知" : s;
+        }
+
+        /** xuameng播放详情：解码器名。名称为空时按是否报错区分“未知/解码失败”，切换解码后立即反映 */
+        private static String decoderNameDesc(String name, boolean failed) {
+            if (!empty(name)) {
+                return name;
+            }
+            return failed ? "解码失败" : "未知";
         }
 
         /** 从 codec 字符串解析杜比视界 profile，非 DV 返回 -1。形如 dvhe.05.06 / dvh1.08.07 */
@@ -979,17 +1245,14 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         }
 
         /**
-         * 位深：本工程依赖的是旧版 ExoPlayer 2（com.google.android.exoplayer2），它的 ColorInfo
-         * 只有 colorSpace / colorRange / colorTransfer / hdrStaticInfo，没有 Media3 才有的
-         * lumaBitdepth / chromaBitdepth 字段，所以这里改用传输特性推断（PQ=ST2084、HLG 均为 10bit），
-         * 推断不出位深时再往下按 codec 串取。注意 Format 本身没有 profile 字段，不能用 f.profile 判断。
+         * 位深：优先用 Media3 已解析出的 luma/chroma 位深（Format.colorInfo.lumaBitdepth，
+         * 取不到时再从 codec 串推断）。注意 Format 本身没有 profile 字段，所以不能用 f.profile 判断。
          */
         private static String bitDepth(Format f) {
-            if (f != null && f.colorInfo != null) {
-                int transfer = f.colorInfo.colorTransfer;
-                if (transfer == XU_COLOR_TRANSFER_ST2084 || transfer == XU_COLOR_TRANSFER_HLG) {
-                    return "10/10 bit (luma/chroma)";
-                }
+            if (f.colorInfo != null && f.colorInfo.lumaBitdepth > 0) {
+                int luma = f.colorInfo.lumaBitdepth;
+                int chroma = f.colorInfo.chromaBitdepth;
+                return chroma > 0 ? (luma + "/" + chroma + " bit (luma/chroma)") : (luma + " bit");
             }
             String mime = f.sampleMimeType == null ? "" : f.sampleMimeType.toLowerCase(Locale.US);
             String codecs = f.codecs == null ? "" : f.codecs.trim().toLowerCase(Locale.US);
