@@ -59,7 +59,7 @@
         android:layout_width="fill_parent"
         android:layout_height="wrap_content"
         android:text=""/>
-    <androidx.media3.ui.SubtitleView
+    <com.google.android.exoplayer2.ui.SubtitleView
         android:id="@+id/exo_subtitle_view"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
@@ -392,7 +392,6 @@
                     android:background="@drawable/button_dialog_main_1"
                     android:padding="@dimen/vs_10"
                     android:focusable="true"
-                    android:visibility="gone"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginRight="@dimen/vs_5"
@@ -406,39 +405,10 @@
                     android:background="@drawable/button_dialog_main_1"
                     android:padding="@dimen/vs_10"
                     android:focusable="true"
-                    android:visibility="gone"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginRight="@dimen/vs_5"
                     android:text="硬解码"
-                    android:singleLine="true"
-                    android:layout_marginEnd="@dimen/vs_5"/>
-                <TextView
-                    android:textSize="@dimen/ts_20"
-                    android:textColor="@android:color/white"
-                    android:id="@+id/play_video_decode"
-                    android:background="@drawable/button_dialog_main_1"
-                    android:padding="@dimen/vs_10"
-                    android:focusable="true"
-                    android:visibility="gone"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginRight="@dimen/vs_5"
-                    android:text="视频解码"
-                    android:singleLine="true"
-                    android:layout_marginEnd="@dimen/vs_5"/>
-                <TextView
-                    android:textSize="@dimen/ts_20"
-                    android:textColor="@android:color/white"
-                    android:id="@+id/play_audio_decode"
-                    android:background="@drawable/button_dialog_main_1"
-                    android:padding="@dimen/vs_10"
-                    android:focusable="true"
-                    android:visibility="gone"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginRight="@dimen/vs_5"
-                    android:text="音频解码"
                     android:singleLine="true"
                     android:layout_marginEnd="@dimen/vs_5"/>
                 <TextView
