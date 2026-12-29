@@ -777,8 +777,10 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         return mInfoCollector.buildReport(mMediaPlayer, mAppContext);
     }
 
-    /** xuameng：切换视频/音频解码时调用，立即清空详情缓存，避免详情停留在此前的解码信息。
-     *  静态入口：控制器只持有静态的 DecoderManager，改为静态后可在切换解码的点击处直接调用。 */
+    /** xuameng：切换视频/音频解码时由控制器调用，重置该轨的解码计数与失败标记。
+     *  静态入口：控制器只持有静态的 DecoderManager，改为静态后可在切换解码的点击处直接调用。
+     *  注意：只重置计数，不清空源格式与解码器名——二者由真实事件驱动更新；
+     *  若在此处清空，遇到“旧渲染器停用事件晚于新渲染器上报”的时序时会把新信息一并抹掉，详情会永久变空白。 */
     public static void resetDecoderInfo(boolean video, boolean audio) {
         ExoMediaPlayer player = sCurrentPlayer;
         if (player == null) {
@@ -831,10 +833,10 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             audioCodecFailed = false;
         }
 
-        /** xuameng播放详情：切换视频解码后清空视频轨缓存，等新解码器重新上报，避免停留在旧解码信息 */
+        /** xuameng播放详情：切换视频解码时重置视频轨计数。
+         *  刻意只重置计数，保留 videoFormat 与 videoDecoderName：换解码器不改变片源编码，
+         *  源格式由 onVideoInputFormatChanged 更新、解码器名由初始化/复用上报更新、解码报错时清空。 */
         void resetVideoInfo() {
-            videoFormat = null;
-            videoDecoderName = null;
             droppedFrames = 0;
             frameOffsetUs = 0;
             frameOffsetFrames = 0;
@@ -845,10 +847,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             videoCodecFailed = false;
         }
 
-        /** xuameng播放详情：切换音频解码后清空音频轨缓存，等新解码器重新上报 */
+        /** xuameng播放详情：切换音频解码时重置音频轨计数（源格式与解码器名保留，原因同视频轨） */
         void resetAudioInfo() {
-            audioFormat = null;
-            audioDecoderName = null;
             audioUnderruns = 0;
             audioBufferMs = -1L;
             audioBufferBytes = 0;
@@ -872,11 +872,12 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             videoCodecFailed = false;
         }
 
-        /** xuameng播放详情：视频渲染器停用（切换解码 / 停止）时清空视频轨详情，避免停留在上一次的解码信息 */
-        @Override
-        public void onVideoDisabled(EventTime eventTime, DecoderCounters decoderCounters) {
-            resetVideoInfo();
-        }
+        // xuameng播放详情：这里不再覆写 onVideoDisabled。
+        // 原因：ExoPlayer 切换解码时按渲染器顺序处理——索引小的新渲染器先 enable 并上报格式/解码器名，
+        // 索引大的旧渲染器后 disable；若在停用回调里清空，会把新渲染器刚写入的信息一并抹掉。
+        // 而当旧渲染器（如 FFmpeg）是被持续启用的那条时，不会再有格式事件来填充，详情就会永久变空白。
+        // 源格式与解码器名因此改为“只由真实事件驱动”：格式随输入格式变化更新，解码器名随初始化/复用更新、
+        // 随解码报错（onVideoCodecError / onAudioCodecError）清空并标记失败。
 
         /** xuameng播放详情：视频解码器报错（当前选中的解码解不了该视频）时清掉解码器名并标记失败 */
         @Override
@@ -915,12 +916,6 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         public void onAudioDecoderInitialized(EventTime eventTime, String decoderName, long initializedTimestampMs, long initializationDurationMs) {
             audioDecoderName = decoderName;
             audioCodecFailed = false;
-        }
-
-        /** xuameng播放详情：音频渲染器停用（切换解码 / 停止）时清空音频轨详情 */
-        @Override
-        public void onAudioDisabled(EventTime eventTime, DecoderCounters decoderCounters) {
-            resetAudioInfo();
         }
 
         /** xuameng播放详情：音频解码器报错（当前选中的解码解不了该音频）时清掉解码器名并标记失败 */
@@ -1124,12 +1119,21 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             if (tracks == null) {
                 return null;
             }
+            // 优先取该类型里已被选中的分组；切换解码的瞬间渲染器可能正被启用/停用、
+            // 分组暂未标记选中，此时退回该类型里第一个有格式的分组，避免详情因一时没选中而整块变未知。
+            Format fallback = null;
             for (Tracks.Group group : tracks.getGroups()) {
-                if (group.getType() == trackType && group.isSelected() && group.length > 0) {
+                if (group.getType() != trackType || group.length <= 0) {
+                    continue;
+                }
+                if (group.isSelected()) {
                     return group.getTrackFormat(0);
                 }
+                if (fallback == null) {
+                    fallback = group.getTrackFormat(0);
+                }
             }
-            return null;
+            return fallback;
         }
 
         private static boolean empty(String s) {
