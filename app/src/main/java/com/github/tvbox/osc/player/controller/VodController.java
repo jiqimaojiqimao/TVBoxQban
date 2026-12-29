@@ -2051,7 +2051,7 @@ public class VodController extends BaseController {
         modes.add(1);   // 软件解码 -> EXTENSION_RENDERER_MODE_PREFER（FFmpeg 扩展优先）
         int defaultPos = ExoMediaPlayer.isHardExtensionPrefer() ? 1 : 0;
         SelectDialog<Integer> dialog = new SelectDialog<>(mActivity);
-        dialog.setTip("请选择EXO解码方式");
+        dialog.setTip("请选择音频解码方式");
         dialog.setAdapter(new SelectDialogAdapter.SelectDialogInterface<Integer>() {
             @Override
             public void click(Integer value, int pos) {
