@@ -1956,11 +1956,11 @@ public class VodController extends BaseController {
                 mPlayerEXOBtn.setText(exoCode ? "软解码" : "硬解码");  //xuameng EXO解码
             }
             mPlayerEXOBtn.setVisibility(playerType == 2 ? VISIBLE : GONE);  //xuameng EXO解码
-            // xuameng 仅 EXO + 软解 时显示视频/音频软硬解切换按钮
+            // xuameng EXO：软解时显示视频/音频切换按钮；硬解时只显示音频按钮（走扩展渲染器模式）
             boolean exoSoftDecode = (exoSelect == 2) || (exoSelect == 0 && exoCode);
-            int decodeSwitchVisibility = (playerType == 2 && exoSoftDecode) ? VISIBLE : GONE;
-            mVideoDecodeBtn.setVisibility(decodeSwitchVisibility);
-            mAudioDecodeBtn.setVisibility(decodeSwitchVisibility);
+            boolean isExo = (playerType == 2);
+            mVideoDecodeBtn.setVisibility((isExo && exoSoftDecode) ? VISIBLE : GONE);
+            mAudioDecodeBtn.setVisibility(isExo ? VISIBLE : GONE);
         } catch (JSONException e) {
             e.printStackTrace();
         }
@@ -1970,6 +1970,8 @@ public class VodController extends BaseController {
     private void showDecoderSelectDialog(final boolean isVideo) {
         final DecoderManager decoderManager = ExoMediaPlayer.getCurrentDecoderManager();
         if (decoderManager == null) {
+            // xuameng 硬解场景没有 DecoderManager，改走扩展渲染器模式对话框（选择后需重播生效）
+            showHardDecoderSelectDialog();
             return;
         }
         final ArrayList<DecoderMode> modes = new ArrayList<>();
@@ -2031,20 +2033,59 @@ public class VodController extends BaseController {
         dialog.show();
     }
 
+    // xuameng 硬解场景弹窗：在扩展渲染器模式「软件解码(PREFER)/硬件解码(OFF)」之间切换，
+    // 切换后写入 Hawk 持久化并重播一次才生效（DefaultRenderersFactory 的模式在 build 时固定）
+    private void showHardDecoderSelectDialog() {
+        final ArrayList<Integer> modes = new ArrayList<>();
+        modes.add(0);   // 硬件解码 -> EXTENSION_RENDERER_MODE_OFF（不加载 FFmpeg 扩展）
+        modes.add(1);   // 软件解码 -> EXTENSION_RENDERER_MODE_PREFER（FFmpeg 扩展优先）
+        int defaultPos = ExoMediaPlayer.isHardExtensionPrefer() ? 1 : 0;
+        SelectDialog<Integer> dialog = new SelectDialog<>(mActivity);
+        dialog.setTip("请选择EXO解码方式");
+        dialog.setAdapter(new SelectDialogAdapter.SelectDialogInterface<Integer>() {
+            @Override
+            public void click(Integer value, int pos) {
+                dialog.cancel();
+                boolean prefer = (value != null && value == 1);
+                ExoMediaPlayer.saveHardExtensionPrefer(prefer);   // xuameng 持久化硬解解码方式
+                // xuameng 扩展渲染器模式改动后必须重播一次才会生效
+                if (listener != null) {
+                    listener.replay(false);
+                }
+            }
+
+            @Override
+            public String getDisplay(Integer value) {
+                return (value != null && value == 1) ? "软件解码" : "硬件解码";
+            }
+        }, new DiffUtil.ItemCallback<Integer>() {
+            @Override
+            public boolean areItemsTheSame(@NonNull @NotNull Integer oldItem, @NonNull @NotNull Integer newItem) {
+                return oldItem.intValue() == newItem.intValue();
+            }
+
+            @Override
+            public boolean areContentsTheSame(@NonNull @NotNull Integer oldItem, @NonNull @NotNull Integer newItem) {
+                return oldItem.intValue() == newItem.intValue();
+            }
+        }, modes, defaultPos);
+        dialog.show();
+    }
+
     // xuameng 解码方式显示名
     private String getDecoderModeName(DecoderMode mode) {
         switch (mode) {
             case HARDWARE:
-                return "硬解";
+                return "硬件解码";
             case SYSTEM:
                 return "系统解码";
             case SOFTWARE:
                 return "系统软解";
             case FFMPEG:
-                return "软解(FFmpeg)";
+                return "扩展软解";
             case AUTO:
             default:
-                return "自动";
+                return "自动解码";
         }
     }
 
