@@ -123,10 +123,13 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             // 硬解场景不使用 DecoderManager
             mDecoderManager = null;
             // 硬解场景 DefaultRenderersFactory 加 ffmpeg扩展
+            // xuameng 扩展渲染器模式取持久化记录：prefer=扩展软解，off=纯硬解；未存时沿用原 PREFER
             mRenderersFactory = new DefaultRenderersFactory(mAppContext)
                     .setEnableDecoderFallback(true)
                     .setExtensionRendererMode(
-                            DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+                            isHardExtensionPrefer()
+                                    ? DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER
+                                    : DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
                     );
         }
 
@@ -188,6 +191,26 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     /** xuameng 持久化当前选定的解码模式 */
     public static void saveDecoderMode(String key, DecoderMode mode) {
         Hawk.put(key, (mode == null ? DecoderMode.AUTO : mode).name());
+    }
+
+    /** xuameng 硬解场景扩展渲染器模式：纯硬解（不加载 FFmpeg 扩展渲染器） */
+    public static final String EXT_MODE_OFF = "off";
+    /** xuameng 硬解场景扩展渲染器模式：扩展软解（FFmpeg 扩展渲染器优先） */
+    public static final String EXT_MODE_PREFER = "prefer";
+
+    /** xuameng 硬解场景当前是否使用扩展软解（PREFER），未存时沿用原默认 PREFER */
+    public static boolean isHardExtensionPrefer() {
+        try {
+            Object value = Hawk.get(HawkConfig.EXO_HARD_RENDERER_MODE, EXT_MODE_PREFER);
+            return EXT_MODE_PREFER.equals(String.valueOf(value));
+        } catch (Exception e) {
+            return true;
+        }
+    }
+
+    /** xuameng 持久化硬解场景的扩展渲染器模式（true=软解 PREFER，false=硬解 OFF） */
+    public static void saveHardExtensionPrefer(boolean prefer) {
+        Hawk.put(HawkConfig.EXO_HARD_RENDERER_MODE, prefer ? EXT_MODE_PREFER : EXT_MODE_OFF);
     }
 
     @Override
@@ -299,7 +322,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
     /** xuameng 是否为解码失败类错误（解码器初始化失败/解码器查询失败/解码失败） */
     private static boolean isDecoderErrorCode(int code) {
-        return code == 4001 || code == 4002 || code == 4003;
+        return code == 4001 || code == 4002 || code == 4003 || code == 5001 || code == 5002;
     }
 
     /** xuameng 把手动指定的解码模式回退到 AUTO，并同步更新持久化记录 */
