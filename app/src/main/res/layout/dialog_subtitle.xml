@@ -161,7 +161,7 @@
                     android:shadowDy="1.0"
                     android:shadowRadius="2.0"/>
                 <LinearLayout
-                    android:gravity="center_vertical|right"
+                    android:gravity="center"
                     android:layout_gravity="center"
                     android:orientation="horizontal"
                     android:layout_width="0dp"
@@ -169,10 +169,9 @@
                     android:layout_weight="1.0">
                     <View
                         android:id="@+id/subtitleStyleColorView"
-                        android:layout_width="@dimen/vs_30"
-                        android:layout_height="@dimen/vs_30"
+                        android:layout_width="@dimen/vs_35"
+                        android:layout_height="@dimen/vs_35"
                         android:layout_gravity="center_vertical"
-                        android:layout_marginRight="@dimen/vs_15"
                         android:background="@color/color_02F8E1"
                         android:clickable="false"
                         android:focusable="false"/>
