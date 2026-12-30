@@ -181,7 +181,7 @@ public class LivePlayActivity extends BaseActivity {
     private Handler mHandler = new Handler();
     private TextView tvMediaInfo;  //xuameng 播放详情
     private boolean mediaInfoShowing = Hawk.get(HawkConfig.LIVE_MEDIA_INFO_SHOW, false);  //xuameng 是否显示播放详情
-    /** xuameng 播放详情：每秒刷新一次浮层文本，内容与点播端 PlayFragment 完全一致。 */
+    /** xuameng 播放详情：每秒刷新一次文本，内容与点播端 PlayFragment 完全一致。 */
     private final Runnable mMediaInfoRun = new Runnable() {
         @Override
         public void run() {
@@ -339,7 +339,7 @@ public class LivePlayActivity extends BaseActivity {
         iv_circle_bg_xu = (ImageView) findViewById(R.id.iv_circle_bg_xu); //xuameng音乐播放时图标
         MxuamengMusic = (ImageView) findViewById(R.id.xuamengMusic); //xuameng播放音乐背景
         customVisualizer = findViewById(R.id.visualizer_view);  //xuameng播放音乐柱状图
-        tvMediaInfo = (TextView) findViewById(R.id.tv_media_info);  //xuameng播放详情浮层
+        tvMediaInfo = (TextView) findViewById(R.id.tv_media_info);  //xuameng播放详情
         applyMediaInfoVisibility();  //xuameng 播放详情：按持久化开关还原显示状态并启动每秒刷新
         divEpg = (LinearLayout) findViewById(R.id.divEPG);
         //右上角图片旋转
@@ -1721,6 +1721,7 @@ public class LivePlayActivity extends BaseActivity {
         simSlideOffset = 0; //XUAMENG重要,换视频时重新记录进度
         if(liveChannelHeader()!=null)LOG.i("echo-"+liveChannelHeader().toString());
         mVideoView.setUrl(currentLiveChannelItem.getUrl(),liveChannelHeader());
+        playUrl = currentLiveChannelItem.getUrl();
         mVideoView.start();
         if(iv_Play_Xu.getVisibility() == View.VISIBLE) {
             iv_Play_Xu.setVisibility(View.GONE); //回看暂停图标
@@ -3320,7 +3321,7 @@ public class LivePlayActivity extends BaseActivity {
 
     // ==================== xuameng 播放详情（直播） ====================
 
-    /** xuameng 播放详情：按持久化开关决定浮层显隐，并启停每秒刷新。 */
+    /** xuameng 播放详情：按持久化开关决定显隐，并启停每秒刷新。 */
     private void applyMediaInfoVisibility() {
         if (tvMediaInfo == null) return;
         tvMediaInfo.setVisibility(mediaInfoShowing ? View.VISIBLE : View.GONE);
@@ -3339,7 +3340,7 @@ public class LivePlayActivity extends BaseActivity {
         applyMediaInfoVisibility();
     }
 
-    // ===== xuameng 播放详情文本：直播浮层每秒刷新一次，按「文件 / 系统 / 显示 / 视频 / 音频」分组 =====
+    // ===== xuameng 播放详情文本：直播每秒刷新一次，按「文件 / 系统 / 显示 / 视频 / 音频」分组 =====
     private String buildLivePlaybackInfoText() {
         StringBuilder sb = new StringBuilder();
         AbstractPlayer mp = (mVideoView == null) ? null : mVideoView.getMediaPlayer();
@@ -3486,7 +3487,7 @@ public class LivePlayActivity extends BaseActivity {
     }
 
     // ===== xuameng 播放详情：系统占用率（CPU / 内存 / GPU）=====
-    // 节点读不到（SELinux 限制或机型无该节点）时一律回显“不可读”，不影响浮层其它内容
+    // 节点读不到（SELinux 限制或机型无该节点）时一律回显“不可读”，不影响其它内容
     private static class SystemStats {
 
         private static long sLastCpuTotal = -1L;
