@@ -33,7 +33,7 @@ import androidx.media3.ui.PlayerView;
 import androidx.media3.ui.SubtitleView;   //xuameng用于显示字幕
 import androidx.media3.common.text.Cue;   //xuameng用于显示字幕
 import androidx.media3.ui.CaptionStyleCompat;
-import android.graphics.Color;
+import android.graphics.Color;    //xuameng用于显示字幕
 import android.graphics.Bitmap;   //xuameng位图(PGS)字幕染色
 import android.graphics.Canvas;   //xuameng位图(PGS)字幕染色
 import android.graphics.Paint;    //xuameng位图(PGS)字幕染色
