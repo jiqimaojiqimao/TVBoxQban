@@ -12,7 +12,7 @@ import com.orhanobut.hawk.Hawk;
 
 public class SubtitleHelper {
 
-    // xuameng 字幕颜色色板（与 PlayFragment.subtitleColors 完全一致，两处需保持同步）
+    // xuameng 字幕颜色色板（全局唯一来源：PlayFragment.subtitleColors 直接引用本数组，不再另存一份）
     public static final int[] TEXT_STYLE_COLORS = {
             0xFFFFFFFF, // 白色
             0xFF02F8E1, // 青色
