@@ -34,10 +34,6 @@ public class SubtitleDialog extends BaseDialog {
     private TextView subtitlePosDown;
     private TextView subtitlePosText;
     private TextView subtitlePosUp;
-    private TextView subtitleSizeDefault;
-    private TextView subtitleStyleDefault;
-    private TextView subtitlePosDefault;
-    private View subtitleColorView;                 // xuameng 颜色方块 显示当前选中颜色
 
     private SearchSubtitleListener mSearchSubtitleListener;
     private LocalFileChooserListener mLocalFileChooserListener;
@@ -69,22 +65,10 @@ public class SubtitleDialog extends BaseDialog {
         subtitlePosDown = findViewById(R.id.subtitlePosDown);
         subtitlePosText = findViewById(R.id.subtitlePosText);
         subtitlePosUp = findViewById(R.id.subtitlePosUp);
-        subtitleSizeDefault = findViewById(R.id.subtitleSizeDefault);
-        subtitleStyleDefault = findViewById(R.id.subtitleStyleDefault);
-        subtitlePosDefault = findViewById(R.id.subtitlePosDefault);
-        subtitleColorView = findViewById(R.id.subtitleStyleColorView);
 
 
         // xuameng读取保存的样式 字幕颜色信息
         currentStyle = SubtitleHelper.getTextStyle();
-
-        // xuameng 颜色方块 显示当前选中颜色
-        int[] styleColorList = SubtitleHelper.TEXT_STYLE_COLORS;
-        int initStyle = currentStyle;
-        if (initStyle < 0 || initStyle >= styleColorList.length) {
-            initStyle = SubtitleHelper.DEFAULT_TEXT_STYLE;
-        }
-        subtitleColorView.setBackgroundColor(styleColorList[initStyle]);
 
         selectLocal.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -194,8 +178,7 @@ public class SubtitleDialog extends BaseDialog {
         subtitleStyleOne.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                int colorCount = SubtitleHelper.TEXT_STYLE_COLORS.length; // xuameng 颜色总数按色板取
-                currentStyle = (currentStyle - 1 + colorCount) % colorCount;  // xuameng字幕颜色信息 上一个颜色
+                currentStyle = (currentStyle - 1 + 10) % 10;  // xuameng字幕颜色信息 10是颜色总数 上一个颜色
                 //dismiss();
                 mSubtitleViewListener.setTextStyle(currentStyle);
                 SubtitleHelper.setTextStyle(currentStyle);  // 保存样式 xuameng字幕颜色信息
@@ -205,8 +188,7 @@ public class SubtitleDialog extends BaseDialog {
         subtitleStyleTwo.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                int colorCount = SubtitleHelper.TEXT_STYLE_COLORS.length; // xuameng 颜色总数按色板取
-                currentStyle = (currentStyle + 1) % colorCount; // xuameng字幕颜色信息 下一个颜色
+                currentStyle = (currentStyle + 1) % 10; // xuameng字幕颜色信息 10是颜色总数 下一个颜色
                 //dismiss();
                 mSubtitleViewListener.setTextStyle(currentStyle);
                 SubtitleHelper.setTextStyle(currentStyle);  // xuameng字幕颜色信息 保存样式
@@ -239,45 +221,6 @@ public class SubtitleDialog extends BaseDialog {
                 mSubtitleViewListener.setSubtitleOffset(cur);
             }
         });
-
-        // xuameng 字号恢复默认
-        if (subtitleSizeDefault != null) {
-            subtitleSizeDefault.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    FastClickCheckUtil.check(view);
-                    int size = SubtitleHelper.DEFAULT_TEXT_SIZE;
-                    subtitleSizeText.setText(Integer.toString(size));
-                    SubtitleHelper.setTextSize(size);
-                    mSubtitleViewListener.setTextSize(size);
-                }
-            });
-        }
-
-        // xuameng 字幕颜色恢复默认
-        if (subtitleStyleDefault != null) {
-            subtitleStyleDefault.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    FastClickCheckUtil.check(view);
-                    mSubtitleViewListener.setTextStyleDefault();
-                }
-            });
-        }
-
-        // xuameng 字幕位置恢复默认
-        if (subtitlePosDefault != null) {
-            subtitlePosDefault.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View view) {
-                    FastClickCheckUtil.check(view);
-                    int offset = SubtitleHelper.DEFAULT_TEXT_OFFSET;
-                    subtitlePosText.setText(Integer.toString(offset));
-                    SubtitleHelper.setTextOffset(offset);
-                    mSubtitleViewListener.setSubtitleOffset(offset);
-                }
-            });
-        }
     }
 
     public void setLocalFileChooserListener(LocalFileChooserListener localFileChooserListener) {
@@ -305,20 +248,13 @@ public class SubtitleDialog extends BaseDialog {
         void setSubtitleDelay(int milliseconds);
         void selectInternalSubtitle();
         void setTextStyle(int style);
-        void setTextStyleDefault();                  // xuameng 字幕颜色恢复默认
         void setSubtitleOffset(int offset);      // xuameng 字幕上下移动
     }
 
     public void updateStyleButtons(int selectedStyle, int[] subtitleColors) {  //xuameng更新 subtitleDialog中字幕按键颜色
         if (selectedStyle >= 0 && selectedStyle < subtitleColors.length) {
-            int colorCount = subtitleColors.length;
-            int prevStyle = (selectedStyle - 1 + colorCount) % colorCount;   // xuameng 上个颜色
-            int nextStyle = (selectedStyle + 1) % colorCount;                // xuameng 下个颜色
-            subtitleStyleOne.setTextColor(subtitleColors[prevStyle]);        // xuameng 按钮显示“上个颜色”
-            subtitleStyleTwo.setTextColor(subtitleColors[nextStyle]);        // xuameng 按钮显示“下个颜色”
-            if (subtitleColorView != null) {
-                subtitleColorView.setBackgroundColor(subtitleColors[selectedStyle]); // xuameng 同步颜色方块（当前颜色）
-            }
+            subtitleStyleOne.setTextColor(subtitleColors[selectedStyle]);
+            subtitleStyleTwo.setTextColor(subtitleColors[(selectedStyle + 1) % subtitleColors.length]);
             currentStyle = selectedStyle; // xuameng更新当前样式
         }
     }
