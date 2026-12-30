@@ -115,7 +115,7 @@
                         android:focusable="true"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginRight="@dimen/vs_10"
+                        android:layout_marginRight="@dimen/vs_15"
                         android:text="默认"
                         android:maxLines="1"/>
                 </LinearLayout>
@@ -154,7 +154,7 @@
                     android:focusable="true"
                     android:layout_width="@dimen/vs_170"
                     android:layout_height="wrap_content"
-                    android:text="当前颜色"
+                    android:text="上个颜色"
                     android:maxLines="1"
                     android:shadowColor="@color/color_CC000000"
                     android:shadowDx="1.0"
@@ -167,6 +167,15 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1.0">
+                    <View
+                        android:id="@+id/subtitleStyleColorView"
+                        android:layout_width="@dimen/vs_30"
+                        android:layout_height="@dimen/vs_30"
+                        android:layout_gravity="center_vertical"
+                        android:layout_marginRight="@dimen/vs_15"
+                        android:background="@color/color_02F8E1"
+                        android:clickable="false"
+                        android:focusable="false"/>
                     <TextView
                         android:textSize="@dimen/ts_20"
                         android:textColor="@color/color_FFFFFF"
@@ -181,7 +190,7 @@
                         android:focusable="true"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginRight="@dimen/vs_10"
+                        android:layout_marginRight="@dimen/vs_15"
                         android:text="默认"
                         android:maxLines="1"/>
                 </LinearLayout>
@@ -198,7 +207,7 @@
                     android:focusable="true"
                     android:layout_width="@dimen/vs_170"
                     android:layout_height="wrap_content"
-                    android:text="选择颜色"
+                    android:text="下个颜色"
                     android:maxLines="1"
                     android:shadowColor="@color/color_CC000000"
                     android:shadowDx="1.0"
@@ -259,8 +268,7 @@
                         android:focusable="true"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginLeft="@dimen/vs_10"
-                        android:layout_marginRight="@dimen/vs_10"
+                        android:layout_marginRight="@dimen/vs_15"
                         android:text="默认"
                         android:maxLines="1"/>
                 </LinearLayout>
