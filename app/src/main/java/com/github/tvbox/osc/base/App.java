@@ -131,8 +131,8 @@ public class App extends Application {
         putDefault(HawkConfig.MEDIA_INFO_SHOW, false);      //xuameng点播详情默认关闭
         putDefault(HawkConfig.LIVE_MEDIA_INFO_SHOW, false);      //xuameng直播详情默认关闭
         putDefault(HawkConfig.EXO_HARD_RENDERER_MODE, "prefer");      //xuameng exo硬解时音频默认走FFMPEG
-        putDefault(HawkConfig.EXO_VIDEO_DECODER_MODE, "DecoderMode.AUTO");      //xuameng exo软解时视频默认走AUTO
-        putDefault(HawkConfig.EXO_AUDIO_DECODER_MODE, "DecoderMode.AUTO");      //xuameng exo软解时音频默认走AUTO
+        putDefault(HawkConfig.EXO_VIDEO_DECODER_MODE, "AUTO");      //xuameng exo软解时视频默认走AUTO
+        putDefault(HawkConfig.EXO_AUDIO_DECODER_MODE, "AUTO");      //xuameng exo软解时音频默认走AUTO
     }
 
     public static App getInstance() {
