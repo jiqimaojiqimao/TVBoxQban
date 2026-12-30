@@ -37,8 +37,8 @@ import android.graphics.Color;
 import android.graphics.Bitmap;   //xuameng位图(PGS)字幕染色
 import android.graphics.Canvas;   //xuameng位图(PGS)字幕染色
 import android.graphics.Paint;    //xuameng位图(PGS)字幕染色
-import android.graphics.PorterDuff;   //xuameng位图(PGS)字幕染色
-import android.graphics.PorterDuffColorFilter;   //xuameng位图(PGS)字幕染色
+import android.graphics.ColorMatrix;   //xuameng位图(PGS)字幕染色(按亮度调制,保留描边)
+import android.graphics.ColorMatrixColorFilter;   //xuameng位图(PGS)字幕染色(按亮度调制,保留描边)
 import com.github.tvbox.osc.util.HawkConfig;  //xuameng EXO解码
 import com.orhanobut.hawk.Hawk; //xuameng EXO解码
 import com.github.tvbox.osc.util.AudioTrackMemory;  //xuameng记忆选择音轨
@@ -693,14 +693,36 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         return out;
     }
 
-    // xuameng 把位图(PGS等)字幕整体染成所选颜色：位图多为白色带透明度，按SRC_IN上色即得到该颜色字幕
+    // xuameng 把位图(PGS等)字幕的“文字主体”染成所选颜色，同时保留原始描边与抗锯齿结构：
+    // 旧实现用 SRC_IN 整体替换 RGB，不透明的黑色描边会被一并染成目标色，描边与字心同色叠加，
+    // 视觉上笔画变宽发粗；这里改为按“原像素亮度”调制目标色：
+    //   字心(接近白,亮度≈1)  -> 目标色
+    //   描边(接近黑,亮度≈0)  -> 保持黑，边框宽度与原始一致
+    //   抗锯齿边缘(灰阶)      -> 目标色与黑之间的过渡，不会出现硬边
+    // 输出 alpha 通道完全沿用原像素，因此半透明描边/抗锯齿的透明度也原样保留。
     private Bitmap tintBitmap(Bitmap src, int color) {
         if (src == null) return null;
         try {
-            Bitmap out = Bitmap.createBitmap(src.getWidth(), src.getHeight(), Bitmap.Config.ARGB_8888);
+            int w = src.getWidth();
+            int h = src.getHeight();
+            if (w <= 0 || h <= 0) return src;
+
+            float tr = Color.red(color) / 255f;
+            float tg = Color.green(color) / 255f;
+            float tb = Color.blue(color) / 255f;
+
+            // 输出 RGB = 目标色 * 原始亮度(Rec.601: 0.299R+0.587G+0.114B)，alpha 行保持 1:1 不变
+            ColorMatrix cm = new ColorMatrix(new float[]{
+                    0.299f * tr, 0.587f * tr, 0.114f * tr, 0f, 0f,
+                    0.299f * tg, 0.587f * tg, 0.114f * tg, 0f, 0f,
+                    0.299f * tb, 0.587f * tb, 0.114f * tb, 0f, 0f,
+                    0f,          0f,          0f,          1f, 0f
+            });
+
+            Bitmap out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(out);
             Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            paint.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+            paint.setColorFilter(new ColorMatrixColorFilter(cm));
             canvas.drawBitmap(src, 0f, 0f, paint);
             return out;
         } catch (Throwable t) {
