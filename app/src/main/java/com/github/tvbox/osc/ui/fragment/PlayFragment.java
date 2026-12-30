@@ -3863,19 +3863,8 @@ public class PlayFragment extends BaseLazyFragment {
         }).start();
     }
 
-    // xuameng 字幕颜色类中添加颜色数组
-    private int[] subtitleColors = {
-        0xFFFFFFFF, // 白色
-        0xFF02F8E1, // 青色
-        0xFFFFD700, // 黄色
-        0xFFFF69B4, // 亮粉色（调亮点）
-        0xFF00FF7F, // 亮绿色
-        0xFF4169E1, // 亮蓝色
-        0xFFFF4500, // 橙红色（调亮的橙红色）
-        0xFFDA70D6, // 亮紫色
-        0xFF00CED1, // 亮青色
-        0xFFEE82EE  // 亮紫色
-    };
+    // xuameng 字幕颜色色板：全局只保留 SubtitleHelper.TEXT_STYLE_COLORS 一份，此处仅引用同一数组
+    private final int[] subtitleColors = SubtitleHelper.TEXT_STYLE_COLORS;
 
     public void updateVisualizerSize(boolean isFullScreen) {  //xuameng 音柱全屏与小窗口时大小变化
         if (mController.customVisualizer == null) return;
