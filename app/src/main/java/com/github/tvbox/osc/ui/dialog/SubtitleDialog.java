@@ -34,6 +34,9 @@ public class SubtitleDialog extends BaseDialog {
     private TextView subtitlePosDown;
     private TextView subtitlePosText;
     private TextView subtitlePosUp;
+    private TextView subtitleSizeDefault;
+    private TextView subtitleStyleDefault;
+    private TextView subtitlePosDefault;
 
     private SearchSubtitleListener mSearchSubtitleListener;
     private LocalFileChooserListener mLocalFileChooserListener;
@@ -65,6 +68,9 @@ public class SubtitleDialog extends BaseDialog {
         subtitlePosDown = findViewById(R.id.subtitlePosDown);
         subtitlePosText = findViewById(R.id.subtitlePosText);
         subtitlePosUp = findViewById(R.id.subtitlePosUp);
+        subtitleSizeDefault = findViewById(R.id.subtitleSizeDefault);
+        subtitleStyleDefault = findViewById(R.id.subtitleStyleDefault);
+        subtitlePosDefault = findViewById(R.id.subtitlePosDefault);
 
 
         // xuameng读取保存的样式 字幕颜色信息
@@ -221,6 +227,45 @@ public class SubtitleDialog extends BaseDialog {
                 mSubtitleViewListener.setSubtitleOffset(cur);
             }
         });
+
+        // xuameng 字号恢复默认
+        if (subtitleSizeDefault != null) {
+            subtitleSizeDefault.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    FastClickCheckUtil.check(view);
+                    int size = SubtitleHelper.DEFAULT_TEXT_SIZE;
+                    subtitleSizeText.setText(Integer.toString(size));
+                    SubtitleHelper.setTextSize(size);
+                    mSubtitleViewListener.setTextSize(size);
+                }
+            });
+        }
+
+        // xuameng 字幕颜色恢复默认
+        if (subtitleStyleDefault != null) {
+            subtitleStyleDefault.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    FastClickCheckUtil.check(view);
+                    mSubtitleViewListener.setTextStyleDefault();
+                }
+            });
+        }
+
+        // xuameng 字幕位置恢复默认
+        if (subtitlePosDefault != null) {
+            subtitlePosDefault.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View view) {
+                    FastClickCheckUtil.check(view);
+                    int offset = SubtitleHelper.DEFAULT_TEXT_OFFSET;
+                    subtitlePosText.setText(Integer.toString(offset));
+                    SubtitleHelper.setTextOffset(offset);
+                    mSubtitleViewListener.setSubtitleOffset(offset);
+                }
+            });
+        }
     }
 
     public void setLocalFileChooserListener(LocalFileChooserListener localFileChooserListener) {
@@ -248,6 +293,7 @@ public class SubtitleDialog extends BaseDialog {
         void setSubtitleDelay(int milliseconds);
         void selectInternalSubtitle();
         void setTextStyle(int style);
+        void setTextStyleDefault();                  // xuameng 字幕颜色恢复默认
         void setSubtitleOffset(int offset);      // xuameng 字幕上下移动
     }
 
