@@ -561,7 +561,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         mSubtitleColor = SubtitleHelper.getTextStyleColor();
     }
 
-    // xuameng 重建字幕样式：覆盖时用选中颜色并忽略ASS/SSA自带样式(特效因此丢失)，否则维持原白色
+    // xuameng 重建字幕样式：覆盖时用选中颜色并忽略ASS/SSA自带样式(特效因此丢失)，否则维持原字幕颜色
     private void applySubtitleStyleCompat() {
         if (mExoSubtitleView == null) return;
         CaptionStyleCompat style = new CaptionStyleCompat(
