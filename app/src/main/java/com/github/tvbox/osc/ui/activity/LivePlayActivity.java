@@ -70,6 +70,9 @@ import com.github.tvbox.osc.ui.adapter.LiveSettingGroupAdapter;
 import com.github.tvbox.osc.ui.adapter.LiveSettingItemAdapter;
 import com.github.tvbox.osc.ui.adapter.MyEpgAdapter;
 import com.github.tvbox.osc.ui.dialog.LivePasswordDialog;
+import com.github.tvbox.osc.player.EXOmPlayer; //xuameng EXO软硬解动态切换
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderManager; //xuameng EXO软硬解动态切换
+import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.DecoderMode; //xuameng EXO软硬解动态切换
 import com.github.tvbox.osc.ui.tv.widget.ViewObj;
 import com.github.tvbox.osc.util.EpgUtil;
 import com.github.tvbox.osc.util.FastClickCheckUtil;
@@ -2906,10 +2909,16 @@ public class LivePlayActivity extends BaseActivity {
             case 2:
                 liveSettingItemAdapter.selectItem(livePlayerManager.getLivePlayerType(), true, true);
                 break;
-            case 6:
+            case 3:
+                selectExoVideoDecoderItem(); //xuameng EXO视频解码回显
+                break;
+            case 4:
+                selectExoAudioDecoderItem(); //xuameng EXO音频解码回显
+                break;
+            case 8:
                 liveSettingItemAdapter.selectItem(livePlayerManager.getLivePlayrender(), true, true); //xuameng 获取渲染方式
                 break;
-            case 7:
+            case 9:
                 musicAnimation = livePlayerManager.getLivePlaymusic();
                 if (musicAnimation){
                     liveSettingItemAdapter.selectItem(0, true, true);  //xuameng 音柱动画开
@@ -3005,12 +3014,53 @@ public class LivePlayActivity extends BaseActivity {
                     iv_Play_Xu.setVisibility(View.GONE); //回看暂停图标
                 }
                 break;
-            case 3: //超时换源
+            case 3: //EXO视频解码   //xuameng EXO视频动态解码
+                if(mVideoView == null) return;
+                if(!isCurrentLiveChannelValid()) { //xuameng 未选择频道空指针问题
+                    return;
+                }
+                {
+                    int playerType = livePlayerManager.getLivePlayerType();   // 0系统 1IJK硬 2IJK软 3EXO硬 4EXO软
+                    if (playerType != 3 && playerType != 4) {
+                        App.showToastShort(mContext, "聚汇直播提示您：请先切换为EXO播放器！");
+                        return;
+                    }
+                    if (playerType == 3) {   //xuameng 硬解下视频不可调
+                        App.showToastShort(mContext, "聚汇直播提示您：EXO硬解时只能调整EXO音解！");
+                        return;
+                    }
+                    if (position < 0 || position >= EXO_SOFT_DECODER_MODES.length) return;
+                    if (position == liveSettingItemAdapter.getSelectedItemIndex()) return;
+                    switchExoSoftDecoder(true, position);
+                }
+                break;
+            case 4: //EXO音频解码   //xuameng EXO音频动态解码
+                if(mVideoView == null) return;
+                if(!isCurrentLiveChannelValid()) { //xuameng 未选择频道空指针问题
+                    return;
+                }
+                {
+                    int playerType = livePlayerManager.getLivePlayerType();   // 0系统 1IJK硬 2IJK软 3EXO硬 4EXO软
+                    if (playerType != 3 && playerType != 4) {
+                        App.showToastShort(mContext, "聚汇直播提示您：请先切换为EXO播放器！");
+                        return;
+                    }
+                    if (position == liveSettingItemAdapter.getSelectedItemIndex()) return;
+                    if (playerType == 3) {   //xuameng 硬解：扩展渲染器模式两档
+                        if (position < 0 || position > 1) return;
+                        switchExoHardAudio(position);
+                    } else {   //xuameng 软解：五档
+                        if (position < 0 || position >= EXO_SOFT_DECODER_MODES.length) return;
+                        switchExoSoftDecoder(false, position);
+                    }
+                }
+                break;
+            case 5: //超时换源
                 if(position == liveSettingItemAdapter.getSelectedItemIndex()) return;
                 liveSettingItemAdapter.selectItem(position, true, true);
                 Hawk.put(HawkConfig.LIVE_CONNECT_TIMEOUT, position);
                 break;
-            case 4: //偏好设置
+            case 6: //偏好设置
                 boolean select = false;
                 switch(position) {
                     case 0:
@@ -3038,7 +3088,7 @@ public class LivePlayActivity extends BaseActivity {
                 }
                 liveSettingItemAdapter.selectItem(position, select, false);
                 break;
-            case 5: //多源切换   //xuameng新增
+            case 7: //多源切换   //xuameng新增
                 // 1. 从Hawk获取直播组列表（关键：确保不为null）
                 JsonArray live_groups = Hawk.get(HawkConfig.LIVE_GROUP_LIST, new JsonArray());
                 if (live_groups == null) {
@@ -3077,7 +3127,7 @@ public class LivePlayActivity extends BaseActivity {
                 mHandler.removeCallbacks(mConnectTimeoutChangeSourceRunBuffer);  //xuameng BUG
                 recreate();
                 return;
-            case 6: //xuameng渲染方式
+            case 8: //xuameng渲染方式
                 if(mVideoView == null) return;
                 if(!isCurrentLiveChannelValid()) { //xuameng 未选择频道空指针问题
                     return;
@@ -3092,7 +3142,7 @@ public class LivePlayActivity extends BaseActivity {
                     iv_Play_Xu.setVisibility(View.GONE); //回看暂停图标
                 }
                 break;
-            case 7: //xuameng音柱动画 点击
+            case 9: //xuameng音柱动画 点击
                 if(mVideoView == null) return;
                 if(!isCurrentLiveChannelValid()) { //xuameng 未选择频道空指针问题
                     return;
@@ -3106,12 +3156,128 @@ public class LivePlayActivity extends BaseActivity {
                 }
                 liveSettingItemAdapter.selectItem(position, true, true);
                 break;
-            case 8: //xuameng退出直播
+            case 10: //xuameng退出直播
                 mHideSettingLayoutRun();
                 ExitLiveOnSetting();
                 break;
         }
         mHideSettingLayoutRunXu();
+    }
+
+    // ==================== xuameng EXO 视频 / 音频动态解码 ====================
+
+    /** xuameng EXO 软解可选解码档位，下标与「EXO视频解码 / EXO音频解码」菜单项一一对应。 */
+    private static final String[] EXO_SOFT_MODE_NAMES = new String[]{"硬件解码", "系统解码", "系统软解", "扩展软解", "自动解码"};
+    private static final DecoderMode[] EXO_SOFT_DECODER_MODES = new DecoderMode[]{DecoderMode.HARDWARE, DecoderMode.SYSTEM, DecoderMode.SOFTWARE, DecoderMode.FFMPEG, DecoderMode.AUTO};
+
+    /** xuameng 创建直播设置项（与 ApiConfig 里的设置项结构一致）。 */
+    private LiveSettingItem createExoDecoderItem(int index, String name) {
+        LiveSettingItem item = new LiveSettingItem();
+        item.setItemIndex(index);
+        item.setItemName(name);
+        item.setItemSelected(false);
+        return item;
+    }
+
+    /** xuameng EXO 解码档位与菜单下标互转，未匹配时回显「自动解码」。 */
+    private int exoSoftModeToIndex(DecoderMode mode) {
+        for (int i = 0; i < EXO_SOFT_DECODER_MODES.length; i++) {
+            if (EXO_SOFT_DECODER_MODES[i] == mode) return i;
+        }
+        return EXO_SOFT_DECODER_MODES.length - 1;
+    }
+
+    /** xuameng 进入「EXO视频解码」组时，按当前视频解码方式回显选中项。 */
+    private void selectExoVideoDecoderItem() {
+        int playerType = livePlayerManager.getLivePlayerType();   // 0系统 1IJK硬 2IJK软 3EXO硬 4EXO软
+        if (playerType != 4) {
+            liveSettingItemAdapter.selectItem(-1, false, true);   // 非 EXO 软解时视频解码不可调，不显示选中
+            return;
+        }
+        DecoderManager decoderManager = EXOmPlayer.getCurrentDecoderManager();
+        if (decoderManager == null) return;
+        liveSettingItemAdapter.selectItem(exoSoftModeToIndex(decoderManager.getVideoMode()), true, false);
+    }
+
+    /** xuameng 进入「EXO音频解码」组时刷新列表并回显选中项：
+     *  EXO 硬解只有「硬件解码 / 扩展软解」两档，EXO 软解为五档。 */
+    private void selectExoAudioDecoderItem() {
+        int playerType = livePlayerManager.getLivePlayerType();   // 0系统 1IJK硬 2IJK软 3EXO硬 4EXO软
+        if (playerType == 3) {
+            ArrayList<LiveSettingItem> hardItems = new ArrayList<>();
+            hardItems.add(createExoDecoderItem(0, "硬件解码"));
+            hardItems.add(createExoDecoderItem(1, "扩展软解"));
+            liveSettingItemAdapter.setNewData(hardItems);
+            liveSettingItemAdapter.selectItem(EXOmPlayer.isHardExtensionPrefer() ? 1 : 0, true, false);
+            return;
+        }
+        if (playerType == 4) {
+            ArrayList<LiveSettingItem> softItems = new ArrayList<>();
+            for (int i = 0; i < EXO_SOFT_MODE_NAMES.length; i++) {
+                softItems.add(createExoDecoderItem(i, EXO_SOFT_MODE_NAMES[i]));
+            }
+            liveSettingItemAdapter.setNewData(softItems);
+            DecoderManager decoderManager = EXOmPlayer.getCurrentDecoderManager();
+            if (decoderManager != null) {
+                liveSettingItemAdapter.selectItem(exoSoftModeToIndex(decoderManager.getAudioMode()), true, false);
+            }
+            return;
+        }
+        liveSettingItemAdapter.selectItem(-1, false, true);   // 非 EXO 播放器时不显示选中
+    }
+
+    /** xuameng 按菜单档位切换 EXO 软解音视频解码方式，逻辑与点播端一致。 */
+    private void switchExoSoftDecoder(boolean isVideo, int position) {
+        DecoderManager decoderManager = EXOmPlayer.getCurrentDecoderManager();
+        if (decoderManager == null) {
+            App.showToastShort(mContext, "聚汇直播提示您：播放器未就绪，请稍后再试！");
+            return;
+        }
+        DecoderMode mode = EXO_SOFT_DECODER_MODES[position];
+        try {
+            if (isVideo) {
+                EXOmPlayer.resetDecoderInfoBeforeSwitch(true, mode);   //xuameng 仅当本次切换会真正更换视频解码器时才清空视频详情
+                decoderManager.selectVideoDecoder(mode);
+                EXOmPlayer.saveDecoderMode(HawkConfig.EXO_VIDEO_DECODER_MODE, mode);   //xuameng 持久化视频解码方式
+            } else {
+                EXOmPlayer.resetDecoderInfoBeforeSwitch(false, mode);   //xuameng 音频 AUTO 与 FFMPEG 都用 FFmpeg 渲染器，切了模式也不清空详情
+                decoderManager.selectAudioDecoder(mode);
+                EXOmPlayer.saveDecoderMode(HawkConfig.EXO_AUDIO_DECODER_MODE, mode);   //xuameng 持久化音频解码方式
+            }
+            liveSettingItemAdapter.selectItem(position, true, true);
+        } catch (Exception e) {
+            e.printStackTrace();
+            try {   //xuameng 切换失败立即回退 AUTO，避免停留在不可用的解码模式
+                if (isVideo) {
+                    decoderManager.selectVideoDecoder(DecoderMode.AUTO);
+                } else {
+                    decoderManager.selectAudioDecoder(DecoderMode.AUTO);
+                }
+            } catch (Exception ignored) {
+            }
+            EXOmPlayer.saveDecoderMode(isVideo ? HawkConfig.EXO_VIDEO_DECODER_MODE : HawkConfig.EXO_AUDIO_DECODER_MODE, DecoderMode.AUTO);
+            liveSettingItemAdapter.selectItem(exoSoftModeToIndex(DecoderMode.AUTO), true, true);
+            App.showToastShort(mContext, "聚汇直播提示您：该解码方式不可用，已回退到自动解码！");
+        }
+    }
+
+    /** xuameng 按菜单档位切换 EXO 硬解音频解码方式（扩展渲染器模式），切换后重播一次生效。 */
+    private void switchExoHardAudio(int position) {
+        EXOmPlayer.saveHardExtensionPrefer(position == 1);   //xuameng 持久化硬解场景解码方式
+        liveSettingItemAdapter.selectItem(position, true, true);
+        replayLiveChannel();   //xuameng 扩展渲染器模式在 build 时固定，必须重播才生效
+    }
+
+    /** xuameng 重播当前直播频道（用于硬解扩展渲染器模式切换后生效）。 */
+    private void replayLiveChannel() {
+        if (mVideoView == null) return;
+        if (!isCurrentLiveChannelValid()) return;
+        mVideoView.release();
+        mVideoView.setUrl(currentLiveChannelItem.getUrl(), liveChannelHeader());
+        mVideoView.start();
+        if (iv_Play_Xu.getVisibility() == View.VISIBLE) {
+            iv_Play_Xu.setVisibility(View.GONE); //回看暂停图标
+        }
     }
 
     private void initLiveChannelList() {
@@ -3429,14 +3595,14 @@ public class LivePlayActivity extends BaseActivity {
             ? apiSettingGroups 
             : ApiConfig.get().createDefaultLiveSettingGroupList(); // 接口失败，用默认数据
         if(!listxu.isEmpty()) {
-            liveSettingGroupList.get(3).getLiveSettingItems().get(Hawk.get(HawkConfig.LIVE_CONNECT_TIMEOUT, 1)).setItemSelected(true);
-            liveSettingGroupList.get(4).getLiveSettingItems().get(0).setItemSelected(Hawk.get(HawkConfig.LIVE_SHOW_TIME, false));
-            liveSettingGroupList.get(4).getLiveSettingItems().get(1).setItemSelected(Hawk.get(HawkConfig.LIVE_SHOW_NET_SPEED, false));
-            liveSettingGroupList.get(4).getLiveSettingItems().get(2).setItemSelected(Hawk.get(HawkConfig.LIVE_CHANNEL_REVERSE, false));
-            liveSettingGroupList.get(4).getLiveSettingItems().get(3).setItemSelected(Hawk.get(HawkConfig.LIVE_CROSS_GROUP, false));
+            liveSettingGroupList.get(5).getLiveSettingItems().get(Hawk.get(HawkConfig.LIVE_CONNECT_TIMEOUT, 1)).setItemSelected(true);
+            liveSettingGroupList.get(6).getLiveSettingItems().get(0).setItemSelected(Hawk.get(HawkConfig.LIVE_SHOW_TIME, false));
+            liveSettingGroupList.get(6).getLiveSettingItems().get(1).setItemSelected(Hawk.get(HawkConfig.LIVE_SHOW_NET_SPEED, false));
+            liveSettingGroupList.get(6).getLiveSettingItems().get(2).setItemSelected(Hawk.get(HawkConfig.LIVE_CHANNEL_REVERSE, false));
+            liveSettingGroupList.get(6).getLiveSettingItems().get(3).setItemSelected(Hawk.get(HawkConfig.LIVE_CROSS_GROUP, false));
 
             // ===== xuameng：换源设置，防止旧索引大于新列表长度 =====
-            List<LiveSettingItem> sourceItems = liveSettingGroupList.get(5).getLiveSettingItems();
+            List<LiveSettingItem> sourceItems = liveSettingGroupList.get(7).getLiveSettingItems();
             if (sourceItems != null && !sourceItems.isEmpty()) {
                 int savedIndex = Hawk.get(HawkConfig.LIVE_GROUP_INDEX, 0);
                 // 关键：旧索引超出新列表长度时自动纠正
