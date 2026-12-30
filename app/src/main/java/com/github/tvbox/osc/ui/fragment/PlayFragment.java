@@ -1195,6 +1195,15 @@ public class PlayFragment extends BaseLazyFragment {
                 applySubtitleOffset(offset);
             }
 
+            @Override
+            //xuameng 字幕颜色恢复默认
+            public void setTextStyleDefault() {
+                resetSubtitleViewTextStyle();
+                if (subtitleDialog != null) {
+                    subtitleDialog.updateStyleButtons(currentSubtitleStyle, subtitleColors);
+                }
+            }
+
 
         });
         subtitleDialog.setSearchSubtitleListener(new SubtitleDialog.SearchSubtitleListener() {
@@ -1270,10 +1279,35 @@ public class PlayFragment extends BaseLazyFragment {
             // xuameng设置字幕颜色
             mController.mSubtitleView.setTextColor(subtitleColors[style]);
             mController.mLrcView.setHighlightColor(subtitleColors[style]);  //xuameng LRC歌词字幕 高亮颜色
+            SubtitleHelper.setTextStyleOverridden(true); //xuameng 用户主动选色：EXO内置字幕(SSA/ASS、PGS)同步覆盖
+            refreshExoSubtitleColor(); //xuameng 同步 EXO 内置字幕颜色
             // xuameng更新按钮颜色        
         }
     }
 
+
+    // xuameng 字幕颜色恢复默认：EXO 内置字幕回到原始样式（SSA/ASS 特效恢复、PGS 不再染色）
+    void resetSubtitleViewTextStyle() {
+        int defStyle = SubtitleHelper.DEFAULT_TEXT_STYLE;
+        if (defStyle < 0 || defStyle >= subtitleColors.length) {
+            defStyle = 0;
+        }
+        currentSubtitleStyle = defStyle;
+        SubtitleHelper.setTextStyle(defStyle);            //xuameng持久化存储
+        SubtitleHelper.setTextStyleOverridden(false);     //xuameng 清除覆盖，恢复默认
+        mController.mSubtitleView.setTextColor(subtitleColors[defStyle]);
+        mController.mLrcView.setHighlightColor(subtitleColors[defStyle]);
+        refreshExoSubtitleColor();
+    }
+
+    // xuameng 把当前字幕颜色配置同步给 EXO 内置字幕视图
+    private void refreshExoSubtitleColor() {
+        if (mVideoView == null) return;
+        AbstractPlayer mp = mVideoView.getMediaPlayer();
+        if (mp instanceof EXOmPlayer) {
+            ((EXOmPlayer) mp).refreshSubtitleColor();
+        }
+    }
 
     void selectMyAudioTrack() {
         if (mVideoView == null) return;
