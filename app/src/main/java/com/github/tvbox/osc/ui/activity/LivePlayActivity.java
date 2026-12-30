@@ -107,6 +107,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 import xyz.doikki.videoplayer.player.VideoView;
+import com.github.tvbox.osc.player.MyVideoView; //xuameng 播放详情：与点播端同一控件，公开 getMediaPlayer()
 import static xyz.doikki.videoplayer.util.PlayerUtils.safeTimeMs;
 import java.util.HashSet;  //新增频道收藏
 import java.util.Set;  //新增频道收藏
@@ -152,7 +153,7 @@ import xyz.doikki.videoplayer.player.AbstractPlayer;  //xuameng播放详情：�
 
 public class LivePlayActivity extends BaseActivity {
     public static Context context;
-    private VideoView mVideoView;
+    private MyVideoView mVideoView; //xuameng 播放详情：换成 MyVideoView 才能在直播侧取到当前播放器实例
     private TextView tvChannelInfo;
     private TextView tvTime;
     private TextView tvTime_xu; //xuameng的系统时间
