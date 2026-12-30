@@ -179,7 +179,7 @@ public class LivePlayActivity extends BaseActivity {
     public static int currentChannelGroupIndex = 0;
     public static int currentChannelGroupIndexXu = 0;   //xuameng item显示EPG用
     private Handler mHandler = new Handler();
-    private TextView tvMediaInfo;  //xuameng 播放详情浮层
+    private TextView tvMediaInfo;  //xuameng 播放详情
     private boolean mediaInfoShowing = Hawk.get(HawkConfig.LIVE_MEDIA_INFO_SHOW, false);  //xuameng 是否显示播放详情
     /** xuameng 播放详情：每秒刷新一次浮层文本，内容与点播端 PlayFragment 完全一致。 */
     private final Runnable mMediaInfoRun = new Runnable() {
