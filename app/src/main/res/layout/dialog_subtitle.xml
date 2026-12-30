@@ -118,6 +118,28 @@
                 <TextView
                     android:textSize="@dimen/ts_22"
                     android:textColor="@color/color_FFFFFF"
+                    android:gravity="center"
+                    android:layout_gravity="center"
+                    android:id="@+id/subtitleSizeDefault"
+                    android:background="@drawable/button_dialog_main"
+                    android:paddingTop="@dimen/vs_10"
+                    android:paddingBottom="@dimen/vs_10"
+                    android:focusable="true"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="默认"
+                    android:maxLines="1"/>
+            </LinearLayout>
+            <LinearLayout
+                android:gravity="center_vertical"
+                android:layout_gravity="center"
+                android:orientation="horizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/vs_10">
+                <TextView
+                    android:textSize="@dimen/ts_22"
+                    android:textColor="@color/color_FFFFFF"
                     android:textStyle="bold"
                     android:gravity="center"
                     android:layout_gravity="center"
@@ -135,12 +157,18 @@
                     android:shadowDy="1.0"
                     android:shadowRadius="2.0"/>
                 <TextView
-                    android:textSize="@dimen/ts_40"
+                    android:textSize="@dimen/ts_22"
+                    android:textColor="@color/color_FFFFFF"
                     android:gravity="center"
                     android:layout_gravity="center"
+                    android:id="@+id/subtitleStyleDefault"
+                    android:background="@drawable/button_dialog_main"
+                    android:paddingTop="@dimen/vs_10"
+                    android:paddingBottom="@dimen/vs_10"
+                    android:focusable="true"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text=""
+                    android:text="默认"
                     android:maxLines="1"
                     android:layout_weight="1.0"/>
                 <TextView
@@ -209,6 +237,28 @@
                     android:layout_width="@dimen/vs_170"
                     android:layout_height="wrap_content"
                     android:text="字幕下移"
+                    android:maxLines="1"/>
+            </LinearLayout>
+            <LinearLayout
+                android:gravity="center_vertical"
+                android:layout_gravity="center"
+                android:orientation="horizontal"
+                android:layout_width="fill_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/vs_10">
+                <TextView
+                    android:textSize="@dimen/ts_22"
+                    android:textColor="@color/color_FFFFFF"
+                    android:gravity="center"
+                    android:layout_gravity="center"
+                    android:id="@+id/subtitlePosDefault"
+                    android:background="@drawable/button_dialog_main"
+                    android:paddingTop="@dimen/vs_10"
+                    android:paddingBottom="@dimen/vs_10"
+                    android:focusable="true"
+                    android:layout_width="fill_parent"
+                    android:layout_height="wrap_content"
+                    android:text="默认"
                     android:maxLines="1"/>
             </LinearLayout>
             <LinearLayout
