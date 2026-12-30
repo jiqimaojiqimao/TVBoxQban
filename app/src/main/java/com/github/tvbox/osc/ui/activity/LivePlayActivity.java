@@ -3279,6 +3279,7 @@ public class LivePlayActivity extends BaseActivity {
             iv_Play_Xu.setVisibility(View.GONE); //回看暂停图标
         }
     }
+    // ==================== xuameng EXO 视频 / 音频动态解码 END ====================
 
     private void initLiveChannelList() {
         List<LiveChannelGroup> list = ApiConfig.get().getChannelGroupList();
