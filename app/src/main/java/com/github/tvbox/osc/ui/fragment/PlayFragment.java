@@ -1285,7 +1285,6 @@ public class PlayFragment extends BaseLazyFragment {
         }
     }
 
-
     // xuameng 字幕颜色恢复默认：EXO 内置字幕回到原始样式（SSA/ASS 特效恢复、PGS 不再染色）
     void resetSubtitleViewTextStyle() {
         int defStyle = SubtitleHelper.DEFAULT_TEXT_STYLE;
