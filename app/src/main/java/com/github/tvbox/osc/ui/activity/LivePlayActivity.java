@@ -107,6 +107,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 import xyz.doikki.videoplayer.player.VideoView;
+import com.github.tvbox.osc.player.MyVideoView; //xuameng 播放详情：与点播端同一控件，公开 getMediaPlayer()
 import static xyz.doikki.videoplayer.util.PlayerUtils.safeTimeMs;
 import java.util.HashSet;  //新增频道收藏
 import java.util.Set;  //新增频道收藏
@@ -136,9 +137,23 @@ import java.util.concurrent.TimeoutException;
 import com.github.catvod.crawler.Spider;
 import android.Manifest;
 
+import android.app.ActivityManager;   //xuameng播放详情：系统内存信息
+import android.os.Process;             //xuameng播放详情：进程 CPU 时间
+import android.os.SystemClock;         //xuameng播放详情：系统运行时间
+import android.graphics.Paint;                 //xuameng播放详情：量取字段前缀像素宽度，做悬挂缩进
+import android.text.SpannableStringBuilder;    //xuameng播放详情：悬挂缩进
+import android.text.Spanned;                   //xuameng播放详情：悬挂缩进
+import android.text.style.LeadingMarginSpan;   //xuameng播放详情：悬挂缩进
+import android.text.TextUtils;                 //xuameng播放详情：播放协议与空值判断
+import java.io.BufferedReader;                 //xuameng播放详情：读 /proc 与 /sys
+import java.io.File;                           //xuameng播放详情：读 /proc 与 /sys
+import java.io.FileInputStream;                //xuameng播放详情：读 /proc 与 /sys
+import java.io.InputStreamReader;              //xuameng播放详情：读 /proc 与 /sys
+import xyz.doikki.videoplayer.player.AbstractPlayer;  //xuameng播放详情：取当前播放器实例
+
 public class LivePlayActivity extends BaseActivity {
     public static Context context;
-    private VideoView mVideoView;
+    private MyVideoView mVideoView; //xuameng 播放详情：换成 MyVideoView 才能在直播侧取到当前播放器实例
     private TextView tvChannelInfo;
     private TextView tvTime;
     private TextView tvTime_xu; //xuameng的系统时间
@@ -164,6 +179,19 @@ public class LivePlayActivity extends BaseActivity {
     public static int currentChannelGroupIndex = 0;
     public static int currentChannelGroupIndexXu = 0;   //xuameng item显示EPG用
     private Handler mHandler = new Handler();
+    private TextView tvMediaInfo;  //xuameng 播放详情浮层
+    private boolean mediaInfoShowing = Hawk.get(HawkConfig.LIVE_MEDIA_INFO_SHOW, false);  //xuameng 是否显示播放详情
+    /** xuameng 播放详情：每秒刷新一次浮层文本，内容与点播端 PlayFragment 完全一致。 */
+    private final Runnable mMediaInfoRun = new Runnable() {
+        @Override
+        public void run() {
+            if (!mediaInfoShowing || tvMediaInfo == null) {
+                return;
+            }
+            tvMediaInfo.setText(alignMediaInfo(buildLivePlaybackInfoText()));
+            mHandler.postDelayed(this, 1000);
+        }
+    };
     private List < LiveChannelGroup > liveChannelGroupList = new ArrayList < > ();
     private int currentLiveChannelIndex = -1;
     private int currentLiveChannelIndexXu = -1;  //xuameng item显示EPG用
@@ -311,6 +339,8 @@ public class LivePlayActivity extends BaseActivity {
         iv_circle_bg_xu = (ImageView) findViewById(R.id.iv_circle_bg_xu); //xuameng音乐播放时图标
         MxuamengMusic = (ImageView) findViewById(R.id.xuamengMusic); //xuameng播放音乐背景
         customVisualizer = findViewById(R.id.visualizer_view);  //xuameng播放音乐柱状图
+        tvMediaInfo = (TextView) findViewById(R.id.tv_media_info);  //xuameng播放详情浮层
+        applyMediaInfoVisibility();  //xuameng 播放详情：按持久化开关还原显示状态并启动每秒刷新
         divEpg = (LinearLayout) findViewById(R.id.divEPG);
         //右上角图片旋转
         ObjectAnimator animator1 = ObjectAnimator.ofFloat(iv_circle_bg, "rotation", 360.0f);
@@ -2926,6 +2956,9 @@ public class LivePlayActivity extends BaseActivity {
                     liveSettingItemAdapter.selectItem(1, true, true);  //xuameng 音柱动画关
                 }
                 break;
+            case 10:
+                liveSettingItemAdapter.selectItem(mediaInfoShowing ? 0 : 1, true, true);  //xuameng 播放详情回显
+                break;
         }
         int scrollToPosition = liveSettingItemAdapter.getSelectedItemIndex();
         if(scrollToPosition < 0) scrollToPosition = 0;
@@ -3156,7 +3189,11 @@ public class LivePlayActivity extends BaseActivity {
                 }
                 liveSettingItemAdapter.selectItem(position, true, true);
                 break;
-            case 10: //xuameng退出直播
+            case 10: //xuameng播放详情 点击
+                if(position == liveSettingItemAdapter.getSelectedItemIndex()) return;
+                toggleLiveMediaInfo(position);   //xuameng 详情开启(0) / 详情关闭(1)
+                break;
+            case 11: //xuameng退出直播
                 mHideSettingLayoutRun();
                 ExitLiveOnSetting();
                 break;
@@ -3280,6 +3317,677 @@ public class LivePlayActivity extends BaseActivity {
         }
     }
     // ==================== xuameng EXO 视频 / 音频动态解码 END ====================
+
+    // ==================== xuameng 播放详情（直播） ====================
+
+    /** xuameng 播放详情：按持久化开关决定浮层显隐，并启停每秒刷新。 */
+    private void applyMediaInfoVisibility() {
+        if (tvMediaInfo == null) return;
+        tvMediaInfo.setVisibility(mediaInfoShowing ? View.VISIBLE : View.GONE);
+        mHandler.removeCallbacks(mMediaInfoRun);
+        if (mediaInfoShowing) {
+            mHandler.post(mMediaInfoRun);   // 立即刷新一次并开始每秒刷新
+        }
+    }
+
+    /** xuameng 播放详情：菜单里点「详情开启 / 详情关闭」，与点播端逻辑一致（写回 Hawk 持久化）。 */
+    private void toggleLiveMediaInfo(int position) {
+        boolean show = (position == 0);
+        Hawk.put(HawkConfig.LIVE_MEDIA_INFO_SHOW, show);
+        mediaInfoShowing = show;
+        liveSettingItemAdapter.selectItem(position, true, true);
+        applyMediaInfoVisibility();
+    }
+
+    // ===== xuameng 播放详情文本：直播浮层每秒刷新一次，按「文件 / 系统 / 显示 / 视频 / 音频」分组 =====
+    private String buildLivePlaybackInfoText() {
+        StringBuilder sb = new StringBuilder();
+        AbstractPlayer mp = (mVideoView == null) ? null : mVideoView.getMediaPlayer();
+
+        // ---------- 文件 ----------
+        sb.append("文件:\n");
+        sb.append("  标题: ").append(getLiveInfoTitle()).append('\n');
+        if (mp != null) {
+            try {
+                long duration = mp.getDuration();
+                long position = mp.getCurrentPosition();
+                sb.append("  时长: ").append(formatDuration(duration)).append('\n');
+                sb.append("  进度: ").append(formatDuration(position)).append(" / ").append(formatDuration(duration));
+                if (duration > 0) {
+                    long percent = position * 100 / duration;
+                    if (percent < 0) percent = 0;
+                    if (percent > 100) percent = 100;
+                    sb.append(" (已播放").append(percent).append("%)");
+                }
+                sb.append('\n');
+                long buffered = duration * mp.getBufferedPercentage() / 100 - position;
+                if (buffered < 0) buffered = 0;
+                sb.append("  缓冲: ").append(buffered / 1000).append(" 秒\n");
+            } catch (Exception e) {
+                // 播放器已释放等异常忽略，继续拼后面的信息
+            }
+        }
+        sb.append("  协议: ").append(protocolOf(playUrl)).append('\n');
+
+        // ---------- 系统 ----------
+        sb.append("系统:\n");
+        sb.append("  CPU: ").append(SystemStats.cpuText()).append('\n');
+        sb.append("  内存: ").append(SystemStats.memoryText(mContext)).append('\n');
+        sb.append("  GPU: ").append(SystemStats.gpuText()).append('\n');
+
+        // ---------- 显示 ----------
+        try {
+            int w = getResources().getDisplayMetrics().widthPixels;
+            int h = getResources().getDisplayMetrics().heightPixels;
+            float refresh = 0f;
+            try {
+                refresh = getWindowManager().getDefaultDisplay().getRefreshRate();
+            } catch (Exception ignored) {
+            }
+            sb.append("显示:\n");
+            sb.append("  分辨率: ").append(Math.min(w, h)).append(" x ").append(Math.max(w, h)).append('\n');
+            sb.append("  刷新率: ").append(refresh).append(" Hz\n");
+        } catch (Exception ignored) {
+        }
+
+        // ---------- 视频 / 音频（由播放器提供，与点播端 EXOmPlayer.getMediaDebugInfo() 同款） ----------
+        if (mp instanceof EXOmPlayer) {
+            sb.append(((EXOmPlayer) mp).getMediaDebugInfo());
+        } else {
+            sb.append("视频/音频:\n");
+            sb.append("  当前播放器: ").append(mp == null ? "无" : mp.getClass().getSimpleName())
+                    .append("（详情仅支持 ExoPlayer）\n");
+        }
+        return sb.toString();
+    }
+
+    /** xuameng 播放详情：直播标题取当前频道名，取不到时回显默认名。 */
+    private String getLiveInfoTitle() {
+        try {
+            if (currentLiveChannelItem != null && !TextUtils.isEmpty(currentLiveChannelItem.getChannelName())) {
+                return currentLiveChannelItem.getChannelName();
+            }
+        } catch (Exception ignored) {
+        }
+        return "聚汇直播";
+    }
+
+    /** xuameng 播放详情：字段行折行后，让续行缩进到“值”的起始列（像素级悬挂缩进）。 */
+    private CharSequence alignMediaInfo(String text) {
+        TextView view = tvMediaInfo;
+        if (view == null || text == null || text.indexOf('\n') < 0) {
+            return text;   // 单行文本没有续行，不必处理
+        }
+        Paint paint = view.getPaint();
+        SpannableStringBuilder ssb = new SpannableStringBuilder(text);
+        int length = text.length();
+        int lineStart = 0;
+        for (int i = 0; i <= length; i++) {
+            boolean atLineEnd = (i == length) || text.charAt(i) == '\n';
+            if (!atLineEnd) {
+                continue;
+            }
+            int indentPx = fieldIndentPx(text, lineStart, i, paint);
+            if (indentPx > 0) {
+                ssb.setSpan(new LeadingMarginSpan.Standard(0, indentPx),
+                        lineStart, i, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            lineStart = i + 1;
+        }
+        return ssb;
+    }
+
+    /** xuameng 播放详情：返回该行续行应缩进的像素宽度；不是字段行（或没有值）返回 0。 */
+    private static int fieldIndentPx(String text, int lineStart, int lineEnd, Paint paint) {
+        // 至少两个前导空格才算字段行，分组标题行（如“文件:”）是顶格的，不缩进
+        if (lineStart + 2 > lineEnd
+                || text.charAt(lineStart) != ' '
+                || text.charAt(lineStart + 1) != ' ') {
+            return 0;
+        }
+        // 标签与值之间用“: ”分隔，值起点即该分隔符之后
+        int sep = text.indexOf(": ", lineStart);
+        if (sep < 0 || sep + 2 > lineEnd) {
+            return 0;
+        }
+        int valueStart = sep + 2;
+        if (valueStart >= lineEnd) {
+            return 0;   // 只有标签、没有值，无需缩进
+        }
+        float width = paint.measureText((CharSequence) text, lineStart, valueStart);
+        return width <= 0f ? 0 : (int) Math.ceil(width);
+    }
+
+    private static String formatDuration(long ms) {
+        if (ms <= 0) {
+            return "00:00";
+        }
+        long total = ms / 1000;
+        long h = total / 3600;
+        long m = (total % 3600) / 60;
+        long s = total % 60;
+        return h > 0
+                ? String.format(Locale.US, "%02d:%02d:%02d", h, m, s)
+                : String.format(Locale.US, "%02d:%02d", m, s);
+    }
+
+    /** xuameng 播放详情：从播放地址推断协议 */
+    private static String protocolOf(String uri) {
+        if (TextUtils.isEmpty(uri)) {
+            return "未知";
+        }
+        String u = uri.toLowerCase(Locale.US);
+        int idx = u.indexOf("://");
+        if (idx > 0) {
+            String scheme = u.substring(0, idx);
+            return scheme.startsWith("http") ? "http(s)" : scheme;
+        }
+        return u.startsWith("/") ? "本地文件" : "未知";
+    }
+
+    // ===== xuameng 播放详情：系统占用率（CPU / 内存 / GPU）=====
+    // 节点读不到（SELinux 限制或机型无该节点）时一律回显“不可读”，不影响浮层其它内容
+    private static class SystemStats {
+
+        private static long sLastCpuTotal = -1L;
+        private static long sLastCpuIdle = -1L;
+        private static long sLastAppCpuMs = -1L;
+        private static long sLastWallMs = -1L;
+
+        // /proc/stat 读不到时的估算状态（一级：cpuidle 空闲计数；二级：cpufreq time_in_state 时间占比）
+        private static long[] sLastCpuidleUs = null;
+        private static int sCpuidleCores = 0;
+        private static long sLastCpuidleWallMs = -1L;
+        private static long[] sLastTisTotal = null;
+        private static int sTisCores = 0;
+        private static long sLastTisWallMs = -1L;
+
+        /** 形如 "34% / 应用 5%"；应用值为“占整机”百分比，已按 CPU 核心数折算，不会超过 100% */
+        static String cpuText() {
+            StringBuilder sb = new StringBuilder();
+            long[] stat = readCpuStat();
+            if (stat != null) {
+                long total = stat[0];
+                long idle = stat[1];
+                if (sLastCpuTotal > 0 && total > sLastCpuTotal) {
+                    long dTotal = total - sLastCpuTotal;
+                    long dIdle = idle - sLastCpuIdle;
+                    if (dIdle < 0) dIdle = 0;
+                    if (dIdle > dTotal) dIdle = dTotal;
+                    // 先算成 float：%.0f 只接受浮点，整数表达式会抛 IllegalFormatConversionException
+                    float busyPct = (dTotal - dIdle) * 100f / (float) dTotal;
+                    if (busyPct < 0f) {
+                        busyPct = 0f;
+                    }
+                    if (busyPct > 100f) {
+                        busyPct = 100f;
+                    }
+                    sb.append(String.format(Locale.US, "%.0f%% (当前)", busyPct));
+                } else {
+                    sb.append("0% (系统·当前空闲)");
+                }
+                sLastCpuTotal = total;
+                sLastCpuIdle = idle;
+            } else {
+                String est = cpuTextEstimates();
+                sb.append(est != null ? est : "平台受限 (需系统应用或 root)");
+            }
+
+            long wall = SystemClock.elapsedRealtime();
+            long appCpu = safeAppCpuMs();
+            if (appCpu >= 0 && sLastAppCpuMs >= 0 && wall > sLastWallMs) {
+                long dApp = appCpu - sLastAppCpuMs;
+                if (dApp < 0) dApp = 0;
+                // Process.getElapsedCpuTime() 是多核累加值，除以核心数才是“占整机”百分比，上限 100%
+                int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+                float appPct = dApp * 100f / (wall - sLastWallMs) / cores;
+                if (appPct > 100f) {
+                    appPct = 100f;
+                }
+                sb.append(String.format(Locale.US, " / 应用 %.0f%% (当前)", appPct));
+            }
+            if (appCpu >= 0) {
+                sLastAppCpuMs = appCpu;
+                sLastWallMs = wall;
+            }
+            return sb.toString();
+        }
+
+        /** 形如 "3900 MB 总 / 1800 MB 可用   应用堆 210 / 512 MB" */
+        static String memoryText(Context context) {
+            if (context == null) {
+                return "不可读";
+            }
+            try {
+                ActivityManager am = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+                if (am == null) {
+                    return "不可读";
+                }
+                ActivityManager.MemoryInfo mi = new ActivityManager.MemoryInfo();
+                am.getMemoryInfo(mi);
+                long totalMb = mi.totalMem / 1048576L;
+                long availMb = mi.availMem / 1048576L;
+                Runtime rt = Runtime.getRuntime();
+                long appUsed = (rt.totalMemory() - rt.freeMemory()) / 1048576L;
+                long appMax = rt.maxMemory() / 1048576L;
+                return totalMb + " MB (总数) / " + availMb + " MB (可用) / 应用堆 " + appUsed + " / " + appMax + " MB";
+            } catch (Throwable t) {
+                return "不可读";
+            }
+        }
+
+        /** 先读百分比节点，再退到高通 gpubusy，最后试 devfreq 的 load */
+        static String gpuText() {
+            String[] percentPaths = {
+                    "/sys/class/kgsl/kgsl-3d0/gpu_busy_percentage",   // 高通
+                    "/sys/kernel/gpu/gpu_busy_percentage",            // 部分平台
+                    "/sys/kernel/ged/hal/gpu_utilization",            // 联发科
+            };
+            for (String path : percentPaths) {
+                String s = readText(path);
+                if (s == null) {
+                    continue;
+                }
+                int pct = firstInt(s);
+                if (pct >= 0) {
+                    return clampPct(pct) + "% (当前)";
+                }
+            }
+
+            // 高通 gpubusy：两个数字，前者为忙、后者为总，占比即使用率
+            String busy = readText("/sys/class/kgsl/kgsl-3d0/gpubusy");
+            if (busy != null) {
+                String[] parts = busy.split("\\s+");
+                if (parts.length >= 2) {
+                    long b = parseLongSafe(parts[0]);
+                    long t = parseLongSafe(parts[1]);
+                    if (b >= 0 && t > 0) {
+                        return clampPct((int) (b * 100L / t)) + "% (当前)";
+                    }
+                }
+            }
+
+            String devfreq = readDevfreqGpu();
+            if (devfreq != null) {
+                return devfreq;
+            }
+            return "不可读 (无该节点或无权限)";
+        }
+
+        /**
+         * /proc/stat 读不到时的 CPU 占用估算（Android 8 起第三方应用读不到 /proc/stat）。
+         * 一级：cpuidle 各状态的累计空闲时间——空闲占比越低占用越高，口径最接近真实占用率。
+         * 二级：cpufreq time_in_state 的时间占比——只统计忙了多少时间，不再用“平均频率 / 最高频率”。
+         * 三级：各核 scaling_cur_freq 与最高频率的瞬时比例。
+         * 都不可读返回 null（上层显示“平台受限”）。
+         */
+        private static String cpuTextEstimates() {
+            String byIdle = cpuTextByIdle();
+            if (byIdle != null) {
+                return byIdle;
+            }
+            String byShare = cpuTextByTimeShare();
+            if (byShare != null) {
+                return byShare;
+            }
+            return cpuTextByCurFreq();
+        }
+
+        /** 一级估算：cpuidle 空闲计数，形如 "28% (估算·空闲计数)" */
+        private static String cpuTextByIdle() {
+            int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+            long wall = SystemClock.elapsedRealtime();
+            if (sLastCpuidleUs == null || sCpuidleCores != cores) {
+                sLastCpuidleUs = new long[cores];
+                sCpuidleCores = cores;
+                for (int i = 0; i < cores; i++) {
+                    sLastCpuidleUs[i] = -1L;
+                }
+                sLastCpuidleWallMs = -1L;
+            }
+            long wallDelta = sLastCpuidleWallMs < 0 ? 0L : wall - sLastCpuidleWallMs;
+            int readable = 0;
+            long idleDeltaUs = 0L;
+            for (int i = 0; i < cores; i++) {
+                long now = readCpuidleUs(i);
+                if (now < 0) {
+                    continue;
+                }
+                long prev = sLastCpuidleUs[i];
+                sLastCpuidleUs[i] = now;
+                readable++;
+                if (prev >= 0 && now >= prev) {
+                    idleDeltaUs += now - prev;
+                }
+            }
+            sLastCpuidleWallMs = wall;
+            if (readable == 0) {
+                return null;
+            }
+            if (wallDelta < 200) {
+                return "1% (系统·空闲计数)";
+            }
+            long wallTotalMs = wallDelta * (long) readable;
+            // 空闲毫秒：cpuidle 的 time 多数内核按微秒记，少数按毫秒；偏差过大时按毫秒口径重算
+            float idleMs = (float) idleDeltaUs / 1000f;
+            if (idleDeltaUs > 0 && idleMs > (float) wallTotalMs * 2f) {
+                idleMs = (float) idleDeltaUs;
+            }
+            if (idleMs > (float) wallTotalMs) {
+                idleMs = (float) wallTotalMs;
+            }
+            // 占用 = 1 - 空闲 / (墙钟 × 可读核数)
+            float busyPct = 100f - idleMs * 100f / (float) wallTotalMs;
+            if (busyPct < 0f) {
+                busyPct = 0f;
+            }
+            if (busyPct > 100f) {
+                busyPct = 100f;
+            }
+            return String.format(Locale.US, "%.0f%% (估算·空闲计数)", busyPct);
+        }
+
+        /** 读单核 cpuidle 各状态的累计空闲时间（微秒）；一个都读不到返回 -1 */
+        private static long readCpuidleUs(int core) {
+            String base = "/sys/devices/system/cpu/cpu" + core + "/cpuidle/";
+            long sum = 0L;
+            boolean any = false;
+            // 状态编号固定探测 0~7，读不到就跳过；不枚举目录，避免触发 SELinux 拒绝
+            for (int s = 0; s < 8; s++) {
+                long us = firstLongToken(readText(base + "state" + s + "/time"));
+                if (us < 0) {
+                    continue;
+                }
+                sum += us;
+                any = true;
+            }
+            return any ? sum : -1L;
+        }
+
+        /** 二级估算：time_in_state 时间占比，形如 "28% (估算·时间占比)" */
+        private static String cpuTextByTimeShare() {
+            int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+            long wall = SystemClock.elapsedRealtime();
+            if (sLastTisTotal == null || sTisCores != cores) {
+                sLastTisTotal = new long[cores];
+                sTisCores = cores;
+                for (int i = 0; i < cores; i++) {
+                    sLastTisTotal[i] = -1L;
+                }
+                sLastTisWallMs = -1L;
+            }
+            long wallDelta = sLastTisWallMs < 0 ? 0L : wall - sLastTisWallMs;
+            int readable = 0;
+            int deltaCores = 0;
+            float shareSum = 0f;
+            for (int i = 0; i < cores; i++) {
+                long now = readTimeInStateTotal(i);
+                if (now < 0) {
+                    continue;
+                }
+                long prev = sLastTisTotal[i];
+                sLastTisTotal[i] = now;
+                readable++;
+                if (prev >= 0 && now > prev) {
+                    // time_in_state 单位是 10ms（内核文档），×10 折算成毫秒再与墙钟比
+                    float share = (now - prev) * 10f / (float) wallDelta;
+                    if (share > 1f) {
+                        share = 1f;
+                    }
+                    shareSum += share;
+                    deltaCores++;
+                }
+            }
+            sLastTisWallMs = wall;
+            if (readable == 0) {
+                return null;
+            }
+            if (deltaCores == 0 || wallDelta < 200) {
+                return "1% (系统·时间占比)";
+            }
+            float busyPct = shareSum * 100f / (float) deltaCores;
+            if (busyPct < 0f) {
+                busyPct = 0f;
+            }
+            if (busyPct > 100f) {
+                busyPct = 100f;
+            }
+            return String.format(Locale.US, "%.0f%% (估算·时间占比)", busyPct);
+        }
+
+        /** 读单核 time_in_state 各频率档累计时间之和（10ms 单位）；读不到返回 -1 */
+        private static long readTimeInStateTotal(int core) {
+            String path = "/sys/devices/system/cpu/cpu" + core + "/cpufreq/stats/time_in_state";
+            BufferedReader reader = null;
+            try {
+                reader = new BufferedReader(new InputStreamReader(new FileInputStream(path)), 256);
+                long total = 0L;
+                String line;
+                int n = 0;
+                while (n < 64 && (line = reader.readLine()) != null) {
+                    n++;
+                    String[] p = line.trim().split("\\s+");
+                    if (p.length < 2) {
+                        continue;
+                    }
+                    long freq = parseLongSafe(p[0]);
+                    long t = parseLongSafe(p[1]);
+                    if (freq <= 0 || t <= 0) {
+                        continue;
+                    }
+                    total += t;
+                }
+                return total > 0 ? total : -1L;
+            } catch (Throwable t) {
+                return -1L;
+            } finally {
+                closeQuietly(reader);
+            }
+        }
+
+        /** 三级兜底：各核当前频率与最高频率的瞬时比例，形如 "62% (估算·当前频率)" */
+        private static String cpuTextByCurFreq() {
+            int cores = Math.max(1, Runtime.getRuntime().availableProcessors());
+            int readable = 0;
+            float ratioSum = 0f;
+            for (int i = 0; i < cores; i++) {
+                String base = "/sys/devices/system/cpu/cpu" + i + "/cpufreq/";
+                long curKhz = parseLongSafe(readText(base + "scaling_cur_freq"));
+                if (curKhz <= 0) {
+                    continue;
+                }
+                long maxKhz = parseLongSafe(readText(base + "cpuinfo_max_freq"));
+                if (maxKhz <= 0) {
+                    maxKhz = parseLongSafe(readText(base + "scaling_max_freq"));
+                }
+                if (maxKhz <= 0) {
+                    continue;
+                }
+                readable++;
+                float r = (float) curKhz / (float) maxKhz;
+                if (r < 0f) {
+                    r = 0f;
+                }
+                if (r > 1f) {
+                    r = 1f;
+                }
+                ratioSum += r;
+            }
+            if (readable == 0) {
+                return null;
+            }
+            float busyPct = ratioSum * 100f / (float) readable;
+            if (busyPct < 0f) {
+                busyPct = 0f;
+            }
+            if (busyPct > 100f) {
+                busyPct = 100f;
+            }
+            return String.format(Locale.US, "%.0f%% (估算·当前频率)", busyPct);
+        }
+
+        /** 取字符串里第一段连续数字（long），如 "1908000" -> 1908000 */
+        private static long firstLongToken(String s) {
+            if (s == null) {
+                return -1L;
+            }
+            StringBuilder num = new StringBuilder();
+            for (int i = 0; i < s.length(); i++) {
+                char c = s.charAt(i);
+                if (c >= '0' && c <= '9') {
+                    num.append(c);
+                } else if (num.length() > 0) {
+                    break;
+                }
+            }
+            if (num.length() == 0) {
+                return -1L;
+            }
+            try {
+                return Long.parseLong(num.toString());
+            } catch (NumberFormatException e) {
+                return -1L;
+            }
+        }
+
+        /** /proc/stat 首行 cpu 汇总：返回 {总时间, 空闲时间}，读不到返回 null */
+        private static long[] readCpuStat() {
+            BufferedReader reader = null;
+            try {
+                reader = new BufferedReader(new InputStreamReader(new FileInputStream("/proc/stat")), 256);
+                String line = reader.readLine();
+                if (line == null || !line.startsWith("cpu")) {
+                    return null;
+                }
+                String[] p = line.trim().split("\\s+");
+                long total = 0L;
+                long idle = 0L;
+                for (int i = 1; i < p.length; i++) {
+                    long v = parseLongSafe(p[i]);
+                    if (v < 0) {
+                        continue;
+                    }
+                    total += v;
+                    if (i == 4 || i == 5) {   // idle 与 iowait 计入空闲
+                        idle += v;
+                    }
+                }
+                return total > 0 ? new long[]{total, idle} : null;
+            } catch (Throwable t) {
+                return null;
+            } finally {
+                closeQuietly(reader);
+            }
+        }
+
+        /** 遍历 /sys/class/devfreq 找 GPU 的 load 节点，形如 "34@800000000" */
+        private static String readDevfreqGpu() {
+            String[] names = new File("/sys/class/devfreq").list();
+            if (names == null) {
+                return null;
+            }
+            for (String name : names) {
+                String lower = name.toLowerCase(Locale.US);
+                if (!(lower.contains("gpu") || lower.contains("mali") || lower.contains("kgsl"))) {
+                    continue;
+                }
+                String base = "/sys/class/devfreq/" + name;
+                String load = readText(base + "/load");
+                if (load == null) {
+                    continue;
+                }
+                int at = load.indexOf('@');
+                String pctPart = at >= 0 ? load.substring(0, at) : load;
+                int pct = firstInt(pctPart);
+                if (pct < 0) {
+                    continue;
+                }
+                long hz;
+                if (at >= 0) {
+                    hz = parseLongSafe(load.substring(at + 1).trim());
+                } else {
+                    String cur = readText(base + "/cur_freq");
+                    hz = cur == null ? -1L : parseLongSafe(cur.trim());
+                }
+                String freqText = hz > 0 ? (" @ " + (hz / 1000000L) + " MHz") : "";
+                return clampPct(pct) + "%" + freqText;
+            }
+            return null;
+        }
+
+        private static String readText(String path) {
+            BufferedReader reader = null;
+            try {
+                reader = new BufferedReader(new InputStreamReader(new FileInputStream(path)), 128);
+                String line = reader.readLine();
+                return line == null ? null : line.trim();
+            } catch (Throwable t) {
+                return null;
+            } finally {
+                closeQuietly(reader);
+            }
+        }
+
+        private static long safeAppCpuMs() {
+            try {
+                return Process.getElapsedCpuTime();
+            } catch (Throwable t) {
+                return -1L;
+            }
+        }
+
+        private static long parseLongSafe(String s) {
+            if (s == null) {
+                return -1L;
+            }
+            try {
+                return Long.parseLong(s.trim());
+            } catch (NumberFormatException e) {
+                return -1L;
+            }
+        }
+
+        /** 取字符串里第一段连续数字，如 "34 %" -> 34 */
+        private static int firstInt(String s) {
+            if (s == null) {
+                return -1;
+            }
+            StringBuilder num = new StringBuilder();
+            for (int i = 0; i < s.length(); i++) {
+                char c = s.charAt(i);
+                if (c >= '0' && c <= '9') {
+                    num.append(c);
+                } else if (num.length() > 0) {
+                    break;
+                }
+            }
+            if (num.length() == 0) {
+                return -1;
+            }
+            try {
+                return Integer.parseInt(num.toString());
+            } catch (NumberFormatException e) {
+                return -1;
+            }
+        }
+
+        private static int clampPct(int v) {
+            if (v < 0) {
+                return 0;
+            }
+            return v > 100 ? 100 : v;
+        }
+
+        private static void closeQuietly(BufferedReader reader) {
+            if (reader != null) {
+                try {
+                    reader.close();
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+    }
+    // ==================== xuameng 播放详情（直播） END ====================
 
     private void initLiveChannelList() {
         List<LiveChannelGroup> list = ApiConfig.get().getChannelGroupList();
