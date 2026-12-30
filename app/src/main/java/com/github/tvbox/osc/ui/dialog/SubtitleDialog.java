@@ -37,6 +37,7 @@ public class SubtitleDialog extends BaseDialog {
     private TextView subtitleSizeDefault;
     private TextView subtitleStyleDefault;
     private TextView subtitlePosDefault;
+    private View subtitleColorView;                 // xuameng 颜色方块 显示当前选中颜色
 
     private SearchSubtitleListener mSearchSubtitleListener;
     private LocalFileChooserListener mLocalFileChooserListener;
@@ -71,10 +72,19 @@ public class SubtitleDialog extends BaseDialog {
         subtitleSizeDefault = findViewById(R.id.subtitleSizeDefault);
         subtitleStyleDefault = findViewById(R.id.subtitleStyleDefault);
         subtitlePosDefault = findViewById(R.id.subtitlePosDefault);
+        subtitleColorView = findViewById(R.id.subtitleStyleColorView);
 
 
         // xuameng读取保存的样式 字幕颜色信息
         currentStyle = SubtitleHelper.getTextStyle();
+
+        // xuameng 颜色方块 显示当前选中颜色
+        int[] styleColorList = SubtitleHelper.TEXT_STYLE_COLORS;
+        int initStyle = currentStyle;
+        if (initStyle < 0 || initStyle >= styleColorList.length) {
+            initStyle = SubtitleHelper.DEFAULT_TEXT_STYLE;
+        }
+        subtitleColorView.setBackgroundColor(styleColorList[initStyle]);
 
         selectLocal.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -184,7 +194,8 @@ public class SubtitleDialog extends BaseDialog {
         subtitleStyleOne.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                currentStyle = (currentStyle - 1 + 10) % 10;  // xuameng字幕颜色信息 10是颜色总数 上一个颜色
+                int colorCount = SubtitleHelper.TEXT_STYLE_COLORS.length; // xuameng 颜色总数按色板取
+                currentStyle = (currentStyle - 1 + colorCount) % colorCount;  // xuameng字幕颜色信息 上一个颜色
                 //dismiss();
                 mSubtitleViewListener.setTextStyle(currentStyle);
                 SubtitleHelper.setTextStyle(currentStyle);  // 保存样式 xuameng字幕颜色信息
@@ -194,7 +205,8 @@ public class SubtitleDialog extends BaseDialog {
         subtitleStyleTwo.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                currentStyle = (currentStyle + 1) % 10; // xuameng字幕颜色信息 10是颜色总数 下一个颜色
+                int colorCount = SubtitleHelper.TEXT_STYLE_COLORS.length; // xuameng 颜色总数按色板取
+                currentStyle = (currentStyle + 1) % colorCount; // xuameng字幕颜色信息 下一个颜色
                 //dismiss();
                 mSubtitleViewListener.setTextStyle(currentStyle);
                 SubtitleHelper.setTextStyle(currentStyle);  // xuameng字幕颜色信息 保存样式
@@ -299,8 +311,14 @@ public class SubtitleDialog extends BaseDialog {
 
     public void updateStyleButtons(int selectedStyle, int[] subtitleColors) {  //xuameng更新 subtitleDialog中字幕按键颜色
         if (selectedStyle >= 0 && selectedStyle < subtitleColors.length) {
-            subtitleStyleOne.setTextColor(subtitleColors[selectedStyle]);
-            subtitleStyleTwo.setTextColor(subtitleColors[(selectedStyle + 1) % subtitleColors.length]);
+            int colorCount = subtitleColors.length;
+            int prevStyle = (selectedStyle - 1 + colorCount) % colorCount;   // xuameng 上个颜色
+            int nextStyle = (selectedStyle + 1) % colorCount;                // xuameng 下个颜色
+            subtitleStyleOne.setTextColor(subtitleColors[prevStyle]);        // xuameng 按钮显示“上个颜色”
+            subtitleStyleTwo.setTextColor(subtitleColors[nextStyle]);        // xuameng 按钮显示“下个颜色”
+            if (subtitleColorView != null) {
+                subtitleColorView.setBackgroundColor(subtitleColors[selectedStyle]); // xuameng 同步颜色方块（当前颜色）
+            }
             currentStyle = selectedStyle; // xuameng更新当前样式
         }
     }
