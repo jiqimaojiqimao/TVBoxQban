@@ -890,7 +890,7 @@ public class ApiConfig {
                                 liveSettingItem.setItemName(name);
                                 liveSettingItemList.add(liveSettingItem);
                             }
-                            liveSettingGroupList.get(7).setLiveSettingItems(liveSettingItemList);   //xuameng 索引后移：多源切换
+                            liveSettingGroupList.get(5).setLiveSettingItems(liveSettingItemList);
                         } catch (Exception e) {
                             // 任何可能抛出的异常
                             e.printStackTrace();
@@ -914,7 +914,7 @@ public class ApiConfig {
                                 liveSettingItem.setItemName(name);
                                 liveSettingItemList.add(liveSettingItem);
                             }
-                            liveSettingGroupList.get(7).setLiveSettingItems(liveSettingItemList);   //xuameng 索引后移：多源切换
+                            liveSettingGroupList.get(5).setLiveSettingItems(liveSettingItemList);
                         } catch (Exception e) {
                             // 任何可能抛出的异常
                             e.printStackTrace();
@@ -1174,7 +1174,7 @@ public class ApiConfig {
                             liveSettingItem.setItemName(name);
                             liveSettingItemList.add(liveSettingItem);
                         }
-                        liveSettingGroupList.get(7).setLiveSettingItems(liveSettingItemList);   //xuameng 索引后移：多源切换
+                        liveSettingGroupList.get(5).setLiveSettingItems(liveSettingItemList);
                     } catch (Exception e) {
                         // 任何可能抛出的异常
                         e.printStackTrace();
@@ -1198,7 +1198,7 @@ public class ApiConfig {
                             liveSettingItem.setItemName(name);
                             liveSettingItemList.add(liveSettingItem);
                         }
-                        liveSettingGroupList.get(7).setLiveSettingItems(liveSettingItemList);   //xuameng 索引后移：多源切换
+                        liveSettingGroupList.get(5).setLiveSettingItems(liveSettingItemList);
                     } catch (Exception e) {
                         // 任何可能抛出的异常
                         e.printStackTrace();
@@ -1233,13 +1233,11 @@ public class ApiConfig {
 
     private final List<LiveSettingGroup> liveSettingGroupList = new ArrayList<>();
     private void initLiveSettings() {
-        ArrayList<String> groupNames = new ArrayList<>(Arrays.asList("线路选择", "画面比例", "播放解码", "EXO视频解码", "EXO音频解码", "超时换源", "偏好设置", "多源切换", "渲染方式", "直播音柱", "退出直播"));  //xuameng 换源
+        ArrayList<String> groupNames = new ArrayList<>(Arrays.asList("线路选择", "画面比例", "播放解码", "超时换源", "偏好设置", "多源切换", "渲染方式", "直播音柱", "退出直播"));  //xuameng 换源
         ArrayList < ArrayList < String >> itemsArrayList = new ArrayList < > ();
         ArrayList < String > sourceItems = new ArrayList < > ();
         ArrayList < String > scaleItems = new ArrayList < > (Arrays.asList("默认比例", "16:9比例", "4:3 比例", "填充比例", "原始比例", "裁剪比例"));
         ArrayList < String > playerDecoderItems = new ArrayList < > (Arrays.asList("系统解码", "IJK  硬解", "IJK  软解", "EXO硬解", "EXO软解"));   //xuameng增加exo软硬解
-        ArrayList < String > exoVideoDecoderItems = new ArrayList < > (Arrays.asList("硬件解码", "系统解码", "系统软解", "扩展软解", "自动解码"));   //xuameng EXO视频动态解码
-        ArrayList < String > exoAudioDecoderItems = new ArrayList < > (Arrays.asList("硬件解码", "系统解码", "系统软解", "扩展软解", "自动解码"));   //xuameng EXO音频动态解码
         ArrayList < String > timeoutItems = new ArrayList < > (Arrays.asList("超时05秒", "超时10秒", "超时15秒", "超时20秒", "超时25秒", "超时30秒"));
         ArrayList < String > personalSettingItems = new ArrayList < > (Arrays.asList("显示时间", "显示网速", "换台反转", "跨选分类"));
         ArrayList < String > yumItems = new ArrayList<>(Arrays.asList("聚汇直播"));   //xuameng新增 换源
@@ -1250,8 +1248,6 @@ public class ApiConfig {
         itemsArrayList.add(sourceItems);
         itemsArrayList.add(scaleItems);
         itemsArrayList.add(playerDecoderItems);
-        itemsArrayList.add(exoVideoDecoderItems);   //xuameng EXO视频动态解码
-        itemsArrayList.add(exoAudioDecoderItems);   //xuameng EXO音频动态解码
         itemsArrayList.add(timeoutItems);
         itemsArrayList.add(personalSettingItems);
         itemsArrayList.add(yumItems);
@@ -1965,35 +1961,9 @@ public class ApiConfig {
         // 关键修改：强制转换
         decoderGroup.setLiveSettingItems((ArrayList<LiveSettingItem>) (List<?>) decoderItems);
 
-        // ==================== 4. EXO视频解码（索引3） ====================
-        LiveSettingGroup exoVideoGroup = new LiveSettingGroup();
-        exoVideoGroup.setGroupIndex(3);
-        exoVideoGroup.setGroupName("EXO视频解码");
-        List<LiveSettingItem> exoVideoItems = new ArrayList<>();
-        exoVideoItems.add(createLiveSettingItem(0, "硬件解码"));
-        exoVideoItems.add(createLiveSettingItem(1, "系统解码"));
-        exoVideoItems.add(createLiveSettingItem(2, "系统软解"));
-        exoVideoItems.add(createLiveSettingItem(3, "扩展软解"));
-        exoVideoItems.add(createLiveSettingItem(4, "自动解码"));
-        // 关键修改：强制转换
-        exoVideoGroup.setLiveSettingItems((ArrayList<LiveSettingItem>) (List<?>) exoVideoItems);
-
-        // ==================== 5. EXO音频解码（索引4） ====================
-        LiveSettingGroup exoAudioGroup = new LiveSettingGroup();
-        exoAudioGroup.setGroupIndex(4);
-        exoAudioGroup.setGroupName("EXO音频解码");
-        List<LiveSettingItem> exoAudioItems = new ArrayList<>();
-        exoAudioItems.add(createLiveSettingItem(0, "硬件解码"));
-        exoAudioItems.add(createLiveSettingItem(1, "系统解码"));
-        exoAudioItems.add(createLiveSettingItem(2, "系统软解"));
-        exoAudioItems.add(createLiveSettingItem(3, "扩展软解"));
-        exoAudioItems.add(createLiveSettingItem(4, "自动解码"));
-        // 关键修改：强制转换
-        exoAudioGroup.setLiveSettingItems((ArrayList<LiveSettingItem>) (List<?>) exoAudioItems);
-
-        // ==================== 6. 超时换源（索引5） ====================
+        // ==================== 4. 超时换源（索引3） ====================
         LiveSettingGroup timeoutGroup = new LiveSettingGroup();
-        timeoutGroup.setGroupIndex(5);
+        timeoutGroup.setGroupIndex(3);
         timeoutGroup.setGroupName("超时换源");
         List<LiveSettingItem> timeoutItems = new ArrayList<>();
         timeoutItems.add(createLiveSettingItem(0, "超时05秒"));
@@ -2005,9 +1975,9 @@ public class ApiConfig {
         // 关键修改：强制转换
         timeoutGroup.setLiveSettingItems((ArrayList<LiveSettingItem>) (List<?>) timeoutItems);
 
-        // ==================== 7. 偏好设置（索引6） ====================
+        // ==================== 5. 偏好设置（索引4） ====================
         LiveSettingGroup personalGroup = new LiveSettingGroup();
-        personalGroup.setGroupIndex(6);
+        personalGroup.setGroupIndex(4);
         personalGroup.setGroupName("偏好设置");
         List<LiveSettingItem> personalItems = new ArrayList<>();
         personalItems.add(createLiveSettingItem(0, "显示时间"));
@@ -2017,18 +1987,18 @@ public class ApiConfig {
         // 关键修改：强制转换
         personalGroup.setLiveSettingItems((ArrayList<LiveSettingItem>) (List<?>) personalItems);
 
-        // ==================== 8. 多源切换（索引7） ====================
+        // ==================== 6. 多源切换（索引5） ====================
         LiveSettingGroup yumGroup = new LiveSettingGroup();
-        yumGroup.setGroupIndex(7);
+        yumGroup.setGroupIndex(5);
         yumGroup.setGroupName("多源切换");
         List<LiveSettingItem> yumItems = new ArrayList<>();
         yumItems.add(createLiveSettingItem(0, "聚汇直播"));
         // 关键修改：强制转换
         yumGroup.setLiveSettingItems((ArrayList<LiveSettingItem>) (List<?>) yumItems);
 
-        // ==================== 9. 渲染方式（索引8） ====================
+        // ==================== 7. 渲染方式（索引6） ====================
         LiveSettingGroup renderGroup = new LiveSettingGroup();
-        renderGroup.setGroupIndex(8);
+        renderGroup.setGroupIndex(6);
         renderGroup.setGroupName("渲染方式");
         List<LiveSettingItem> renderItems = new ArrayList<>();
         renderItems.add(createLiveSettingItem(0, "Texture渲染"));
@@ -2036,9 +2006,9 @@ public class ApiConfig {
         // 关键修改：强制转换
         renderGroup.setLiveSettingItems((ArrayList<LiveSettingItem>) (List<?>) renderItems);
 
-        // ==================== 10. 音柱动画（索引9） ====================
+        // ==================== 8. 音柱动画（索引7） ====================
         LiveSettingGroup musicGroup = new LiveSettingGroup();
-        musicGroup.setGroupIndex(9);
+        musicGroup.setGroupIndex(7);
         musicGroup.setGroupName("直播音柱");
         List<LiveSettingItem> musicItems = new ArrayList<>();
         musicItems.add(createLiveSettingItem(0, "音柱开启"));
@@ -2046,9 +2016,9 @@ public class ApiConfig {
         // 关键修改：强制转换
         musicGroup.setLiveSettingItems((ArrayList<LiveSettingItem>) (List<?>) musicItems);
 
-        // ==================== 11. 退出直播（索引10） ====================
+        // ==================== 9. 退出直播（索引8） ====================
         LiveSettingGroup exitGroup = new LiveSettingGroup();
-        exitGroup.setGroupIndex(10);
+        exitGroup.setGroupIndex(8);
         exitGroup.setGroupName("退出直播");
         List<LiveSettingItem> exitItems = new ArrayList<>();
         exitItems.add(createLiveSettingItem(0, "确认退出"));
@@ -2059,14 +2029,12 @@ public class ApiConfig {
         defaultList.add(lineGroup);     // 索引0
         defaultList.add(scaleGroup);   // 索引1
         defaultList.add(decoderGroup);  // 索引2
-        defaultList.add(exoVideoGroup); // 索引3
-        defaultList.add(exoAudioGroup); // 索引4
-        defaultList.add(timeoutGroup);  // 索引5
-        defaultList.add(personalGroup); // 索引6
-        defaultList.add(yumGroup);     // 索引7
-        defaultList.add(renderGroup);  // 索引8
-        defaultList.add(musicGroup);   // 索引9
-        defaultList.add(exitGroup);    // 索引10
+        defaultList.add(timeoutGroup);  // 索引3
+        defaultList.add(personalGroup); // 索引4
+        defaultList.add(yumGroup);     // 索引5
+        defaultList.add(renderGroup);  // 索引6
+        defaultList.add(musicGroup);   // 索引7
+        defaultList.add(exitGroup);    // 索引8
 
         return defaultList;
     }
