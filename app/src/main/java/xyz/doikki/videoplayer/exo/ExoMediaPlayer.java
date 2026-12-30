@@ -34,9 +34,15 @@ import androidx.media3.ui.SubtitleView;   //xuameng用于显示字幕
 import androidx.media3.common.text.Cue;   //xuameng用于显示字幕
 import androidx.media3.ui.CaptionStyleCompat;
 import android.graphics.Color;
+import android.graphics.Bitmap;   //xuameng位图(PGS)字幕染色
+import android.graphics.Canvas;   //xuameng位图(PGS)字幕染色
+import android.graphics.Paint;    //xuameng位图(PGS)字幕染色
+import android.graphics.PorterDuff;   //xuameng位图(PGS)字幕染色
+import android.graphics.PorterDuffColorFilter;   //xuameng位图(PGS)字幕染色
 import com.github.tvbox.osc.util.HawkConfig;  //xuameng EXO解码
 import com.orhanobut.hawk.Hawk; //xuameng EXO解码
 import com.github.tvbox.osc.util.AudioTrackMemory;  //xuameng记忆选择音轨
+import com.github.tvbox.osc.util.SubtitleHelper;  //xuameng字幕颜色
 import com.github.tvbox.osc.base.App;  //xuameng 提示消息
 
 import android.util.Log; //xuameng音乐播放动画
@@ -71,6 +77,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private static volatile ExoMediaPlayer sCurrentPlayer;   //xuameng 供控制器跨层在切换解码瞬间刷新播放详情
     private static AudioTrackMemory memory;    //xuameng记忆选择音轨
 	private SubtitleView mExoSubtitleView; // 用于显示ExoPlayer内置字幕
+	private boolean mSubtitleColorOverride = false; //xuameng EXO内置字幕是否按用户选色覆盖(SSA/ASS文本、PGS位图)
+	private int mSubtitleColor = Color.WHITE;       //xuameng 覆盖使用的颜色
 
     private int errorCode = -100;
     private String mLastUri;   //xuameng 上次播放地址
@@ -541,17 +549,38 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         this.mExoSubtitleView = subtitleView;
         // 设置字幕样式，添加黑色边框效果
         if (subtitleView != null) {
-            CaptionStyleCompat style = new CaptionStyleCompat(
-            Color.WHITE,        // 文字颜色
+            syncSubtitleColorFromConfig();  //xuameng 注册时按持久化配置决定是否覆盖颜色
+            applySubtitleStyleCompat();     //xuameng 构建样式(含颜色)
+            subtitleView.setApplyEmbeddedFontSizes(false);  //xuameng 可以调整非图形字幕的字体大小
+        }
+    }
+
+    // xuameng 读取持久化字幕颜色配置：未主动选色时不覆盖，保持原始外观
+    private void syncSubtitleColorFromConfig() {
+        mSubtitleColorOverride = SubtitleHelper.isTextStyleOverridden();
+        mSubtitleColor = SubtitleHelper.getTextStyleColor();
+    }
+
+    // xuameng 重建字幕样式：覆盖时用选中颜色并忽略ASS/SSA自带样式(特效因此丢失)，否则维持原白色
+    private void applySubtitleStyleCompat() {
+        if (mExoSubtitleView == null) return;
+        CaptionStyleCompat style = new CaptionStyleCompat(
+            mSubtitleColorOverride ? mSubtitleColor : Color.WHITE, // 文字颜色
             Color.TRANSPARENT,  // 背景颜色（透明）
             Color.TRANSPARENT,  // 窗口颜色（也设为透明）
             CaptionStyleCompat.EDGE_TYPE_OUTLINE, // 边缘类型为轮廓
             Color.BLACK,        // 边缘颜色（黑色边框）
             null                // 字体族
-            );
-            subtitleView.setApplyEmbeddedFontSizes(false);  //xuameng 可以调整非图形字幕的字体大小
-            subtitleView.setStyle(style);
-        }
+        );
+        mExoSubtitleView.setApplyEmbeddedStyles(!mSubtitleColorOverride);  //xuameng 覆盖时忽略嵌入样式
+        mExoSubtitleView.setStyle(style);
+    }
+
+    // xuameng 字幕颜色变化时由播放页调用：重建样式并让位图(PGS)字幕按新颜色重绘
+    public void refreshSubtitleColor() {
+        syncSubtitleColorFromConfig();
+        applySubtitleStyleCompat();
+        repostBitmapCues();
     }
 
     // ===================== xuameng PGS 等位图字幕缩放 非图形字幕由 playfragment中exo的 setFixedTextSize控制=====================
@@ -619,6 +648,14 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                     .setPosition(pos)
                     .setPositionAnchor(Cue.ANCHOR_TYPE_MIDDLE);
 
+            // xuameng 位图(PGS等)字幕按所选颜色整体染色(未选色时保持原样)
+            if (mSubtitleColorOverride) {
+                Bitmap tinted = tintBitmap(cue.bitmap, mSubtitleColor);
+                if (tinted != null) {
+                    b.setBitmap(tinted);
+                }
+            }
+
             // ===== 3. 垂直方向：底边钉死、向上放大（高度同样用 sEff，与宽度锁死同一比例） =====
             int originalLineType = cue.lineType;
             if (originalLineType == Cue.TYPE_UNSET) {
@@ -654,6 +691,21 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             out.add(b.build());
         }
         return out;
+    }
+
+    // xuameng 把位图(PGS等)字幕整体染成所选颜色：位图多为白色带透明度，按SRC_IN上色即得到该颜色字幕
+    private Bitmap tintBitmap(Bitmap src, int color) {
+        if (src == null) return null;
+        try {
+            Bitmap out = Bitmap.createBitmap(src.getWidth(), src.getHeight(), Bitmap.Config.ARGB_8888);
+            Canvas canvas = new Canvas(out);
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            paint.setColorFilter(new PorterDuffColorFilter(color, PorterDuff.Mode.SRC_IN));
+            canvas.drawBitmap(src, 0f, 0f, paint);
+            return out;
+        } catch (Throwable t) {
+            return src;
+        }
     }
 
     /** 解码器没给 bitmapHeight 时，用位图宽高比 + 画面宽高比，从宽度比例换算高度比例 */
