@@ -160,8 +160,8 @@
                     android:shadowDx="1.0"
                     android:shadowDy="1.0"
                     android:shadowRadius="2.0"/>
-                <LinearLayout
-                    android:gravity="center"
+                <RelativeLayout
+                    android:gravity="center_vertical"
                     android:layout_gravity="center"
                     android:orientation="horizontal"
                     android:layout_width="0dp"
@@ -169,9 +169,10 @@
                     android:layout_weight="1.0">
                     <View
                         android:id="@+id/subtitleStyleColorView"
-                        android:layout_width="@dimen/vs_35"
-                        android:layout_height="@dimen/vs_35"
-                        android:layout_gravity="center_vertical"
+                        android:layout_width="@dimen/vs_30"
+                        android:layout_height="@dimen/vs_30"
+                        android:gravity="center"
+                        android:layout_centerInParent="true"
                         android:background="@color/color_02F8E1"
                         android:clickable="false"
                         android:focusable="false"/>
@@ -181,6 +182,8 @@
                         android:gravity="center"
                         android:layout_gravity="center"
                         android:id="@+id/subtitleStyleDefault"
+                        android:layout_alignParentRight="true"
+                        android:layout_centerVertical="true"
                         android:background="@drawable/button_dialog_main"
                         android:paddingLeft="@dimen/vs_20"
                         android:paddingRight="@dimen/vs_20"
@@ -192,7 +195,7 @@
                         android:layout_marginRight="@dimen/vs_15"
                         android:text="默认"
                         android:maxLines="1"/>
-                </LinearLayout>
+                </RelativeLayout>
                 <TextView
                     android:textSize="@dimen/ts_22"
                     android:textColor="@color/color_02F8E1"
