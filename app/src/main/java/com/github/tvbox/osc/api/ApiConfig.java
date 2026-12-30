@@ -1929,7 +1929,7 @@ public class ApiConfig {
     }
 
 	 /**xuameng
-     * 创建默认设置组（覆盖原业务中所有11个组，接口失败时兜底）
+     * 创建默认设置组（覆盖原业务中所有12个组，接口失败时兜底）
      */
     public List<LiveSettingGroup> createDefaultLiveSettingGroupList() {
         List<LiveSettingGroup> defaultList = new ArrayList<>();
