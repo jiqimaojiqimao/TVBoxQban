@@ -1207,8 +1207,6 @@ public class PlayFragment extends BaseLazyFragment {
                     subtitleDialog.updateStyleButtons(currentSubtitleStyle, subtitleColors);
                 }
             }
-
-
         });
         subtitleDialog.setSearchSubtitleListener(new SubtitleDialog.SearchSubtitleListener() {
             @Override
