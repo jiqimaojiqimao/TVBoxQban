@@ -2,6 +2,8 @@ package com.github.tvbox.osc.ui.dialog;
 
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
@@ -38,6 +40,7 @@ public class SubtitleDialog extends BaseDialog {
     private TextView subtitleStyleDefault;
     private TextView subtitlePosDefault;
     private View subtitleColorView;                 // xuameng 颜色方块 显示当前选中颜色
+    private boolean isExoPlayer = false;            // xuameng 当前是否为 EXO 播放器（决定“默认颜色”下方块显示）
 
     private SearchSubtitleListener mSearchSubtitleListener;
     private LocalFileChooserListener mLocalFileChooserListener;
@@ -84,7 +87,7 @@ public class SubtitleDialog extends BaseDialog {
         if (initStyle < 0 || initStyle >= styleColorList.length) {
             initStyle = SubtitleHelper.DEFAULT_TEXT_STYLE;
         }
-        subtitleColorView.setBackgroundColor(styleColorList[initStyle]);
+        refreshColorView(initStyle); // xuameng 颜色方块取色（EXO 且未主动选色时显示黑框透明）
 
         selectLocal.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -316,10 +319,37 @@ public class SubtitleDialog extends BaseDialog {
             int nextStyle = (selectedStyle + 1) % colorCount;                // xuameng 下个颜色
             subtitleStyleOne.setTextColor(subtitleColors[prevStyle]);        // xuameng 按钮显示“上个颜色”
             subtitleStyleTwo.setTextColor(subtitleColors[nextStyle]);        // xuameng 按钮显示“下个颜色”
-            if (subtitleColorView != null) {
-                subtitleColorView.setBackgroundColor(subtitleColors[selectedStyle]); // xuameng 同步颜色方块（当前颜色）
-            }
+            refreshColorView(selectedStyle); // xuameng 同步颜色方块（当前颜色；EXO 默认态显示黑框透明）
             currentStyle = selectedStyle; // xuameng更新当前样式
+        }
+    }
+
+    /** xuameng 告知弹窗当前是否为 EXO 播放器，并立即刷新颜色方块 */
+    public void setExoPlayer(boolean exoPlayer) {
+        this.isExoPlayer = exoPlayer;
+        int style = currentStyle;
+        if (style < 0 || style >= SubtitleHelper.TEXT_STYLE_COLORS.length) {
+            style = SubtitleHelper.DEFAULT_TEXT_STYLE;
+        }
+        refreshColorView(style);
+    }
+
+    /** xuameng 颜色方块取色：EXO 播放器且用户未主动选色时，显示黑框透明的“原始颜色” */
+    private void refreshColorView(int style) {
+        if (subtitleColorView == null) return;
+        int[] colors = SubtitleHelper.TEXT_STYLE_COLORS;
+        if (style < 0 || style >= colors.length) {
+            style = SubtitleHelper.DEFAULT_TEXT_STYLE;
+        }
+        if (isExoPlayer && !SubtitleHelper.isTextStyleOverridden()) {
+            GradientDrawable gd = new GradientDrawable();
+            gd.setShape(GradientDrawable.RECTANGLE);
+            gd.setColor(Color.TRANSPARENT);
+            float density = subtitleColorView.getResources().getDisplayMetrics().density;
+            gd.setStroke(Math.max(1, (int) (density * 2 + 0.5f)), Color.BLACK);
+            subtitleColorView.setBackground(gd);
+        } else {
+            subtitleColorView.setBackgroundColor(colors[style]);
         }
     }
 }
