@@ -316,7 +316,7 @@ public class IjkMediaPlayer extends IjkPlayer {
                 && format.getInteger(IjkMediaMeta.IJKM_KEY_FPS_NUM) <= 0;
     }
 
-    public void setTrack(int trackIndex) {
+    public void setTrack(int trackIndex) {  //xuameng选择音轨、字幕（不记忆）
         int audioSelected = mMediaPlayer.getSelectedTrack(ITrackInfo.MEDIA_TRACK_TYPE_AUDIO);
         int subtitleSelected = mMediaPlayer.getSelectedTrack(ITrackInfo.MEDIA_TRACK_TYPE_TIMEDTEXT);
         if (trackIndex!=audioSelected && trackIndex!=subtitleSelected){
