@@ -1140,7 +1140,8 @@ public class PlayFragment extends BaseLazyFragment {
     //设置字幕
     void setSubtitle(String path) {
         if (path != null && path .length() > 0) {
-            // 设置字幕
+            // 设置字幕 外挂字幕隐藏EXO PGS字幕
+            mController.mExoSubtitleView.setVisibility(View.GONE);
             mController.mSubtitleView.setVisibility(View.GONE);
             mController.mSubtitleView.setSubtitlePath(path);
             mController.mSubtitleView.setVisibility(View.VISIBLE);
@@ -1225,9 +1226,7 @@ public class PlayFragment extends BaseLazyFragment {
                                 mController.mSubtitleView.clearSubtitleCache();
                                 mController.mSubtitleView.isInternal = true;
                                 setSubtitle(zimuUrl);//设置字幕
-                                if (mController.mExoSubtitleView.getVisibility() == View.VISIBLE){  //xuameng 使用搜索字幕隐藏EXO PGS字幕
-                                    mController.mExoSubtitleView.setVisibility(View.GONE);
-                                }
+                                mController.mExoSubtitleView.setVisibility(View.GONE);  //xuameng 使用搜索字幕隐藏EXO PGS字幕
                                 HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕 
                                 if (searchSubtitleDialog != null) {
                                     searchSubtitleDialog.dismiss();
@@ -1259,9 +1258,7 @@ public class PlayFragment extends BaseLazyFragment {
                                 mController.mSubtitleView.clearSubtitleCache();
                                 mController.mSubtitleView.isInternal = true;
                                 setSubtitle(path);//设置字幕
-                                if (mController.mExoSubtitleView.getVisibility() == View.VISIBLE){  //xuameng 使用搜索字幕隐藏EXO PGS字幕
-                                    mController.mExoSubtitleView.setVisibility(View.GONE);
-                                }
+                                mController.mExoSubtitleView.setVisibility(View.GONE);  //xuameng 使用本地字幕隐藏EXO PGS字幕
                                 HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
                             }
                         })
@@ -1764,6 +1761,7 @@ public class PlayFragment extends BaseLazyFragment {
             mController.mExoSubtitleView.setVisibility(View.GONE);
             mController.mSubtitleView.setVisibility(View.VISIBLE);
             trackInfo = ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).getTrackInfo();
+            //xuameng 判断有无字幕
             if (trackInfo != null && trackInfo.getSubtitle().size() > 0) {
                 mController.mSubtitleView.hasInternal = true;
             }else{
@@ -1800,18 +1798,9 @@ public class PlayFragment extends BaseLazyFragment {
 
             trackInfo = ((EXOmPlayer) (mVideoView.getMediaPlayer())).getTrackInfo();
 
-            //xuameng 选择字幕
+            //xuameng 判断有无字幕
             if (trackInfo != null && trackInfo.getSubtitle().size() > 0) {
                 mController.mSubtitleView.hasInternal = true;
-
-                // 获取当前选中的字幕轨道
-                TrackInfoBean selectedSubtitleTrack = null;
-                for (TrackInfoBean subtitleTrack : trackInfo.getSubtitle()) {
-                    if (subtitleTrack.selected) {
-                        selectedSubtitleTrack = subtitleTrack;
-                        break;
-                    }
-                }
                 applyExoPgsSubtitleSize(); // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
             } else {
                 mController.mSubtitleView.hasInternal = false;
@@ -1840,10 +1829,10 @@ public class PlayFragment extends BaseLazyFragment {
         mController.mSubtitleView.setPlaySubtitleCacheKey(subtitleCacheKey);
         String subtitlePathCache = (String)CacheManager.getCache(MD5.string2MD5(subtitleCacheKey));
         if (subtitlePathCache != null && !subtitlePathCache.isEmpty()) {
-            mController.mSubtitleView.setSubtitlePath(subtitlePathCache);
+            setSubtitle(subtitlePathCache);//设置字幕
         } else {
             if (playSubtitle != null && playSubtitle.length() > 0) {
-                mController.mSubtitleView.setSubtitlePath(playSubtitle);
+                setSubtitle(playSubtitle);//设置字幕
             } else {
                 if (mController.mSubtitleView.hasInternal) {//有则使用内置字幕
                     mController.mSubtitleView.isInternal = true;
