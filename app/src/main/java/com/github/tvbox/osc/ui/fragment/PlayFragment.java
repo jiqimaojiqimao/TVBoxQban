@@ -1150,7 +1150,7 @@ public class PlayFragment extends BaseLazyFragment {
     void selectMySubtitle() throws Exception {
         SubtitleDialog subtitleDialog = new SubtitleDialog(getActivity());
         // xuameng 当前是否 EXO 播放器：EXO 下“默认颜色”表示不覆盖字幕，方块显示黑框透明
-        subtitleDialog.setExoPlayer(mVideoView != null && mVideoView.getMediaPlayer() instanceof EXOmPlayer && mLrcView.getVisibility() == View.GONE && mController.mSubtitleView.hasInternal);
+        subtitleDialog.setExoPlayer(mVideoView != null && mVideoView.getMediaPlayer() instanceof EXOmPlayer && mController.mLrcView.getVisibility() == View.GONE && mController.mSubtitleView.hasInternal);
         int playerType = mVodPlayerCfg.getInt("pl");
         if (mController.mSubtitleView.hasInternal && playerType == 1 ||mController.mSubtitleView.hasInternal && playerType == 2) {
             subtitleDialog.selectInternal.setVisibility(View.VISIBLE);
