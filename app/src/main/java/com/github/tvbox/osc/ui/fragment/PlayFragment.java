@@ -1862,35 +1862,35 @@ public class PlayFragment extends BaseLazyFragment {
                         }
                         boolean hasCh =false;
                         if (!subtitleRestored) {   // xuameng 未命中记忆字幕，保持原有中文优先逻辑
-                        for(TrackInfoBean subtitleTrackInfoBean : subtitleTrackList) {
-                            if (isChineseSubtitle(subtitleTrackInfoBean)){    //xuameng修复EXO播放器也可以默认选择中文字幕
-                                hasCh=true;                               
+                            for(TrackInfoBean subtitleTrackInfoBean : subtitleTrackList) {
+                                if (isChineseSubtitle(subtitleTrackInfoBean)){    //xuameng修复EXO播放器也可以默认选择中文字幕
+                                    hasCh=true;                               
+                                    if (mVideoView.getMediaPlayer() instanceof IjkMediaPlayer){
+                                        if (selectedIndex != subtitleTrackInfoBean.trackId) {
+                                            ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).setTrack(subtitleTrackInfoBean.trackId);
+                                        }
+                                    }else if (mVideoView.getMediaPlayer() instanceof EXOmPlayer){
+                                        if (selectedIndex != subtitleTrackInfoBean.trackId) {
+                                            ((EXOmPlayer)(mVideoView.getMediaPlayer())).selectExoTrack(subtitleTrackInfoBean);
+                                            applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
+                                        }
+                                    }
+                                    break;
+                                }
+                            }
+                            if(!hasCh){
                                 if (mVideoView.getMediaPlayer() instanceof IjkMediaPlayer){
-                                    if (selectedIndex != subtitleTrackInfoBean.trackId) {
-                                        ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).setTrack(subtitleTrackInfoBean.trackId);
+                                    if (selectedIndex != subtitleTrackList.get(0).trackId) {
+                                        ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).setTrack(subtitleTrackList.get(0).trackId);
                                     }
                                 }else if (mVideoView.getMediaPlayer() instanceof EXOmPlayer){
-                                    if (selectedIndex != subtitleTrackInfoBean.trackId) {
-                                        ((EXOmPlayer)(mVideoView.getMediaPlayer())).selectExoTrack(subtitleTrackInfoBean);
+                                    if (selectedIndex != subtitleTrackList.get(0).trackId) {
+                                        ((EXOmPlayer)(mVideoView.getMediaPlayer())).selectExoTrack(subtitleTrackList.get(0));
                                         applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
                                     }
                                 }
-                                break;
                             }
-                        }
-                        if(!hasCh){
-                            if (mVideoView.getMediaPlayer() instanceof IjkMediaPlayer){
-                                if (selectedIndex != subtitleTrackList.get(0).trackId) {
-                                    ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).setTrack(subtitleTrackList.get(0).trackId);
-                                }
-                            }else if (mVideoView.getMediaPlayer() instanceof EXOmPlayer){
-                                if (selectedIndex != subtitleTrackList.get(0).trackId) {
-                                    ((EXOmPlayer)(mVideoView.getMediaPlayer())).selectExoTrack(subtitleTrackList.get(0));
-                                    applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
-                                }
-                            }
-                        }
-                        }   // xuameng 未命中记忆字幕分支结束
+                        }   // xuameng 未命中记忆字幕，保持原有中文优先逻辑结束
                     }
                 }
             }
