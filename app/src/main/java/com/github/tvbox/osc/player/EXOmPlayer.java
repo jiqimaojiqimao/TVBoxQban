@@ -275,11 +275,11 @@ public class EXOmPlayer extends ExoMediaPlayer {
         }
     }
 
-    // ==================== 切轨（四个独立方法） ====================
+    // ==================== 切轨（三个独立方法） ====================
 
     @SuppressLint("UnsafeOptInUsageError")
     public void selectExoTrack(@Nullable TrackInfoBean trackBean) {
-        // EXO选择字幕（不保存选中记录）
+        // 选择字幕
         MappingTrackSelector.MappedTrackInfo trackInfo = getTrackSelector().getCurrentMappedTrackInfo();
         if (trackInfo == null) return;
 
@@ -300,39 +300,6 @@ public class EXOmPlayer extends ExoMediaPlayer {
             builder.clearSelectionOverrides(trackBean.renderId);
             builder.setRendererDisabled(trackBean.renderId, false);
             builder.setSelectionOverride(trackBean.renderId, trackGroupArray, override);
-        }
-
-        getTrackSelector().setParameters(builder.build());
-    }
-
-    @SuppressLint("UnsafeOptInUsageError")
-    public void selectExoTrackSubtitle(@Nullable TrackInfoBean trackBean, String playKey) {
-        // EXO选择字幕（选择并保存选中记录）
-        MappingTrackSelector.MappedTrackInfo trackInfo = getTrackSelector().getCurrentMappedTrackInfo();
-        if (trackInfo == null) return;
-
-        int textRendererIndex = findRendererIndex(trackInfo, C.TRACK_TYPE_TEXT);
-        if (textRendererIndex == C.INDEX_UNSET) return;
-
-        DefaultTrackSelector.Parameters.Builder builder = getTrackSelector().buildUponParameters();
-
-        if (trackBean == null) {
-            // 关闭字幕
-            builder.clearSelectionOverrides(textRendererIndex);
-            builder.setRendererDisabled(textRendererIndex, true);
-        } else {
-            // 选择指定字幕
-            TrackGroupArray trackGroupArray = trackInfo.getTrackGroups(trackBean.renderId);
-            DefaultTrackSelector.SelectionOverride override =
-                    new DefaultTrackSelector.SelectionOverride(trackBean.trackGroupId, trackBean.trackId);
-            builder.clearSelectionOverrides(trackBean.renderId);
-            builder.setRendererDisabled(trackBean.renderId, false);
-            builder.setSelectionOverride(trackBean.renderId, trackGroupArray, override);
-
-            // 记忆（连同该项所属的渲染器下标一起存）
-            if (!TextUtils.isEmpty(playKey)) {
-                memory.saveSubtitle(playKey, trackBean.renderId, trackBean.trackGroupId, trackBean.trackId);
-            }
         }
 
         getTrackSelector().setParameters(builder.build());
@@ -340,7 +307,7 @@ public class EXOmPlayer extends ExoMediaPlayer {
 
     @SuppressLint("UnsafeOptInUsageError")
     public void selectExoTrackAudio(@Nullable TrackInfoBean trackBean, String playKey) {
-        // EXO 选择音轨
+        // 选择音轨
         MappingTrackSelector.MappedTrackInfo trackInfo = getTrackSelector().getCurrentMappedTrackInfo();
         if (trackInfo == null) return;
 
@@ -372,7 +339,7 @@ public class EXOmPlayer extends ExoMediaPlayer {
     }
 
     public void selectExoTrackVideo(@Nullable TrackInfoBean trackBean) {
-        // EXO 选择视轨
+        // 选择视轨
         MappingTrackSelector.MappedTrackInfo trackInfo = getTrackSelector().getCurrentMappedTrackInfo();
         if (trackInfo == null) return;
 
@@ -432,57 +399,6 @@ public class EXOmPlayer extends ExoMediaPlayer {
         parametersBuilder.setSelectionOverride(audioRendererIndex, audioGroups, override);
         getTrackSelector().setParameters(parametersBuilder.build());
     }
-
-    // ==================== 记忆字幕 ====================
-
-    //xuameng有上次选中的字幕就加载上次选中的，返回true；没有记录返回false，继续原有中文优先逻辑
-    public boolean loadDefaultSubtitleTrack(String playKey) {
-        if (TextUtils.isEmpty(playKey)) return false;
-
-        Pair<Integer, Integer> pair = memory.exoLoadSubtitle(playKey);
-        if (pair == null) return false;
-
-        MappingTrackSelector.MappedTrackInfo mappedInfo = getTrackSelector().getCurrentMappedTrackInfo();
-        if (mappedInfo == null) return false;
-
-        int savedRendererIndex = memory.exoLoadSubtitleRenderId(playKey);
-        int groupIndex = pair.first;
-        int trackIndex = pair.second;
-
-        // xuameng nextlib 的字幕渲染器不止一个（FFmpeg 字幕渲染器与内置字幕渲染器各一个），
-        // 同一个“分组下标 + 轨道下标”在不同字幕渲染器里指向的是不同字幕，
-        // 所以不能只取第一个字幕渲染器，必须按当前字幕列表里该项实际所属的渲染器来定位。
-        int textRendererIndex = C.INDEX_UNSET;
-        int fallbackRendererIndex = C.INDEX_UNSET;
-        for (TrackInfoBean bean : getTrackInfo().getSubtitle()) {
-            if (bean.trackGroupId != groupIndex || bean.trackId != trackIndex) continue;
-            if (bean.renderId == savedRendererIndex) {
-                textRendererIndex = bean.renderId;   // 渲染器下标也一致，完全命中
-                break;
-            }
-            if (fallbackRendererIndex == C.INDEX_UNSET) {
-                fallbackRendererIndex = bean.renderId;   // 播放器配置变化导致渲染器下标变动时按分组/轨道兜底
-            }
-        }
-        if (textRendererIndex == C.INDEX_UNSET) {
-            textRendererIndex = fallbackRendererIndex;
-        }
-        if (textRendererIndex == C.INDEX_UNSET) return false;
-
-        TrackGroupArray textGroups = mappedInfo.getTrackGroups(textRendererIndex);
-        if (!isTrackIndexValid(textGroups, groupIndex, trackIndex)) return false;
-
-        DefaultTrackSelector.SelectionOverride override =
-                new DefaultTrackSelector.SelectionOverride(groupIndex, trackIndex);
-
-        DefaultTrackSelector.Parameters.Builder parametersBuilder = getTrackSelector().buildUponParameters();
-        parametersBuilder.clearSelectionOverrides(textRendererIndex);
-        parametersBuilder.setRendererDisabled(textRendererIndex, false);
-        parametersBuilder.setSelectionOverride(textRendererIndex, textGroups, override);
-        getTrackSelector().setParameters(parametersBuilder.build());
-        return true;
-    }
-    // ==================== 记忆字幕  END====================
 
     private boolean isTrackIndexValid(TrackGroupArray groups, int groupIndex, int trackIndex) {
         if (groups == null) return false;
