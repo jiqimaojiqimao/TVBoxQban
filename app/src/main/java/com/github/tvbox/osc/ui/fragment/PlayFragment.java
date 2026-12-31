@@ -1786,9 +1786,6 @@ public class PlayFragment extends BaseLazyFragment {
         if (mVideoView.getMediaPlayer() instanceof EXOmPlayer) {
             // xuameng先注册mExoSubtitleView，再切可见性
             ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);
-            mController.mSubtitleView.setVisibility(View.GONE);
-            mController.mExoSubtitleView.setVisibility(View.VISIBLE);
-            HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
             // xuameng PGS 第一个 cue 到达、hasBitmapCues 由 false 变 true 时，立刻按正确基准重算字幕位移
             ((EXOmPlayer) mVideoView.getMediaPlayer()).setOnBitmapCueStateChangedListener(new Runnable() {
                 @Override
@@ -1796,12 +1793,13 @@ public class PlayFragment extends BaseLazyFragment {
                     applySubtitleOffset(SubtitleHelper.getTextOffset());
                 }
             });
-
             trackInfo = ((EXOmPlayer) (mVideoView.getMediaPlayer())).getTrackInfo();
-
             //xuameng 判断有无字幕
             if (trackInfo != null && trackInfo.getSubtitle().size() > 0) {
                 mController.mSubtitleView.hasInternal = true;
+                mController.mSubtitleView.setVisibility(View.GONE);
+                mController.mExoSubtitleView.setVisibility(View.VISIBLE);
+                HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
                 applyExoPgsSubtitleSize(); // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
             } else {
                 mController.mSubtitleView.hasInternal = false;
