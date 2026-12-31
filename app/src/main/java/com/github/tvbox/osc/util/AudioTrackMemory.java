@@ -5,7 +5,7 @@ import android.content.SharedPreferences;
 import android.util.Pair;
 
 /**
- * 音轨记忆
+ * xuameng 音轨\字幕记忆 20261231
  */
 public class AudioTrackMemory {
     private static AudioTrackMemory instance;
