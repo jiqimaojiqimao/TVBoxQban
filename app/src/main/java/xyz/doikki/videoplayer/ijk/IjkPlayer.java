@@ -227,6 +227,7 @@ public class IjkPlayer extends AbstractPlayer implements IMediaPlayer.OnErrorLis
         String progressKey = Hawk.get(HawkConfig.IJK_PROGRESS_KEY, "");
         if (what != -10000){
             memory.getInstance(mAppContext).deleteIjkTrack(progressKey);   //xuameng删除记忆音轨
+            memory.getInstance(mAppContext).deleteIjkSubtitle(progressKey);   //xuameng删除记忆字幕
         }
         return true;
     }
