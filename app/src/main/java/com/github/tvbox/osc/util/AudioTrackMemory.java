@@ -128,4 +128,5 @@ public class AudioTrackMemory {
     public void deleteIjkSubtitle(String playKey) {
         prefs.edit().remove(playKey + SUB_IJK_SUFFIX + KEY_SUB_TRACK_SUFFIX).apply();
     }
+    // ==================== 字幕记忆（逻辑与音轨一致，键名各自独立、互不影响） END ====================
 }
