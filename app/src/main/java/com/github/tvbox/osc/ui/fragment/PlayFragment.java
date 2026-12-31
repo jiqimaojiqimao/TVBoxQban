@@ -1488,7 +1488,7 @@ public class PlayFragment extends BaseLazyFragment {
                         mController.mSubtitleView.destroy();
                         mController.mSubtitleView.clearSubtitleCache();
                         mController.mSubtitleView.isInternal = true;
-                        ((IjkMediaPlayer)mediaPlayer).setSubtitleTrack(value.trackId, progressKey);
+                        ((IjkMediaPlayer)mediaPlayer).setTrack(value.trackId);
                         new Handler().postDelayed(new Runnable() {
                             @Override
                             public void run() {
@@ -1509,7 +1509,7 @@ public class PlayFragment extends BaseLazyFragment {
                         mController.mSubtitleView.isInternal = true; // 外部视图处理
                         HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
 
-                        ((EXOmPlayer)mediaPlayer).selectExoTrackSubtitle(value, progressKey);
+                        ((EXOmPlayer)mediaPlayer).selectExoTrack(value);
                         new Handler().postDelayed(new Runnable() {
                             @Override
                             public void run() {
@@ -1850,18 +1850,7 @@ public class PlayFragment extends BaseLazyFragment {
                     if (trackInfo != null && !trackInfo.getSubtitle().isEmpty()) {
                         List<TrackInfoBean> subtitleTrackList = trackInfo.getSubtitle();
                         int selectedIndex = trackInfo.getSubtitleSelected(true);
-                        // xuameng 优先恢复上次选择的字幕；命中则跳过下面的中文优先逻辑
-                        boolean subtitleRestored = false;
-                        if (mVideoView.getMediaPlayer() instanceof IjkMediaPlayer) {
-                            subtitleRestored = ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).loadDefaultSubtitleTrack(trackInfo, progressKey);
-                        } else if (mVideoView.getMediaPlayer() instanceof EXOmPlayer) {
-                            subtitleRestored = ((EXOmPlayer)(mVideoView.getMediaPlayer())).loadDefaultSubtitleTrack(progressKey);
-                            if (subtitleRestored) {
-                                applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
-                            }
-                        }
                         boolean hasCh =false;
-                        if (!subtitleRestored) {   // xuameng 未命中记忆字幕，保持原有中文优先逻辑
                         for(TrackInfoBean subtitleTrackInfoBean : subtitleTrackList) {
                             if (isChineseSubtitle(subtitleTrackInfoBean)){    //xuameng修复EXO播放器也可以默认选择中文字幕
                                 hasCh=true;                               
@@ -1890,7 +1879,6 @@ public class PlayFragment extends BaseLazyFragment {
                                 }
                             }
                         }
-                        }   // xuameng 未命中记忆字幕分支结束
                     }
                 }
             }
