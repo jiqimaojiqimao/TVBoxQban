@@ -1140,7 +1140,9 @@ public class PlayFragment extends BaseLazyFragment {
     //设置字幕
     void setSubtitle(String path) {
         if (path != null && path .length() > 0) {
-            // 设置字幕
+            // 设置字幕 外挂字幕隐藏EXO PGS字幕
+            HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
+            mController.mExoSubtitleView.setVisibility(View.GONE);
             mController.mSubtitleView.setVisibility(View.GONE);
             mController.mSubtitleView.setSubtitlePath(path);
             mController.mSubtitleView.setVisibility(View.VISIBLE);
@@ -1225,9 +1227,7 @@ public class PlayFragment extends BaseLazyFragment {
                                 mController.mSubtitleView.clearSubtitleCache();
                                 mController.mSubtitleView.isInternal = true;
                                 setSubtitle(zimuUrl);//设置字幕
-                                if (mController.mExoSubtitleView.getVisibility() == View.VISIBLE){  //xuameng 使用搜索字幕隐藏EXO PGS字幕
-                                    mController.mExoSubtitleView.setVisibility(View.GONE);
-                                }
+                                mController.mExoSubtitleView.setVisibility(View.GONE);  //xuameng 使用搜索字幕隐藏EXO PGS字幕
                                 HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕 
                                 if (searchSubtitleDialog != null) {
                                     searchSubtitleDialog.dismiss();
@@ -1259,9 +1259,7 @@ public class PlayFragment extends BaseLazyFragment {
                                 mController.mSubtitleView.clearSubtitleCache();
                                 mController.mSubtitleView.isInternal = true;
                                 setSubtitle(path);//设置字幕
-                                if (mController.mExoSubtitleView.getVisibility() == View.VISIBLE){  //xuameng 使用搜索字幕隐藏EXO PGS字幕
-                                    mController.mExoSubtitleView.setVisibility(View.GONE);
-                                }
+                                mController.mExoSubtitleView.setVisibility(View.GONE);  //xuameng 使用本地字幕隐藏EXO PGS字幕
                                 HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
                             }
                         })
@@ -1488,7 +1486,7 @@ public class PlayFragment extends BaseLazyFragment {
                         mController.mSubtitleView.destroy();
                         mController.mSubtitleView.clearSubtitleCache();
                         mController.mSubtitleView.isInternal = true;
-                        ((IjkMediaPlayer)mediaPlayer).setTrack(value.trackId);
+                        ((IjkMediaPlayer)mediaPlayer).setSubtitleTrack(value.trackId, progressKey);
                         new Handler().postDelayed(new Runnable() {
                             @Override
                             public void run() {
@@ -1509,7 +1507,7 @@ public class PlayFragment extends BaseLazyFragment {
                         mController.mSubtitleView.isInternal = true; // 外部视图处理
                         HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
 
-                        ((EXOmPlayer)mediaPlayer).selectExoTrack(value);
+                        ((EXOmPlayer)mediaPlayer).selectExoTrackSubtitle(value, progressKey);
                         new Handler().postDelayed(new Runnable() {
                             @Override
                             public void run() {
@@ -1764,6 +1762,7 @@ public class PlayFragment extends BaseLazyFragment {
             mController.mExoSubtitleView.setVisibility(View.GONE);
             mController.mSubtitleView.setVisibility(View.VISIBLE);
             trackInfo = ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).getTrackInfo();
+            //xuameng 判断有无字幕
             if (trackInfo != null && trackInfo.getSubtitle().size() > 0) {
                 mController.mSubtitleView.hasInternal = true;
             }else{
@@ -1787,9 +1786,6 @@ public class PlayFragment extends BaseLazyFragment {
         if (mVideoView.getMediaPlayer() instanceof EXOmPlayer) {
             // xuameng先注册mExoSubtitleView，再切可见性
             ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);
-            mController.mSubtitleView.setVisibility(View.GONE);
-            mController.mExoSubtitleView.setVisibility(View.VISIBLE);
-            HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
             // xuameng PGS 第一个 cue 到达、hasBitmapCues 由 false 变 true 时，立刻按正确基准重算字幕位移
             ((EXOmPlayer) mVideoView.getMediaPlayer()).setOnBitmapCueStateChangedListener(new Runnable() {
                 @Override
@@ -1797,21 +1793,13 @@ public class PlayFragment extends BaseLazyFragment {
                     applySubtitleOffset(SubtitleHelper.getTextOffset());
                 }
             });
-
             trackInfo = ((EXOmPlayer) (mVideoView.getMediaPlayer())).getTrackInfo();
-
-            //xuameng 选择字幕
+            //xuameng 判断有无字幕
             if (trackInfo != null && trackInfo.getSubtitle().size() > 0) {
                 mController.mSubtitleView.hasInternal = true;
-
-                // 获取当前选中的字幕轨道
-                TrackInfoBean selectedSubtitleTrack = null;
-                for (TrackInfoBean subtitleTrack : trackInfo.getSubtitle()) {
-                    if (subtitleTrack.selected) {
-                        selectedSubtitleTrack = subtitleTrack;
-                        break;
-                    }
-                }
+                mController.mSubtitleView.setVisibility(View.GONE);
+                mController.mExoSubtitleView.setVisibility(View.VISIBLE);
+                HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
                 applyExoPgsSubtitleSize(); // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
             } else {
                 mController.mSubtitleView.hasInternal = false;
@@ -1840,45 +1828,57 @@ public class PlayFragment extends BaseLazyFragment {
         mController.mSubtitleView.setPlaySubtitleCacheKey(subtitleCacheKey);
         String subtitlePathCache = (String)CacheManager.getCache(MD5.string2MD5(subtitleCacheKey));
         if (subtitlePathCache != null && !subtitlePathCache.isEmpty()) {
-            mController.mSubtitleView.setSubtitlePath(subtitlePathCache);
+            setSubtitle(subtitlePathCache);//设置字幕
         } else {
             if (playSubtitle != null && playSubtitle.length() > 0) {
-                mController.mSubtitleView.setSubtitlePath(playSubtitle);
+                setSubtitle(playSubtitle);//设置字幕
             } else {
                 if (mController.mSubtitleView.hasInternal) {//有则使用内置字幕
                     mController.mSubtitleView.isInternal = true;
                     if (trackInfo != null && !trackInfo.getSubtitle().isEmpty()) {
                         List<TrackInfoBean> subtitleTrackList = trackInfo.getSubtitle();
                         int selectedIndex = trackInfo.getSubtitleSelected(true);
+                        // xuameng 优先恢复上次选择的字幕；命中则跳过下面的中文优先逻辑
+                        boolean subtitleRestored = false;
+                        if (mVideoView.getMediaPlayer() instanceof IjkMediaPlayer) {
+                            subtitleRestored = ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).loadDefaultSubtitleTrack(trackInfo, progressKey);
+                        } else if (mVideoView.getMediaPlayer() instanceof EXOmPlayer) {
+                            subtitleRestored = ((EXOmPlayer)(mVideoView.getMediaPlayer())).loadDefaultSubtitleTrack(progressKey);
+                            if (subtitleRestored) {
+                                applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
+                            }
+                        }
                         boolean hasCh =false;
-                        for(TrackInfoBean subtitleTrackInfoBean : subtitleTrackList) {
-                            if (isChineseSubtitle(subtitleTrackInfoBean)){    //xuameng修复EXO播放器也可以默认选择中文字幕
-                                hasCh=true;                               
+                        if (!subtitleRestored) {   // xuameng 未命中记忆字幕，保持原有中文优先逻辑
+                            for(TrackInfoBean subtitleTrackInfoBean : subtitleTrackList) {
+                                if (isChineseSubtitle(subtitleTrackInfoBean)){    //xuameng修复EXO播放器也可以默认选择中文字幕
+                                    hasCh=true;                               
+                                    if (mVideoView.getMediaPlayer() instanceof IjkMediaPlayer){
+                                        if (selectedIndex != subtitleTrackInfoBean.trackId) {
+                                            ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).setTrack(subtitleTrackInfoBean.trackId);
+                                        }
+                                    }else if (mVideoView.getMediaPlayer() instanceof EXOmPlayer){
+                                        if (selectedIndex != subtitleTrackInfoBean.trackId) {
+                                            ((EXOmPlayer)(mVideoView.getMediaPlayer())).selectExoTrack(subtitleTrackInfoBean);
+                                            applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
+                                        }
+                                    }
+                                    break;
+                                }
+                            }
+                            if(!hasCh){
                                 if (mVideoView.getMediaPlayer() instanceof IjkMediaPlayer){
-                                    if (selectedIndex != subtitleTrackInfoBean.trackId) {
-                                        ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).setTrack(subtitleTrackInfoBean.trackId);
+                                    if (selectedIndex != subtitleTrackList.get(0).trackId) {
+                                        ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).setTrack(subtitleTrackList.get(0).trackId);
                                     }
                                 }else if (mVideoView.getMediaPlayer() instanceof EXOmPlayer){
-                                    if (selectedIndex != subtitleTrackInfoBean.trackId) {
-                                        ((EXOmPlayer)(mVideoView.getMediaPlayer())).selectExoTrack(subtitleTrackInfoBean);
+                                    if (selectedIndex != subtitleTrackList.get(0).trackId) {
+                                        ((EXOmPlayer)(mVideoView.getMediaPlayer())).selectExoTrack(subtitleTrackList.get(0));
                                         applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
                                     }
                                 }
-                                break;
                             }
-                        }
-                        if(!hasCh){
-                            if (mVideoView.getMediaPlayer() instanceof IjkMediaPlayer){
-                                if (selectedIndex != subtitleTrackList.get(0).trackId) {
-                                    ((IjkMediaPlayer)(mVideoView.getMediaPlayer())).setTrack(subtitleTrackList.get(0).trackId);
-                                }
-                            }else if (mVideoView.getMediaPlayer() instanceof EXOmPlayer){
-                                if (selectedIndex != subtitleTrackList.get(0).trackId) {
-                                    ((EXOmPlayer)(mVideoView.getMediaPlayer())).selectExoTrack(subtitleTrackList.get(0));
-                                    applyExoPgsSubtitleSize();  // xuameng 让 EXO 的 PGS等图形字幕在全屏与小窗口时正确显示大小
-                                }
-                            }
-                        }
+                        }   // xuameng 未命中记忆字幕，保持原有中文优先逻辑结束
                     }
                 }
             }
