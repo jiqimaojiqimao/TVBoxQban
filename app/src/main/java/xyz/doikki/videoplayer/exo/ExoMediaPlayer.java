@@ -493,6 +493,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
         if (errorCode == 5001 || errorCode == 5002 || errorCode == 4001 || errorCode == 4002 || errorCode == 4003){
             memory.getInstance(mAppContext).deleteExoTrack(progressKey);   //xuameng删除记忆音轨
+            memory.getInstance(mAppContext).deleteExoSubtitle(progressKey);   //xuameng删除记忆字幕
         }
 
         // ====== xuameng 新增：处理 BehindLiveWindowException 错误======
