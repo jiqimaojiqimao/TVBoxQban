@@ -334,22 +334,22 @@ public class SubtitleDialog extends BaseDialog {
         refreshColorView(style);
     }
 
-    /** xuameng 颜色方块取色：EXO 播放器且用户未主动选色时，显示黑框透明的“原始颜色” */
+    /** xuameng 颜色方块取色：所有状态都带黑色描边；EXO 播放器且用户未主动选色时，用透明填充表示“原始颜色” */
     private void refreshColorView(int style) {
         if (subtitleColorView == null) return;
         int[] colors = SubtitleHelper.TEXT_STYLE_COLORS;
         if (style < 0 || style >= colors.length) {
             style = SubtitleHelper.DEFAULT_TEXT_STYLE;
         }
+        GradientDrawable gd = new GradientDrawable();
+        gd.setShape(GradientDrawable.RECTANGLE);
         if (isExoPlayer && !SubtitleHelper.isTextStyleOverridden()) {
-            GradientDrawable gd = new GradientDrawable();
-            gd.setShape(GradientDrawable.RECTANGLE);
             gd.setColor(Color.TRANSPARENT);
-            float density = subtitleColorView.getResources().getDisplayMetrics().density;
-            gd.setStroke(Math.max(1, (int) (density * 2 + 0.5f)), Color.BLACK);
-            subtitleColorView.setBackground(gd);
         } else {
-            subtitleColorView.setBackgroundColor(colors[style]);
+            gd.setColor(colors[style]);
         }
+        float density = subtitleColorView.getResources().getDisplayMetrics().density;
+        gd.setStroke(Math.max(1, (int) (density * 1 + 0.5f)), Color.BLACK);
+        subtitleColorView.setBackground(gd);
     }
 }
