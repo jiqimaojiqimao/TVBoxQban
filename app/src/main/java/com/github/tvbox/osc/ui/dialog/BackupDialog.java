@@ -33,6 +33,11 @@ import java.util.Date;
 import java.util.Iterator;
 import java.util.List;
 import com.github.tvbox.osc.util.HawkConfig;     //xuameng恢复判断
+/**
+ * @author xuameng
+ * @date :2026/12/31
+ * @description:  新增备份恢复 shared_prefs目录，以便保存音轨、字幕用户选中记录
+ */
 
 public class BackupDialog extends BaseDialog {
 
@@ -190,7 +195,7 @@ public class BackupDialog extends BaseDialog {
                 } else {
                     // xuameng 备份 SharedPreferences 的 XML 文件（Hawk2、audio_track_prefs 等）
                     if (!backupSharedPreferencesXml(backup)) {
-                        App.showToastShort(getContext(), "备份SharedPreferences失败!");
+                        App.showToastShort(getContext(), "备份shared_prefs目录失败!");
                     }
                     App.showToastShort(getContext(), "备份成功!");
                 }
