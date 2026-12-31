@@ -333,6 +333,32 @@ public class IjkMediaPlayer extends IjkPlayer {
         }
     }
 
+    public void setSubtitleTrack(int trackIndex,String playKey) {     //xuameng记忆选择字幕
+        int subtitleSelected = mMediaPlayer.getSelectedTrack(ITrackInfo.MEDIA_TRACK_TYPE_TIMEDTEXT);
+        if (trackIndex!=subtitleSelected){
+            if (!playKey.isEmpty()) {
+                memory.saveSubtitle(playKey, trackIndex);
+            }
+            mMediaPlayer.selectTrack(trackIndex);
+        }
+    }
+
+    //xuameng有上次选中的字幕就加载上次选中的，返回true；没有记录返回false，继续原有中文优先逻辑
+    public boolean loadDefaultSubtitleTrack(TrackInfo trackInfo, String playKey) {
+        if (trackInfo == null || trackInfo.getSubtitle().isEmpty() || TextUtils.isEmpty(playKey)) {
+            return false;
+        }
+        Integer trackIndex = memory.ijkLoadSubtitle(playKey);
+        if (trackIndex == null || trackIndex < 0) {
+            return false;
+        }
+        int subtitleSelected = mMediaPlayer.getSelectedTrack(ITrackInfo.MEDIA_TRACK_TYPE_TIMEDTEXT);
+        if (trackIndex != subtitleSelected) {
+            mMediaPlayer.selectTrack(trackIndex);
+        }
+        return true;
+    }
+
     public void setOnTimedTextListener(IMediaPlayer.OnTimedTextListener listener) {
         mMediaPlayer.setOnTimedTextListener(listener);
     }
