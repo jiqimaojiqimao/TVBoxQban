@@ -275,11 +275,11 @@ public class EXOmPlayer extends ExoMediaPlayer {
         }
     }
 
-    // ==================== 切轨（三个独立方法） ====================
+    // ==================== 切轨（四个独立方法） ====================
 
     @SuppressLint("UnsafeOptInUsageError")
     public void selectExoTrack(@Nullable TrackInfoBean trackBean) {
-        // 选择字幕
+        // EXO选择字幕（不保存选中记录）
         MappingTrackSelector.MappedTrackInfo trackInfo = getTrackSelector().getCurrentMappedTrackInfo();
         if (trackInfo == null) return;
 
@@ -307,7 +307,7 @@ public class EXOmPlayer extends ExoMediaPlayer {
 
     @SuppressLint("UnsafeOptInUsageError")
     public void selectExoTrackSubtitle(@Nullable TrackInfoBean trackBean, String playKey) {
-        // 选择字幕（与音轨一致：选择并记忆）
+        // EXO选择字幕（选择并保存选中记录）
         MappingTrackSelector.MappedTrackInfo trackInfo = getTrackSelector().getCurrentMappedTrackInfo();
         if (trackInfo == null) return;
 
@@ -340,7 +340,7 @@ public class EXOmPlayer extends ExoMediaPlayer {
 
     @SuppressLint("UnsafeOptInUsageError")
     public void selectExoTrackAudio(@Nullable TrackInfoBean trackBean, String playKey) {
-        // 选择音轨
+        // EXO 选择音轨
         MappingTrackSelector.MappedTrackInfo trackInfo = getTrackSelector().getCurrentMappedTrackInfo();
         if (trackInfo == null) return;
 
@@ -372,7 +372,7 @@ public class EXOmPlayer extends ExoMediaPlayer {
     }
 
     public void selectExoTrackVideo(@Nullable TrackInfoBean trackBean) {
-        // 选择视轨
+        // EXO 选择视轨
         MappingTrackSelector.MappedTrackInfo trackInfo = getTrackSelector().getCurrentMappedTrackInfo();
         if (trackInfo == null) return;
 
@@ -482,6 +482,7 @@ public class EXOmPlayer extends ExoMediaPlayer {
         getTrackSelector().setParameters(parametersBuilder.build());
         return true;
     }
+    // ==================== 记忆字幕  END====================
 
     private boolean isTrackIndexValid(TrackGroupArray groups, int groupIndex, int trackIndex) {
         if (groups == null) return false;
