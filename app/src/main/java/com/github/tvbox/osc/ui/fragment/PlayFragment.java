@@ -1141,6 +1141,7 @@ public class PlayFragment extends BaseLazyFragment {
     void setSubtitle(String path) {
         if (path != null && path .length() > 0) {
             // 设置字幕 外挂字幕隐藏EXO PGS字幕
+            HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
             mController.mExoSubtitleView.setVisibility(View.GONE);
             mController.mSubtitleView.setVisibility(View.GONE);
             mController.mSubtitleView.setSubtitlePath(path);
