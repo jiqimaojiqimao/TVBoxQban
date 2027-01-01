@@ -16,7 +16,7 @@ import java.io.File;
 
 /**
  * @author xuameng
- * @since 2026/9/15
+ * @since 2027/01/01
  * 历史列表专用：只查轻量字段 解决大列表数据库崩溃
  * （已移除 dataJson 文件存储，历史记录全部落在数据库列里）
  */
