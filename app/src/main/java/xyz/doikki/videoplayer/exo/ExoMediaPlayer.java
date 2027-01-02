@@ -3,7 +3,9 @@ package xyz.doikki.videoplayer.exo;
 import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 import android.net.TrafficStats;
+import android.net.Uri;   //xuameng EXO外挂字幕
 import android.os.SystemClock;   //xuameng播放详情：实测帧率采样
+import android.text.TextUtils;   //xuameng EXO外挂字幕
 import android.util.Log;
 import android.view.Surface;
 import android.view.SurfaceHolder;
@@ -16,9 +18,11 @@ import androidx.media3.exoplayer.DecoderReuseEvaluation;   //xuameng播放详情
 import androidx.media3.exoplayer.DecoderCounters;   //xuameng播放详情：视频解码器计数(queued/rendered/skipped)
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener;   //xuameng播放详情：逐帧渲染回调
 import androidx.media3.exoplayer.analytics.AnalyticsListener;   //xuameng播放详情
+import androidx.media3.common.MimeTypes;   //xuameng EXO外挂字幕格式
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
+import androidx.media3.common.TrackGroup;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.VideoSize;
 import androidx.media3.exoplayer.DefaultLoadControl;
@@ -26,7 +30,9 @@ import androidx.media3.exoplayer.RenderersFactory;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.LoadControl;
 import androidx.media3.exoplayer.source.MediaSource;
+import androidx.media3.exoplayer.source.TrackGroupArray;
 import androidx.media3.exoplayer.trackselection.DefaultTrackSelector;
+import androidx.media3.exoplayer.trackselection.MappingTrackSelector;
 import androidx.media3.exoplayer.trackselection.TrackSelectionArray;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.ui.PlayerView;
@@ -47,6 +53,7 @@ import com.github.tvbox.osc.base.App;  //xuameng 提示消息
 
 import android.util.Log; //xuameng音乐播放动画
 
+import java.io.File;   //xuameng EXO外挂字幕
 import java.util.List;   //xuameng用于显示字幕
 import java.util.Locale;   //xuameng播放详情
 import java.util.Map;
@@ -76,6 +83,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private static volatile DecoderManager sCurrentDecoderManager;   //xuameng 供控制器跨层获取当前软解管理器
     private static volatile ExoMediaPlayer sCurrentPlayer;   //xuameng 供控制器跨层在切换解码瞬间刷新播放详情
     private static AudioTrackMemory memory;    //xuameng记忆选择音轨
+    private Uri mExternalSubtitleUri;   //xuameng EXO外挂字幕
+    private String mExternalSubtitleMime;   //xuameng EXO外挂字幕格式
+    private boolean mPendingExternalSubtitleSelect = false;   //xuameng 外挂字幕重建后待主动选中
 	private SubtitleView mExoSubtitleView; // 用于显示ExoPlayer内置字幕
 	private boolean mSubtitleColorOverride = false; //xuameng EXO内置字幕是否按用户选色覆盖(SSA/ASS文本、PGS位图)
 	private int mSubtitleColor = Color.WHITE;       //xuameng 覆盖使用的颜色
@@ -141,6 +151,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                                     : DefaultRenderersFactory.EXTENSION_RENDERER_MODE_OFF
                     );
         }
+
+        // xuameng 字幕链随解码方式走：软解交给 nextlib（libass/FFmpeg），硬解全部用 Media3 官方逻辑
+        mMediaSourceHelper.setNextlibSubtitleEnabled(useSoftDecode);
 
         // xuameng轨道选择器配置
         mTrackSelector = new DefaultTrackSelector(mAppContext);
@@ -225,6 +238,13 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
 
     @Override
     public void setDataSource(String path, Map<String, String> headers) {
+        if (mLastUri != null && !mLastUri.equals(path)) {
+            // xuameng 换集/换源：上一集选的外挂字幕跟着走没有意义，这里清掉（同地址重试则保留）
+            mExternalSubtitleUri = null;
+            mExternalSubtitleMime = null;
+            mPendingExternalSubtitleSelect = false;
+            mMediaSourceHelper.clearExternalSubtitle();
+        }
         mLastUri = path;   //xuameng 记录上次播放地址
         mLastHeaders = headers;  //xuameng 记录上次头部
         mMediaSource = mMediaSourceHelper.getMediaSource(path, headers, false, errorCode);
@@ -233,6 +253,97 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     @Override
     public void setDataSource(AssetFileDescriptor fd) {
         //no support
+    }
+
+    // ===== xuameng EXO外挂字幕：挂在播放条目上，软解ASS/SSA由libass渲染，其余走各自原生链 =====
+
+    /** xuameng 外挂字幕格式推断，返回 null 表示两套字幕链都不支持的格式（如裸PGS/VobSub图形字幕） */
+    public static String guessExternalSubtitleMime(String path) {
+        if (TextUtils.isEmpty(path)) return null;
+        String lower = path.toLowerCase();
+        int query = lower.indexOf('?');   // xuameng 去掉URL参数再按扩展名判断
+        if (query >= 0) lower = lower.substring(0, query);
+        if (lower.endsWith(".ass") || lower.endsWith(".ssa")) return MimeTypes.TEXT_SSA;
+        if (lower.endsWith(".srt")) return MimeTypes.APPLICATION_SUBRIP;
+        if (lower.endsWith(".vtt") || lower.endsWith(".webvtt")) return MimeTypes.TEXT_VTT;
+        if (lower.endsWith(".ttml") || lower.endsWith(".dfxp")) return MimeTypes.APPLICATION_TTML;
+        return null;
+    }
+
+    /** xuameng 播放中切换外挂字幕：外挂字幕绑在播放条目上，需按当前进度重建媒体源 */
+    public void setExternalSubtitle(String path) {
+        if (mMediaPlayer == null || TextUtils.isEmpty(mLastUri)) return;
+        String mime = guessExternalSubtitleMime(path);
+        if (mime == null) {
+            Log.w("EXOPLAYER", "external subtitle format not supported: " + path);
+            return;
+        }
+        Uri uri = path.startsWith("http://") || path.startsWith("https://")
+                ? Uri.parse(path)
+                : Uri.fromFile(new File(path));
+        mExternalSubtitleUri = uri;
+        mExternalSubtitleMime = mime;
+        mMediaSourceHelper.setExternalSubtitle(uri, mime);
+        mPendingExternalSubtitleSelect = true;   //xuameng 重建完成后把这条新轨主动选中
+        rebuildMediaSource("setExternalSubtitle");
+    }
+
+    /** xuameng 清除外挂字幕（切回内置字幕时用），没有外挂字幕时不做无谓重建 */
+    public void clearExternalSubtitle() {
+        if (mExternalSubtitleUri == null && mExternalSubtitleMime == null) return;
+        mExternalSubtitleUri = null;
+        mExternalSubtitleMime = null;
+        mPendingExternalSubtitleSelect = false;
+        mMediaSourceHelper.clearExternalSubtitle();
+        rebuildMediaSource("clearExternalSubtitle");
+    }
+
+    /** xuameng 按当前进度重建媒体源，外挂字幕变更后调用 */
+    private void rebuildMediaSource(String reason) {
+        if (mMediaPlayer == null || TextUtils.isEmpty(mLastUri)) return;
+        long position = mMediaPlayer.getCurrentPosition();
+        boolean playWhenReady = mMediaPlayer.getPlayWhenReady();
+        mMediaSource = mMediaSourceHelper.getMediaSource(mLastUri, mLastHeaders, false, errorCode);
+        mMediaPlayer.setMediaSource(mMediaSource, position > 0 ? position : 0);
+        mMediaPlayer.setPlayWhenReady(playWhenReady);
+        mMediaPlayer.prepare();
+        Log.i("EXOPLAYER", "media source rebuilt: " + reason);
+    }
+
+    /** xuameng 外挂字幕重建后主动选中新轨：默认选择策略不自动选未定语言的文本轨，不选就会“挂上了却不出字” */
+    private boolean selectExternalSubtitleTrack() {
+        if (mTrackSelector == null || mMediaPlayer == null || mExternalSubtitleMime == null) return false;
+        MappingTrackSelector.MappedTrackInfo mappedInfo = mTrackSelector.getCurrentMappedTrackInfo();
+        if (mappedInfo == null) return false;
+        int targetRenderer = C.INDEX_UNSET;
+        int targetGroup = C.INDEX_UNSET;
+        for (int r = 0; r < mappedInfo.getRendererCount(); r++) {
+            if (mappedInfo.getRendererType(r) != C.TRACK_TYPE_TEXT) continue;
+            TrackGroupArray groups = mappedInfo.getTrackGroups(r);
+            if (groups == null) continue;
+            for (int g = 0; g < groups.length; g++) {
+                TrackGroup group = groups.get(g);
+                if (group == null || group.length <= 0) continue;
+                Format format = group.getFormat(0);
+                if (format == null) continue;
+                // xuameng 标识优先；再兜底比对格式串，两套链(软解 sidecar / 硬解 Media3 sidecar)都能命中
+                boolean matched = ExoMediaSourceHelper.EXTERNAL_SUBTITLE_ID.equals(format.id)
+                        || mExternalSubtitleMime.equals(format.codecs)
+                        || mExternalSubtitleMime.equals(format.sampleMimeType);
+                if (matched) {
+                    targetRenderer = r;
+                    targetGroup = g;
+                }
+            }
+        }
+        if (targetRenderer == C.INDEX_UNSET) return false;
+        DefaultTrackSelector.Parameters.Builder builder = mTrackSelector.buildUponParameters()
+                .setRendererDisabled(targetRenderer, false)
+                .setSelectionOverride(targetRenderer, mappedInfo.getTrackGroups(targetRenderer),
+                        new DefaultTrackSelector.SelectionOverride(targetGroup, 0));
+        mTrackSelector.setParameters(builder.build());
+        Log.i("EXOPLAYER", "external subtitle track selected, renderer=" + targetRenderer + " group=" + targetGroup);
+        return true;
     }
 
     @Override
@@ -439,6 +550,10 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     public void onTracksChanged(Tracks tracks) {
         if (trackNameProvider == null)
             trackNameProvider = new ExoTrackNameProvider(mAppContext.getResources());
+        // xuameng 外挂字幕重建后主动选中新轨，避免“挂上了却不出字、要再手动选一次”
+        if (mPendingExternalSubtitleSelect && selectExternalSubtitleTrack()) {
+            mPendingExternalSubtitleSelect = false;
+        }
     }
 
     @Override
