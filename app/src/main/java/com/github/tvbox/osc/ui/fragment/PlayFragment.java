@@ -1146,7 +1146,7 @@ public class PlayFragment extends BaseLazyFragment {
             if (mediaPlayer instanceof EXOmPlayer) {
                 // xuameng EXO外挂字幕：挂到播放条目上，交给EXO自己那套字幕链显示（软解下ASS/SSA走libass满血）
                 ((EXOmPlayer) mediaPlayer).setSubtitleView(mController.mExoSubtitleView);
-                HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕         
+                HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕         
                 mController.mSubtitleView.setVisibility(View.GONE);
                 mController.mExoSubtitleView.setVisibility(View.VISIBLE);
                 ((EXOmPlayer) mediaPlayer).setExternalSubtitle(path);
