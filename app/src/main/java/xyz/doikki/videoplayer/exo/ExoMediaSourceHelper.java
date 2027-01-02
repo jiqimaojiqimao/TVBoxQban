@@ -170,7 +170,8 @@ public final class ExoMediaSourceHelper {
             MediaSource.Factory wrappedFactory = FfmpegSubtitleSourceKt.withFfmpegSubtitles(nextlibFactory, factory, charsetParserFactory, assTransform);
             boolean forceHls = errorCode == 3001 || errorCode == 3002 || errorCode == 3003 || errorCode == 3004 || errorCode == 2000
                     || errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED;
-            return wrappedFactory.createMediaSource(buildMediaItem(contentUri, forceHls));
+            // xuameng 显式带上容器类型：官方工厂只按 URI 后缀推断容器，?type=mpd 这类没扩展名的地址要它才建得出 DASH 源
+            return wrappedFactory.createMediaSource(buildMediaItem(contentUri, forceHls, contentType));
         }
 
         if (mExternalSubtitleUri != null && !TextUtils.isEmpty(mExternalSubtitleMime)) {
@@ -185,7 +186,8 @@ public final class ExoMediaSourceHelper {
                     // xuameng 硬解外挂文本字幕编码归一：与软解同一套探测，GBK/GB18030 的 SRT/VTT/ASS 先转 UTF-8 再交 Media3 解析器，
                     // 否则 Media3 默认按 UTF-8 读取，中文必然乱码
                     .setSubtitleParserFactory(new CharsetAwareSubtitleParserFactory(new DefaultSubtitleParserFactory()))
-                    .createMediaSource(buildMediaItem(contentUri, forceHls));
+                    // xuameng 同样显式带上容器类型，避免无扩展名的 DASH/HLS 地址被官方工厂当成普通文件源
+                    .createMediaSource(buildMediaItem(contentUri, forceHls, contentType));
         }
 
         if (errorCode == 3001 || errorCode == 3002 || errorCode == 3003 || errorCode == 3004 || errorCode == 2000) {      // xuameng当错误码为3003时，强制使用 HLS 源进行播放
@@ -233,9 +235,18 @@ public final class ExoMediaSourceHelper {
 
     /** xuameng 构建播放条目：外挂字幕只能挂在这里，两套字幕链各按自己的方式接管 */
     private MediaItem buildMediaItem(Uri contentUri, boolean forceHls) {
+        return buildMediaItem(contentUri, forceHls, C.TYPE_OTHER);
+    }
+
+    /** xuameng 构建播放条目（带容器类型）：官方 DefaultMediaSourceFactory 只按 URI 后缀推断容器，
+     *  xxx?type=mpd / ?format=dash 这类没有扩展名的地址会被它当成普通文件源，mpd 直接就播不了。
+     *  这里按自定义 inferContentType 的结论显式给出 mime，官方工厂才建得出 DASH/HLS 源 */
+    private MediaItem buildMediaItem(Uri contentUri, boolean forceHls, int contentType) {
         MediaItem.Builder builder = new MediaItem.Builder().setUri(contentUri);
-        if (forceHls) {
+        if (forceHls || contentType == C.TYPE_HLS) {
             builder.setMimeType(MimeTypes.APPLICATION_M3U8);
+        } else if (contentType == C.TYPE_DASH) {
+            builder.setMimeType(MimeTypes.APPLICATION_MPD);
         }
         if (mExternalSubtitleUri != null && !TextUtils.isEmpty(mExternalSubtitleMime)) {
             builder.setSubtitleConfigurations(Collections.singletonList(

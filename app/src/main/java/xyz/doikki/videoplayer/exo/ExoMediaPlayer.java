@@ -116,8 +116,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private Map<String, String> mLastHeaders;  //xuameng 上次头部
     private int mRetryCount = 0; // xuameng当前重试次数
     private static final int MAX_RETRY_COUNT = 3; // xuameng最大重试次数
-    private static final int MAX_EXTERNAL_SUBTITLE_SELECT_RETRY = 6;   //xuameng EXO外挂字幕主动选中最多重试6次
-    private static final long EXTERNAL_SUBTITLE_SELECT_RETRY_DELAY_MS = 400;   //xuameng EXO外挂字幕主动选中重试间隔
+    private static final int MAX_EXTERNAL_SUBTITLE_SELECT_RETRY = 8;   //xuameng EXO外挂字幕主动选中最多重试8次
+    private static final long EXTERNAL_SUBTITLE_SELECT_RETRY_DELAY_MS = 500;   //xuameng EXO外挂字幕主动选中重试间隔
 
     public ExoMediaPlayer(Context context) {
         mAppContext = context.getApplicationContext();
@@ -265,6 +265,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             // xuameng 换集/换源：上一集选的外挂字幕跟着走没有意义，这里清掉（同地址重试则保留）
             mExternalSubtitleUri = null;
             mExternalSubtitleMime = null;
+            mExternalSubtitleTextGroupBaseline = -1;
             cancelExternalSubtitleSelect();
             mMediaSourceHelper.clearExternalSubtitle();
         }
@@ -312,14 +313,60 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         scheduleExternalSubtitleSelect();   //xuameng 轨道异步加载，重建后要延时补选，否则“挂上了却不出字”
     }
 
-    /** xuameng 清除外挂字幕（切回内置字幕时用），没有外挂字幕时不做无谓重建 */
+    /** xuameng 清除外挂字幕（换集/彻底不用时调用），没有外挂字幕时不做无谓重建 */
     public void clearExternalSubtitle() {
         if (mExternalSubtitleUri == null && mExternalSubtitleMime == null) return;
         mExternalSubtitleUri = null;
         mExternalSubtitleMime = null;
+        mExternalSubtitleTextGroupBaseline = -1;
         cancelExternalSubtitleSelect();
         mMediaSourceHelper.clearExternalSubtitle();
         rebuildMediaSource("clearExternalSubtitle");
+    }
+
+    /** xuameng 切回内置字幕：外挂字幕配置继续留在播放条目上，这条外挂轨就一直留在内置字幕列表里方便随时切回；
+     *  这里只取消它的自动选中，否则刚切到内置又会被重新选回外挂 */
+    public void keepExternalSubtitleButDeselect() {
+        cancelExternalSubtitleSelect();
+        if (mMediaPlayer != null) {
+            // xuameng 播放器参数里的选择覆盖只由外挂字幕这条链写入，这里整份清掉即可，
+            // 否则媒体源重建时这份参数会把外挂轨重新选回来
+            mMediaPlayer.setTrackSelectionParameters(
+                    mMediaPlayer.getTrackSelectionParameters().buildUpon()
+                            .clearOverrides()
+                            .build());
+        }
+    }
+
+    /** xuameng 记录当前播放里“不含外挂轨”的文本轨组数：重建后外挂侧载轨加载完成会让文本轨组数增加，
+     *  凭这个能区分“外挂轨已就绪”和“当前只有内嵌轨”，避免外挂还没到就把内嵌轨当成它选掉 */
+    private void recordExternalSubtitleTextGroupBaseline() {
+        MappingTrackSelector.MappedTrackInfo mappedInfo =
+                mTrackSelector == null ? null : mTrackSelector.getCurrentMappedTrackInfo();
+        if (mappedInfo == null) {
+            mExternalSubtitleTextGroupBaseline = -1;
+            return;
+        }
+        int count = 0;
+        for (int r = 0; r < mappedInfo.getRendererCount(); r++) {
+            if (mappedInfo.getRendererType(r) != C.TRACK_TYPE_TEXT) continue;
+            TrackGroupArray groups = mappedInfo.getTrackGroups(r);
+            if (groups == null) continue;
+            for (int g = 0; g < groups.length; g++) {
+                TrackGroup group = groups.get(g);
+                if (group == null || group.length <= 0) continue;
+                boolean external = false;
+                for (int t = 0; t < group.length; t++) {
+                    Format format = group.getFormat(t);
+                    if (format != null && ExoMediaSourceHelper.EXTERNAL_SUBTITLE_ID.equals(format.id)) {
+                        external = true;
+                        break;
+                    }
+                }
+                if (!external) count++;
+            }
+        }
+        mExternalSubtitleTextGroupBaseline = count;
     }
 
     /** xuameng 按当前进度重建媒体源，外挂字幕变更后调用 */
@@ -342,11 +389,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         int targetRenderer = C.INDEX_UNSET;
         int targetGroup = C.INDEX_UNSET;
         int targetTrack = 0;
-        int mimeRenderer = C.INDEX_UNSET;
-        int mimeGroup = C.INDEX_UNSET;
-        int mimeTrack = 0;
         int lastRenderer = C.INDEX_UNSET;
         int lastGroup = C.INDEX_UNSET;
+        int textGroupCount = 0;
         for (int r = 0; r < mappedInfo.getRendererCount(); r++) {
             if (mappedInfo.getRendererType(r) != C.TRACK_TYPE_TEXT) continue;
             TrackGroupArray groups = mappedInfo.getTrackGroups(r);
@@ -354,42 +399,34 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             for (int g = 0; g < groups.length; g++) {
                 TrackGroup group = groups.get(g);
                 if (group == null || group.length <= 0) continue;
+                textGroupCount++;
                 // xuameng 合并播放源时外挂侧载轨追加在末尾，先记住最后一个文本组留着兜底
                 lastRenderer = r;
                 lastGroup = g;
                 for (int t = 0; t < group.length; t++) {
                     Format format = group.getFormat(t);
                     if (format == null) continue;
-                    // xuameng 只认外挂轨标识：它一定挂在播放条目的字幕配置上。不能再比对 mime——
-                    // 内嵌 ASS 与外挂 ASS 的 mime 完全一样，从前到后扫会先把内嵌轨抢走，外挂就永远不显示
+                    // xuameng 只认外挂轨标识：它一定挂在播放条目的字幕配置上（nextlib 与 Media3 都会把它写进 Format.id）。
+                    // 绝不再比对 mime——内嵌 ASS 与外挂 ASS 的 mime 完全一样，从前往后扫会先把内嵌轨抢走，外挂就永远不显示
                     if (ExoMediaSourceHelper.EXTERNAL_SUBTITLE_ID.equals(format.id)) {
                         targetRenderer = r;
                         targetGroup = g;
                         targetTrack = t;
-                    } else if (targetRenderer == C.INDEX_UNSET
-                            && (mExternalSubtitleMime.equals(format.sampleMimeType)
-                            || mExternalSubtitleMime.equals(format.codecs))) {
-                        // xuameng 标识对不上（个别硬解场景）时按 mime 记下，后出现的覆盖先出现的，取末尾那条
-                        mimeRenderer = r;
-                        mimeGroup = g;
-                        mimeTrack = t;
                     }
                 }
             }
         }
         if (targetRenderer == C.INDEX_UNSET) {
-            if (mimeRenderer != C.INDEX_UNSET) {
-                targetRenderer = mimeRenderer;
-                targetGroup = mimeGroup;
-                targetTrack = mimeTrack;
-            } else if (lastRenderer != C.INDEX_UNSET) {
-                // xuameng 一条都没比对上时用最后一个文本组兜底（外挂侧载轨合并后位于末尾）
-                targetRenderer = lastRenderer;
-                targetGroup = lastGroup;
-                targetTrack = 0;
-            } else {
+            // xuameng 找不到外挂标识时，得先确认外挂轨到底加载出来没有：重建后内嵌字幕轨先到，外挂侧载轨要下载解析完才到。
+            // 若此时就按末尾兜底，会把内嵌轨先选上并清掉待选标记，外挂轨加载出来后再没人选它——
+            // 正是“挂上了却不出字、非要再手动点一次”的原因。文本轨组数没有超过重建前的基线，就继续等
+            if (mExternalSubtitleTextGroupBaseline < 0 || textGroupCount <= mExternalSubtitleTextGroupBaseline) {
                 return false;
             }
+            if (lastRenderer == C.INDEX_UNSET) return false;
+            targetRenderer = lastRenderer;
+            targetGroup = lastGroup;
+            targetTrack = 0;
         }
         TrackGroup target = mappedInfo.getTrackGroups(targetRenderer).get(targetGroup);
         // xuameng 写进播放器自己那份参数：它会被保存下来，媒体源重建或内部刷新后都不会丢；
