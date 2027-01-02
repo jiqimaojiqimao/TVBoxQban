@@ -32,11 +32,7 @@ import com.github.tvbox.osc.util.FileUtils;
 
 import java.io.File;
 import java.lang.reflect.Field;
-import java.util.Collections;
 import java.util.Map;
-
-import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleExtractorsFactory;
-import io.github.anilbeesetti.nextlib.media3ext.ffdecoder.FfmpegSubtitleSourceKt;
 
 import com.google.androidx.media3.exoplayer.ext.okhttp.OkHttpDataSource;
 import okhttp3.OkHttpClient;
@@ -50,12 +46,6 @@ public final class ExoMediaSourceHelper {
     private OkHttpDataSource.Factory mHttpDataSourceFactory;
     private OkHttpClient mOkClient = null;
     private Cache mCache;
-
-    // xuameng 软解时启用 nextlib 字幕链：内嵌 ASS/SSA 交给 libass，内嵌 PGS/VobSub/DVB 交给 FFmpeg 位图解码
-    private boolean mNextlibSubtitleEnabled = false;
-    // xuameng 当前外挂字幕：只能挂在播放条目上，两套字幕链各按自己的方式接管
-    private Uri mExternalSubtitleUri;
-    private String mExternalSubtitleMime;
 
     private ExoMediaSourceHelper(Context context) {
         mAppContext = context.getApplicationContext();
@@ -75,23 +65,6 @@ public final class ExoMediaSourceHelper {
 
     public void setOkClient(OkHttpClient client) {
         mOkClient = client;
-    }
-
-    /** xuameng 由播放器按当前解码方式设置：软解 true（nextlib 字幕链），硬解 false（Media3 官方字幕链） */
-    public void setNextlibSubtitleEnabled(boolean enabled) {
-        mNextlibSubtitleEnabled = enabled;
-    }
-
-    /** xuameng 设置外挂字幕：软解下 ASS/SSA 由 libass 渲染，SRT/VTT/TTML 交 Media3 解析 */
-    public void setExternalSubtitle(Uri uri, String mimeType) {
-        mExternalSubtitleUri = uri;
-        mExternalSubtitleMime = mimeType;
-    }
-
-    /** xuameng 清除外挂字幕（切回内置字幕时用） */
-    public void clearExternalSubtitle() {
-        mExternalSubtitleUri = null;
-        mExternalSubtitleMime = null;
     }
 
     public MediaSource getMediaSource(String uri) {
@@ -129,25 +102,6 @@ public final class ExoMediaSourceHelper {
             setHeaders(headers);
         }
 
-        if (mNextlibSubtitleEnabled) {
-            // xuameng 软解：统一走 Media3 媒体源工厂，字幕按格式各走各自的原生链
-            // 内嵌 ASS/SSA → libass；内嵌 PGS/VobSub/DVB → FFmpeg 位图；外挂 ASS → libass；其余文本字幕 → Media3 解析
-            ExtractorsFactory nextlibExtractors = new FfmpegSubtitleExtractorsFactory(
-                    new DefaultExtractorsFactory()
-                            .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS)
-                            .setTsExtractorTimestampSearchBytes(TsExtractor.DEFAULT_TIMESTAMP_SEARCH_BYTES * 3),
-                    0);
-            // xuameng DefaultMediaSourceFactory 是 final 类，且没有 setHlsFactory/setDashFactory，
-            // 自定义 HLS/DASH 子工厂无法注入；HLS 切片快速重试策略仍可由 setLoadErrorHandlingPolicy 传下去。
-            DefaultMediaSourceFactory nextlibFactory = new DefaultMediaSourceFactory(factory, nextlibExtractors)
-                    .setLoadErrorHandlingPolicy(new HlsErrorHandlingPolicy());
-            // xuameng 外挂字幕共享视频的请求头与缓存，必须传同一个数据源工厂
-            MediaSource.Factory wrappedFactory = FfmpegSubtitleSourceKt.withFfmpegSubtitles(nextlibFactory, factory);
-            boolean forceHls = errorCode == 3001 || errorCode == 3002 || errorCode == 3003 || errorCode == 3004 || errorCode == 2000
-                    || errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED;
-            return wrappedFactory.createMediaSource(buildMediaItem(contentUri, forceHls));
-        }
-
         if (errorCode == 3001 || errorCode == 3002 || errorCode == 3003 || errorCode == 3004 || errorCode == 2000) {      // xuameng当错误码为3003时，强制使用 HLS 源进行播放
             return new HlsMediaSource.Factory(factory)
                     .setLoadErrorHandlingPolicy(new HlsErrorHandlingPolicy())  // xuameng HLS切片快速重试，兼容TS同步异常，并保留默认的错误暴露阈值和备用轨道回退。
@@ -157,17 +111,17 @@ public final class ExoMediaSourceHelper {
                             new MyHlsExtractorFactory()
                         )
                     )
-                    .createMediaSource(buildMediaItem(contentUri, false));
+                    .createMediaSource(MediaItem.fromUri(contentUri));
         }
 
         if (errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED) {
             MediaItem.Builder builder = new MediaItem.Builder().setUri(uri);
             builder.setMimeType(MimeTypes.APPLICATION_M3U8);
-            return new DefaultMediaSourceFactory(getDataSourceFactory(), getExtractorsFactory()).createMediaSource(buildMediaItem(contentUri, true));
+            return new DefaultMediaSourceFactory(getDataSourceFactory(), getExtractorsFactory()).createMediaSource(getMediaItem(uri, errorCode));
         }
         switch (contentType) {
             case C.TYPE_DASH:
-                return new DashMediaSource.Factory(factory).createMediaSource(buildMediaItem(contentUri, false));
+                return new DashMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(contentUri));
             case C.TYPE_HLS:
                 return new HlsMediaSource.Factory(factory)
                         .setLoadErrorHandlingPolicy(new HlsErrorHandlingPolicy())  // xuameng HLS切片快速重试，兼容TS同步异常，并保留默认的错误暴露阈值和备用轨道回退。
@@ -177,10 +131,10 @@ public final class ExoMediaSourceHelper {
                                 new MyHlsExtractorFactory()
                             )
                         )
-                        .createMediaSource(buildMediaItem(contentUri, false));
+                        .createMediaSource(MediaItem.fromUri(contentUri));
             default:
             case C.TYPE_OTHER:
-                return new ProgressiveMediaSource.Factory(factory).createMediaSource(buildMediaItem(contentUri, false));
+                return new ProgressiveMediaSource.Factory(factory).createMediaSource(MediaItem.fromUri(contentUri));
         }
     }
 
@@ -188,22 +142,6 @@ public final class ExoMediaSourceHelper {
         MediaItem.Builder builder = new MediaItem.Builder().setUri(Uri.parse(uri.trim().replace("\\", "")));
         if (errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED)
             builder.setMimeType(MimeTypes.APPLICATION_M3U8);
-        return builder.build();
-    }
-
-    /** xuameng 构建播放条目：外挂字幕只能挂在这里，两套字幕链各按自己的方式接管 */
-    private MediaItem buildMediaItem(Uri contentUri, boolean forceHls) {
-        MediaItem.Builder builder = new MediaItem.Builder().setUri(contentUri);
-        if (forceHls) {
-            builder.setMimeType(MimeTypes.APPLICATION_M3U8);
-        }
-        if (mExternalSubtitleUri != null && !TextUtils.isEmpty(mExternalSubtitleMime)) {
-            builder.setSubtitleConfigurations(Collections.singletonList(
-                    new MediaItem.SubtitleConfiguration.Builder(mExternalSubtitleUri)
-                            .setMimeType(mExternalSubtitleMime)
-                            .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
-                            .build()));
-        }
         return builder.build();
     }
 
