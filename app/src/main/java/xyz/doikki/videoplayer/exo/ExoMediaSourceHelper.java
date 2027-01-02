@@ -182,6 +182,9 @@ public final class ExoMediaSourceHelper {
                     || errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED;
             return new DefaultMediaSourceFactory(factory, getExtractorsFactory())
                     .setLoadErrorHandlingPolicy(new HlsErrorHandlingPolicy())
+                    // xuameng 硬解外挂文本字幕编码归一：与软解同一套探测，GBK/GB18030 的 SRT/VTT/ASS 先转 UTF-8 再交 Media3 解析器，
+                    // 否则 Media3 默认按 UTF-8 读取，中文必然乱码
+                    .setSubtitleParserFactory(new CharsetAwareSubtitleParserFactory(new DefaultSubtitleParserFactory()))
                     .createMediaSource(buildMediaItem(contentUri, forceHls));
         }
 

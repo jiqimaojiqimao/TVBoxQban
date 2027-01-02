@@ -116,8 +116,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private Map<String, String> mLastHeaders;  //xuameng 上次头部
     private int mRetryCount = 0; // xuameng当前重试次数
     private static final int MAX_RETRY_COUNT = 3; // xuameng最大重试次数
-    private static final int MAX_EXTERNAL_SUBTITLE_SELECT_RETRY = 4;   //xuameng EXO外挂字幕主动选中最多重试4次
-    private static final long EXTERNAL_SUBTITLE_SELECT_RETRY_DELAY_MS = 300;   //xuameng EXO外挂字幕主动选中重试间隔
+    private static final int MAX_EXTERNAL_SUBTITLE_SELECT_RETRY = 6;   //xuameng EXO外挂字幕主动选中最多重试6次
+    private static final long EXTERNAL_SUBTITLE_SELECT_RETRY_DELAY_MS = 400;   //xuameng EXO外挂字幕主动选中重试间隔
 
     public ExoMediaPlayer(Context context) {
         mAppContext = context.getApplicationContext();
@@ -342,8 +342,11 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         int targetRenderer = C.INDEX_UNSET;
         int targetGroup = C.INDEX_UNSET;
         int targetTrack = 0;
-        int fallbackRenderer = C.INDEX_UNSET;
-        int fallbackGroup = C.INDEX_UNSET;
+        int mimeRenderer = C.INDEX_UNSET;
+        int mimeGroup = C.INDEX_UNSET;
+        int mimeTrack = 0;
+        int lastRenderer = C.INDEX_UNSET;
+        int lastGroup = C.INDEX_UNSET;
         for (int r = 0; r < mappedInfo.getRendererCount(); r++) {
             if (mappedInfo.getRendererType(r) != C.TRACK_TYPE_TEXT) continue;
             TrackGroupArray groups = mappedInfo.getTrackGroups(r);
@@ -352,31 +355,41 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 TrackGroup group = groups.get(g);
                 if (group == null || group.length <= 0) continue;
                 // xuameng 合并播放源时外挂侧载轨追加在末尾，先记住最后一个文本组留着兜底
-                fallbackRenderer = r;
-                fallbackGroup = g;
+                lastRenderer = r;
+                lastGroup = g;
                 for (int t = 0; t < group.length; t++) {
                     Format format = group.getFormat(t);
                     if (format == null) continue;
-                    // xuameng 标识优先；再比对 mime，两套链(软解 sidecar / 硬解 Media3 sidecar)都能命中
-                    if (ExoMediaSourceHelper.EXTERNAL_SUBTITLE_ID.equals(format.id)
-                            || mExternalSubtitleMime.equals(format.codecs)
-                            || mExternalSubtitleMime.equals(format.sampleMimeType)) {
+                    // xuameng 只认外挂轨标识：它一定挂在播放条目的字幕配置上。不能再比对 mime——
+                    // 内嵌 ASS 与外挂 ASS 的 mime 完全一样，从前到后扫会先把内嵌轨抢走，外挂就永远不显示
+                    if (ExoMediaSourceHelper.EXTERNAL_SUBTITLE_ID.equals(format.id)) {
                         targetRenderer = r;
                         targetGroup = g;
                         targetTrack = t;
-                        break;
+                    } else if (targetRenderer == C.INDEX_UNSET
+                            && (mExternalSubtitleMime.equals(format.sampleMimeType)
+                            || mExternalSubtitleMime.equals(format.codecs))) {
+                        // xuameng 标识对不上（个别硬解场景）时按 mime 记下，后出现的覆盖先出现的，取末尾那条
+                        mimeRenderer = r;
+                        mimeGroup = g;
+                        mimeTrack = t;
                     }
                 }
-                if (targetRenderer != C.INDEX_UNSET) break;
             }
-            if (targetRenderer != C.INDEX_UNSET) break;
         }
         if (targetRenderer == C.INDEX_UNSET) {
-            // xuameng 一条都没比对上时用最后一个文本组兜底（外挂侧载轨合并后位于末尾）
-            if (fallbackRenderer == C.INDEX_UNSET) return false;
-            targetRenderer = fallbackRenderer;
-            targetGroup = fallbackGroup;
-            targetTrack = 0;
+            if (mimeRenderer != C.INDEX_UNSET) {
+                targetRenderer = mimeRenderer;
+                targetGroup = mimeGroup;
+                targetTrack = mimeTrack;
+            } else if (lastRenderer != C.INDEX_UNSET) {
+                // xuameng 一条都没比对上时用最后一个文本组兜底（外挂侧载轨合并后位于末尾）
+                targetRenderer = lastRenderer;
+                targetGroup = lastGroup;
+                targetTrack = 0;
+            } else {
+                return false;
+            }
         }
         TrackGroup target = mappedInfo.getTrackGroups(targetRenderer).get(targetGroup);
         // xuameng 写进播放器自己那份参数：它会被保存下来，媒体源重建或内部刷新后都不会丢；
