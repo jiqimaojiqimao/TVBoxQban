@@ -91,6 +91,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private String mExternalSubtitleMime;   //xuameng EXO外挂字幕格式
     private boolean mPendingExternalSubtitleSelect = false;   //xuameng 外挂字幕重建后待主动选中
     private int mExternalSubtitleSelectRetry = 0;   //xuameng 外挂字幕主动选中已重试次数（轨道是异步加载的）
+    private int mExternalSubtitleTextGroupBaseline = -1;   //xuameng “不含外挂轨”的文本轨组数基线（重建后外挂侧载轨就绪会让该组数增加）
     private final Handler mExternalSubtitleHandler = new Handler(Looper.getMainLooper());   //xuameng 外挂字幕主动选中重试
     private final Runnable mExternalSubtitleSelectTask = new Runnable() {
         @Override
@@ -309,6 +310,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         mExternalSubtitleMime = mime;
         mMediaSourceHelper.setExternalSubtitle(uri, mime);
         mPendingExternalSubtitleSelect = true;   //xuameng 重建完成后把这条新轨主动选中
+        recordExternalSubtitleTextGroupBaseline();   //xuameng 记录重建前的文本轨组数，外挂侧载轨就绪后组数会增加
         rebuildMediaSource("setExternalSubtitle");
         scheduleExternalSubtitleSelect();   //xuameng 轨道异步加载，重建后要延时补选，否则“挂上了却不出字”
     }
