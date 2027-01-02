@@ -159,7 +159,15 @@ public class EXOmPlayer extends ExoMediaPlayer {
     private void parseTextTrack(Format format, int formatIndex, int groupIndex, int renderId, TrackInfo data) {
         String originalString = format.codecs;   //xuameng显示字幕类型  sampleMimeType改成codecs  media3升级后真正类型在codecs里sampleMimeType显示的是media3-cues
         if (TextUtils.isEmpty(originalString)) {
-            originalString = "cea";
+            // xuameng codecs 为空时以前写死回退 "cea"，把 nextlib 原生渲染的轨(PGS/ASS 位图、libass)和
+            // 外挂侧载轨全都标成了 cea；改为用 sampleMimeType 兜底，并跳过被转码后的 media3-cues
+            String subMime = format.sampleMimeType;
+            if (!TextUtils.isEmpty(subMime) && !subMime.contains("media3-cues")) {
+                originalString = subMime;
+            }
+        }
+        if (TextUtils.isEmpty(originalString)) {
+            originalString = "";
         }
         originalString = cleanWith(SUBTITLE_TYPE_REPLACE, originalString);
 
