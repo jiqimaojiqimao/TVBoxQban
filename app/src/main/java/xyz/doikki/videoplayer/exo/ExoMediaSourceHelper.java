@@ -57,9 +57,6 @@ public final class ExoMediaSourceHelper {
     private Uri mExternalSubtitleUri;
     private String mExternalSubtitleMime;
 
-    // xuameng 外挂字幕轨标识：挂在 SubtitleConfiguration 上，重建后靠它把新轨选中
-    public static final String EXTERNAL_SUBTITLE_ID = "xuameng_external_sub";
-
     private ExoMediaSourceHelper(Context context) {
         mAppContext = context.getApplicationContext();
         mUserAgent = Util.getUserAgent(mAppContext, mAppContext.getApplicationInfo().name);
@@ -140,27 +137,22 @@ public final class ExoMediaSourceHelper {
                             .setTsExtractorFlags(DefaultTsPayloadReaderFactory.FLAG_ENABLE_HDMV_DTS_AUDIO_STREAMS)
                             .setTsExtractorTimestampSearchBytes(TsExtractor.DEFAULT_TIMESTAMP_SEARCH_BYTES * 3),
                     0);
-            // xuameng DefaultMediaSourceFactory 是 final 类，且没有 setHlsFactory/setDashFactory，
-            // 自定义 HLS/DASH 子工厂无法注入；HLS 切片快速重试策略仍可由 setLoadErrorHandlingPolicy 传下去。
-            DefaultMediaSourceFactory nextlibFactory = new DefaultMediaSourceFactory(factory, nextlibExtractors)
-                    .setLoadErrorHandlingPolicy(new HlsErrorHandlingPolicy());
+            DefaultMediaSourceFactory nextlibFactory = new DefaultMediaSourceFactory(factory, nextlibExtractors);
+            // xuameng 保留工程定制的 HLS/DASH 源：HLS 切片快速重试、TS 同步异常容忍、MyHlsExtractorFactory
+            nextlibFactory.setHlsFactory(new HlsMediaSource.Factory(factory)
+                    .setLoadErrorHandlingPolicy(new HlsErrorHandlingPolicy())  // xuameng HLS切片快速重试，兼容TS同步异常，并保留默认的错误暴露阈值和备用轨道回退。
+                    .setAllowChunklessPreparation(true)
+                    .setExtractorFactory(  //xuameng 在当前连接内继续读取TS不同步数据，避免每次同步异常都重新请求切片并兼顾MyHlsExtractorFactory。
+                            new ResyncHlsExtractorFactory(
+                                    new MyHlsExtractorFactory()
+                            )
+                    ));
+            nextlibFactory.setDashFactory(new DashMediaSource.Factory(factory));
             // xuameng 外挂字幕共享视频的请求头与缓存，必须传同一个数据源工厂
             MediaSource.Factory wrappedFactory = FfmpegSubtitleSourceKt.withFfmpegSubtitles(nextlibFactory, factory);
             boolean forceHls = errorCode == 3001 || errorCode == 3002 || errorCode == 3003 || errorCode == 3004 || errorCode == 2000
                     || errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED;
             return wrappedFactory.createMediaSource(buildMediaItem(contentUri, forceHls));
-        }
-
-        if (mExternalSubtitleUri != null && !TextUtils.isEmpty(mExternalSubtitleMime)) {
-            // xuameng 硬解下挂了外挂字幕：只有 Media3 官方工厂会读条目上的字幕配置并做 sidecar 合并，
-            // 手写的 HLS/DASH/Progressive 工厂只认 uri，会把外挂字幕整条丢掉（表现为外挂没反应、内置列表也不新增）。
-            // DefaultMediaSourceFactory 是 final 类且没有 setHlsFactory/setDashFactory，这段播放期间自定义的
-            // TS 重同步提取器无法注入，走 Media3 官方 HLS 链；HLS 切片快速重试策略仍由 setLoadErrorHandlingPolicy 传下去。
-            boolean forceHls = errorCode == 3001 || errorCode == 3002 || errorCode == 3003 || errorCode == 3004 || errorCode == 2000
-                    || errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED;
-            return new DefaultMediaSourceFactory(factory, getExtractorsFactory())
-                    .setLoadErrorHandlingPolicy(new HlsErrorHandlingPolicy())
-                    .createMediaSource(buildMediaItem(contentUri, forceHls));
         }
 
         if (errorCode == 3001 || errorCode == 3002 || errorCode == 3003 || errorCode == 3004 || errorCode == 2000) {      // xuameng当错误码为3003时，强制使用 HLS 源进行播放
@@ -216,7 +208,6 @@ public final class ExoMediaSourceHelper {
             builder.setSubtitleConfigurations(Collections.singletonList(
                     new MediaItem.SubtitleConfiguration.Builder(mExternalSubtitleUri)
                             .setMimeType(mExternalSubtitleMime)
-                            .setId(EXTERNAL_SUBTITLE_ID)
                             .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
                             .build()));
         }
