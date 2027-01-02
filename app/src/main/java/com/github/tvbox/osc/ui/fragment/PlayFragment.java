@@ -1140,19 +1140,18 @@ public class PlayFragment extends BaseLazyFragment {
     //设置字幕
     void setSubtitle(String path) {
         if (path != null && path .length() > 0) {
+            // 设置字幕 外挂字幕隐藏EXO PGS字幕
+            HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
             AbstractPlayer mediaPlayer = mVideoView == null ? null : mVideoView.getMediaPlayer();
             if (mediaPlayer instanceof EXOmPlayer) {
                 // xuameng EXO外挂字幕：挂到播放条目上，交给EXO自己那套字幕链显示（软解下ASS/SSA走libass满血）
-                HawkConfig.exoSubtitle = true;  //xuameng EXO 的外挂字幕由 EXO 自己的字幕视图显示
-                mController.mSubtitleView.isInternal = false;  //xuameng 老控件在EXO下不再接收字幕，避免同一份字幕显示两份
+           HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕         
                 ((EXOmPlayer) mediaPlayer).setSubtitleView(mController.mExoSubtitleView);
                 mController.mSubtitleView.setVisibility(View.GONE);
                 mController.mExoSubtitleView.setVisibility(View.VISIBLE);
                 ((EXOmPlayer) mediaPlayer).setExternalSubtitle(path);
                 return;
             }
-            // 设置字幕 外挂字幕隐藏EXO PGS字幕
-            HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
             mController.mExoSubtitleView.setVisibility(View.GONE);
             mController.mSubtitleView.setVisibility(View.GONE);
             mController.mSubtitleView.setSubtitlePath(path);
@@ -1236,6 +1235,7 @@ public class PlayFragment extends BaseLazyFragment {
                                 mController.mSubtitleView.clearSubtitleCache();
                                 mController.mSubtitleView.isInternal = true;
                                 setSubtitle(zimuUrl);//设置字幕
+                                
                                 if (searchSubtitleDialog != null) {
                                     searchSubtitleDialog.dismiss();
                                 }
@@ -1266,6 +1266,7 @@ public class PlayFragment extends BaseLazyFragment {
                                 mController.mSubtitleView.clearSubtitleCache();
                                 mController.mSubtitleView.isInternal = true;
                                 setSubtitle(path);//设置字幕
+                           
                             }
                         })
                         .build()
@@ -1512,7 +1513,7 @@ public class PlayFragment extends BaseLazyFragment {
                         mController.mSubtitleView.destroy();
                         mController.mSubtitleView.clearSubtitleCache();
                         mController.mSubtitleView.onSubtitleChanged(null);
-                        mController.mSubtitleView.isInternal = false; // 外部视图处理
+                        mController.mSubtitleView.isInternal = true; // 外部视图处理
                         HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕
 
                         ((EXOmPlayer)mediaPlayer).selectExoTrackSubtitle(value, progressKey);
@@ -1793,7 +1794,6 @@ public class PlayFragment extends BaseLazyFragment {
 
         if (mVideoView.getMediaPlayer() instanceof EXOmPlayer) {
             // xuameng先注册mExoSubtitleView，再切可见性
-            mController.mSubtitleView.isInternal = false;  //xuameng EXO 的字幕一律由EXO自己的字幕视图显示，老控件不再接收
             ((EXOmPlayer) mVideoView.getMediaPlayer()).setSubtitleView(mController.mExoSubtitleView);
             // xuameng PGS 第一个 cue 到达、hasBitmapCues 由 false 变 true 时，立刻按正确基准重算字幕位移
             ((EXOmPlayer) mVideoView.getMediaPlayer()).setOnBitmapCueStateChangedListener(new Runnable() {
@@ -1843,8 +1843,7 @@ public class PlayFragment extends BaseLazyFragment {
                 setSubtitle(playSubtitle);//设置字幕
             } else {
                 if (mController.mSubtitleView.hasInternal) {//有则使用内置字幕
-                    // xuameng EXO 的内置字幕由EXO自己的字幕视图显示，老控件只在 IJK/系统播放器下接管
-                    mController.mSubtitleView.isInternal = !(mVideoView.getMediaPlayer() instanceof EXOmPlayer);
+                    mController.mSubtitleView.isInternal = true;
                     if (trackInfo != null && !trackInfo.getSubtitle().isEmpty()) {
                         List<TrackInfoBean> subtitleTrackList = trackInfo.getSubtitle();
                         int selectedIndex = trackInfo.getSubtitleSelected(true);
