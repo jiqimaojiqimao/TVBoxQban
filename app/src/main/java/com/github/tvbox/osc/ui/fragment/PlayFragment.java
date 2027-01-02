@@ -1144,9 +1144,9 @@ public class PlayFragment extends BaseLazyFragment {
             HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
             AbstractPlayer mediaPlayer = mVideoView == null ? null : mVideoView.getMediaPlayer();
             if (mediaPlayer instanceof EXOmPlayer) {
+                HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕      
                 // xuameng EXO外挂字幕：挂到播放条目上，交给EXO自己那套字幕链显示（软解下ASS/SSA走libass满血）
                 ((EXOmPlayer) mediaPlayer).setSubtitleView(mController.mExoSubtitleView);
-                HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕         
                 mController.mSubtitleView.setVisibility(View.GONE);
                 mController.mExoSubtitleView.setVisibility(View.VISIBLE);
                 ((EXOmPlayer) mediaPlayer).setExternalSubtitle(path);
@@ -1235,8 +1235,7 @@ public class PlayFragment extends BaseLazyFragment {
                                 mController.mSubtitleView.clearSubtitleCache();
                                 mController.mSubtitleView.isInternal = true;
                                 setSubtitle(zimuUrl);//设置字幕
-                                mController.mExoSubtitleView.setVisibility(View.GONE);  //xuameng 使用搜索字幕隐藏EXO PGS字幕
-                                HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕 
+                                
                                 if (searchSubtitleDialog != null) {
                                     searchSubtitleDialog.dismiss();
                                 }
@@ -1267,8 +1266,7 @@ public class PlayFragment extends BaseLazyFragment {
                                 mController.mSubtitleView.clearSubtitleCache();
                                 mController.mSubtitleView.isInternal = true;
                                 setSubtitle(path);//设置字幕
-                                mController.mExoSubtitleView.setVisibility(View.GONE);  //xuameng 使用本地字幕隐藏EXO PGS字幕
-                                HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
+                                
                             }
                         })
                         .build()
