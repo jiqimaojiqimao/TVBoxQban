@@ -1142,15 +1142,6 @@ public class PlayFragment extends BaseLazyFragment {
         if (path != null && path .length() > 0) {
             // 设置字幕 外挂字幕隐藏EXO PGS字幕
             HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
-            AbstractPlayer mediaPlayer = mVideoView == null ? null : mVideoView.getMediaPlayer();
-            if (mediaPlayer instanceof EXOmPlayer) {
-                // xuameng EXO外挂字幕：挂到播放条目上，交给EXO自己那套字幕链显示（软解下ASS/SSA走libass满血）
-                ((EXOmPlayer) mediaPlayer).setSubtitleView(mController.mExoSubtitleView);
-                mController.mSubtitleView.setVisibility(View.GONE);
-                mController.mExoSubtitleView.setVisibility(View.VISIBLE);
-                ((EXOmPlayer) mediaPlayer).setExternalSubtitle(path);
-                return;
-            }
             mController.mExoSubtitleView.setVisibility(View.GONE);
             mController.mSubtitleView.setVisibility(View.GONE);
             mController.mSubtitleView.setSubtitlePath(path);
@@ -1503,8 +1494,6 @@ public class PlayFragment extends BaseLazyFragment {
                     }
 
                     if (mediaPlayer instanceof EXOmPlayer) {
-                        // xuameng切回内置字幕前清掉外挂字幕，避免外挂与内置同时显示
-                        ((EXOmPlayer) mediaPlayer).clearExternalSubtitle();
                         // xuameng先注册mExoSubtitleView，再切可见性
                         ((EXOmPlayer) mediaPlayer).setSubtitleView(mController.mExoSubtitleView);
                         // xuameng使用 ExoPlayer 内置视图
