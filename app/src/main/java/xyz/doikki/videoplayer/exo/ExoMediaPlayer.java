@@ -27,6 +27,7 @@ import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.TrackGroup;
 import androidx.media3.common.TrackSelectionOverride;   //xuameng EXO外挂字幕主动选中
+import androidx.media3.common.TrackSelectionParameters;   //xuameng EXO外挂字幕：禁用其余字幕轨组，避免外挂与内置同时显示
 import androidx.media3.common.Tracks;
 import androidx.media3.common.VideoSize;
 import androidx.media3.exoplayer.DefaultLoadControl;
@@ -59,6 +60,7 @@ import android.util.Log; //xuameng音乐播放动画
 
 import java.io.File;   //xuameng EXO外挂字幕
 import java.util.List;   //xuameng用于显示字幕
+import java.util.Collections;   //xuameng EXO外挂字幕：禁用其余字幕轨组
 import java.util.Locale;   //xuameng播放详情
 import java.util.Map;
 import java.util.ArrayList; //xuameng 用于PGS 等位图字幕缩放
@@ -92,6 +94,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private boolean mPendingExternalSubtitleSelect = false;   //xuameng 外挂字幕重建后待主动选中
     private int mExternalSubtitleSelectRetry = 0;   //xuameng 外挂字幕主动选中已重试次数（轨道是异步加载的）
     private int mExternalSubtitleTextGroupBaseline = -1;   //xuameng “不含外挂轨”的文本轨组数基线（重建后外挂侧载轨就绪会让该组数增加）
+    private TrackGroup mExternalSubtitleTrackGroup;   //xuameng 外挂轨所在的轨道组，切回内置字幕时用它把外挂组禁掉
     private final Handler mExternalSubtitleHandler = new Handler(Looper.getMainLooper());   //xuameng 外挂字幕主动选中重试
     private final Runnable mExternalSubtitleSelectTask = new Runnable() {
         @Override
@@ -286,8 +289,20 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     public static String guessExternalSubtitleMime(String path) {
         if (TextUtils.isEmpty(path)) return null;
         String lower = path.toLowerCase();
+        int hash = lower.indexOf('#');   // xuameng 无扩展名的字幕接口地址是以 #文件名.ass 这种形式补上扩展名的
+        if (hash >= 0 && hash + 1 < lower.length()) {
+            int paramsInHash = lower.indexOf('?', hash);
+            String hashName = paramsInHash >= 0 ? lower.substring(hash + 1, paramsInHash) : lower.substring(hash + 1);
+            String byHash = mimeByExtension(hashName);
+            if (byHash != null) return byHash;   //xuameng # 后面这段才是真正的字幕文件名
+        }
         int query = lower.indexOf('?');   // xuameng 去掉URL参数再按扩展名判断
         if (query >= 0) lower = lower.substring(0, query);
+        return mimeByExtension(lower);
+    }
+
+    /** xuameng 按扩展名判字幕格式，返回 null 表示两套字幕链都不支持（如裸PGS/VobSub图形字幕） */
+    private static String mimeByExtension(String lower) {
         if (lower.endsWith(".ass") || lower.endsWith(".ssa")) return MimeTypes.TEXT_SSA;
         if (lower.endsWith(".srt")) return MimeTypes.APPLICATION_SUBRIP;
         if (lower.endsWith(".vtt") || lower.endsWith(".webvtt")) return MimeTypes.TEXT_VTT;
@@ -320,6 +335,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         if (mExternalSubtitleUri == null && mExternalSubtitleMime == null) return;
         mExternalSubtitleUri = null;
         mExternalSubtitleMime = null;
+        mExternalSubtitleTrackGroup = null;
         mExternalSubtitleTextGroupBaseline = -1;
         cancelExternalSubtitleSelect();
         mMediaSourceHelper.clearExternalSubtitle();
@@ -331,12 +347,18 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     public void keepExternalSubtitleButDeselect() {
         cancelExternalSubtitleSelect();
         if (mMediaPlayer != null) {
-            // xuameng 播放器参数里的选择覆盖只由外挂字幕这条链写入，这里整份清掉即可，
-            // 否则媒体源重建时这份参数会把外挂轨重新选回来
-            mMediaPlayer.setTrackSelectionParameters(
-                    mMediaPlayer.getTrackSelectionParameters().buildUpon()
-                            .clearOverrides()
-                            .build());
+            // xuameng 先清掉外挂字幕写进去的整份覆盖，再把外挂轨所在的那一组单独禁掉：
+            // 只清不禁止的话，外挂轨带着中文标记会被默认策略重新选回来，就又和内置字幕同时显示了
+            TrackSelectionParameters.Builder builder = mMediaPlayer.getTrackSelectionParameters().buildUpon()
+                    .clearOverrides();
+            if (mExternalSubtitleTrackGroup != null) {
+                try {
+                    // xuameng 空列表表示该轨组不选任何一条轨
+                    builder.setOverride(mExternalSubtitleTrackGroup, Collections.emptyList());
+                } catch (Throwable ignored) {
+                }
+            }
+            mMediaPlayer.setTrackSelectionParameters(builder.build());
         }
     }
 
@@ -431,13 +453,31 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             targetTrack = 0;
         }
         TrackGroup target = mappedInfo.getTrackGroups(targetRenderer).get(targetGroup);
+        mExternalSubtitleTrackGroup = target;   //xuameng 记下来，切回内置字幕时用它禁用外挂组
         // xuameng 写进播放器自己那份参数：它会被保存下来，媒体源重建或内部刷新后都不会丢；
         // 只写 TrackSelector 那份则只在当前这一轮生效，重建后就失效，这正是之前“挂上了却不出字”的原因
-        mMediaPlayer.setTrackSelectionParameters(
-                mMediaPlayer.getTrackSelectionParameters().buildUpon()
-                        .clearOverrides()
-                        .addOverride(new TrackSelectionOverride(target, targetTrack))
-                        .build());
+        TrackSelectionParameters.Builder builder = mMediaPlayer.getTrackSelectionParameters().buildUpon()
+                .clearOverrides()
+                .addOverride(new TrackSelectionOverride(target, targetTrack));
+        // xuameng 软解下文本渲染器有两个（FfmpegTextRenderer 管 ASS/PGS 等原生格式、NextTextRenderer 管其余文本），
+        // 同一个渲染器一次只选一条轨，但两个渲染器会各选一条，于是外挂轨与内嵌轨会同时显示。
+        // 这里把外挂轨之外的文本轨组整组禁掉，保证画面上同一时刻只有一条字幕；切回内置字幕时这批禁用会被清掉
+        for (int r = 0; r < mappedInfo.getRendererCount(); r++) {
+            if (mappedInfo.getRendererType(r) != C.TRACK_TYPE_TEXT) continue;
+            TrackGroupArray groups = mappedInfo.getTrackGroups(r);
+            if (groups == null) continue;
+            for (int g = 0; g < groups.length; g++) {
+                TrackGroup group = groups.get(g);
+                if (group == null || group == target) continue;
+                try {
+                    // xuameng 空列表表示该轨组不选任何一条轨
+                    builder.setOverride(group, Collections.emptyList());
+                } catch (Throwable ignored) {
+                    // xuameng 若该 Media3 版本不接受空列表，就退回老行为（可能两份字幕并存），但不崩
+                }
+            }
+        }
+        mMediaPlayer.setTrackSelectionParameters(builder.build());
         Log.i("EXOPLAYER", "external subtitle track selected, renderer=" + targetRenderer + " group=" + targetGroup + " track=" + targetTrack);
         return true;
     }
