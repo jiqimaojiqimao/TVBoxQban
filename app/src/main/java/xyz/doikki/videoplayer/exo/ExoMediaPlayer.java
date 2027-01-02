@@ -18,6 +18,7 @@ import androidx.media3.exoplayer.DecoderReuseEvaluation;   //xuameng播放详情
 import androidx.media3.exoplayer.DecoderCounters;   //xuameng播放详情：视频解码器计数(queued/rendered/skipped)
 import androidx.media3.exoplayer.video.VideoFrameMetadataListener;   //xuameng播放详情：逐帧渲染回调
 import androidx.media3.exoplayer.analytics.AnalyticsListener;   //xuameng播放详情
+import androidx.media3.common.C;   //xuameng EXO外挂字幕
 import androidx.media3.common.MimeTypes;   //xuameng EXO外挂字幕格式
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackParameters;
