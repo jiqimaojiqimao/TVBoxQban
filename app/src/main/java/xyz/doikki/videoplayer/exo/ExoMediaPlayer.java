@@ -353,8 +353,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                     .clearOverrides();
             if (mExternalSubtitleTrackGroup != null) {
                 try {
-                    // xuameng 空列表表示该轨组不选任何一条轨
-                    builder.setOverride(mExternalSubtitleTrackGroup, Collections.emptyList());
+                    // xuameng 空列表表示该轨组不选任何一条轨；
+                    // TrackSelectionParameters.Builder 只有 addOverride，没有 setOverride，故用 TrackSelectionOverride 包一层
+                    builder.addOverride(new TrackSelectionOverride(mExternalSubtitleTrackGroup, Collections.<Integer>emptyList()));
                 } catch (Throwable ignored) {
                 }
             }
@@ -470,8 +471,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
                 TrackGroup group = groups.get(g);
                 if (group == null || group == target) continue;
                 try {
-                    // xuameng 空列表表示该轨组不选任何一条轨
-                    builder.setOverride(group, Collections.emptyList());
+                    // xuameng 空列表表示该轨组不选任何一条轨；
+                    // TrackSelectionParameters.Builder 只有 addOverride，没有 setOverride，故用 TrackSelectionOverride 包一层
+                    builder.addOverride(new TrackSelectionOverride(group, Collections.<Integer>emptyList()));
                 } catch (Throwable ignored) {
                     // xuameng 若该 Media3 版本不接受空列表，就退回老行为（可能两份字幕并存），但不崩
                 }
