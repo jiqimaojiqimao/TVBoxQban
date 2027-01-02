@@ -1144,8 +1144,8 @@ public class PlayFragment extends BaseLazyFragment {
             HawkConfig.exoSubtitle = false;  //xuameng 判断当前是否播放EXO内置字幕
             AbstractPlayer mediaPlayer = mVideoView == null ? null : mVideoView.getMediaPlayer();
             if (mediaPlayer instanceof EXOmPlayer) {
-                HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕      
                 // xuameng EXO外挂字幕：挂到播放条目上，交给EXO自己那套字幕链显示（软解下ASS/SSA走libass满血）
+           HawkConfig.exoSubtitle = true;  //xuameng 判断当前是否播放EXO内置字幕         
                 ((EXOmPlayer) mediaPlayer).setSubtitleView(mController.mExoSubtitleView);
                 mController.mSubtitleView.setVisibility(View.GONE);
                 mController.mExoSubtitleView.setVisibility(View.VISIBLE);
@@ -1266,7 +1266,7 @@ public class PlayFragment extends BaseLazyFragment {
                                 mController.mSubtitleView.clearSubtitleCache();
                                 mController.mSubtitleView.isInternal = true;
                                 setSubtitle(path);//设置字幕
-                                
+                           
                             }
                         })
                         .build()
@@ -1502,8 +1502,9 @@ public class PlayFragment extends BaseLazyFragment {
                     }
 
                     if (mediaPlayer instanceof EXOmPlayer) {
-                        // xuameng切回内置字幕前清掉外挂字幕，避免外挂与内置同时显示
-                        ((EXOmPlayer) mediaPlayer).clearExternalSubtitle();
+                        // xuameng切回内置字幕：外挂字幕配置继续留着，外挂那条会一直在内置字幕列表里方便随时切回，
+                        // 这里只取消它的自动选中，避免刚切到内置又被重新选回外挂
+                        ((EXOmPlayer) mediaPlayer).keepExternalSubtitleButDeselect();
                         // xuameng先注册mExoSubtitleView，再切可见性
                         ((EXOmPlayer) mediaPlayer).setSubtitleView(mController.mExoSubtitleView);
                         // xuameng使用 ExoPlayer 内置视图
