@@ -4,6 +4,8 @@ import android.content.Context;
 import android.content.res.AssetFileDescriptor;
 import android.net.TrafficStats;
 import android.net.Uri;   //xuameng EXO外挂字幕
+import android.os.Handler;   //xuameng EXO外挂字幕主动选中重试
+import android.os.Looper;   //xuameng EXO外挂字幕主动选中重试
 import android.os.SystemClock;   //xuameng播放详情：实测帧率采样
 import android.text.TextUtils;   //xuameng EXO外挂字幕
 import android.util.Log;
@@ -24,6 +26,7 @@ import androidx.media3.common.PlaybackException;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.TrackGroup;
+import androidx.media3.common.TrackSelectionOverride;   //xuameng EXO外挂字幕主动选中
 import androidx.media3.common.Tracks;
 import androidx.media3.common.VideoSize;
 import androidx.media3.exoplayer.DefaultLoadControl;
@@ -87,6 +90,23 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private Uri mExternalSubtitleUri;   //xuameng EXO外挂字幕
     private String mExternalSubtitleMime;   //xuameng EXO外挂字幕格式
     private boolean mPendingExternalSubtitleSelect = false;   //xuameng 外挂字幕重建后待主动选中
+    private int mExternalSubtitleSelectRetry = 0;   //xuameng 外挂字幕主动选中已重试次数（轨道是异步加载的）
+    private final Handler mExternalSubtitleHandler = new Handler(Looper.getMainLooper());   //xuameng 外挂字幕主动选中重试
+    private final Runnable mExternalSubtitleSelectTask = new Runnable() {
+        @Override
+        public void run() {
+            if (!mPendingExternalSubtitleSelect) return;
+            if (selectExternalSubtitleTrack()) {
+                mPendingExternalSubtitleSelect = false;
+                mExternalSubtitleSelectRetry = 0;
+                return;
+            }
+            if (mExternalSubtitleSelectRetry < MAX_EXTERNAL_SUBTITLE_SELECT_RETRY) {
+                mExternalSubtitleSelectRetry++;
+                mExternalSubtitleHandler.postDelayed(this, EXTERNAL_SUBTITLE_SELECT_RETRY_DELAY_MS);
+            }
+        }
+    };
 	private SubtitleView mExoSubtitleView; // 用于显示ExoPlayer内置字幕
 	private boolean mSubtitleColorOverride = false; //xuameng EXO内置字幕是否按用户选色覆盖(SSA/ASS文本、PGS位图)
 	private int mSubtitleColor = Color.WHITE;       //xuameng 覆盖使用的颜色
@@ -96,6 +116,8 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
     private Map<String, String> mLastHeaders;  //xuameng 上次头部
     private int mRetryCount = 0; // xuameng当前重试次数
     private static final int MAX_RETRY_COUNT = 3; // xuameng最大重试次数
+    private static final int MAX_EXTERNAL_SUBTITLE_SELECT_RETRY = 4;   //xuameng EXO外挂字幕主动选中最多重试4次
+    private static final long EXTERNAL_SUBTITLE_SELECT_RETRY_DELAY_MS = 300;   //xuameng EXO外挂字幕主动选中重试间隔
 
     public ExoMediaPlayer(Context context) {
         mAppContext = context.getApplicationContext();
@@ -243,7 +265,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             // xuameng 换集/换源：上一集选的外挂字幕跟着走没有意义，这里清掉（同地址重试则保留）
             mExternalSubtitleUri = null;
             mExternalSubtitleMime = null;
-            mPendingExternalSubtitleSelect = false;
+            cancelExternalSubtitleSelect();
             mMediaSourceHelper.clearExternalSubtitle();
         }
         mLastUri = path;   //xuameng 记录上次播放地址
@@ -287,6 +309,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         mMediaSourceHelper.setExternalSubtitle(uri, mime);
         mPendingExternalSubtitleSelect = true;   //xuameng 重建完成后把这条新轨主动选中
         rebuildMediaSource("setExternalSubtitle");
+        scheduleExternalSubtitleSelect();   //xuameng 轨道异步加载，重建后要延时补选，否则“挂上了却不出字”
     }
 
     /** xuameng 清除外挂字幕（切回内置字幕时用），没有外挂字幕时不做无谓重建 */
@@ -294,7 +317,7 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         if (mExternalSubtitleUri == null && mExternalSubtitleMime == null) return;
         mExternalSubtitleUri = null;
         mExternalSubtitleMime = null;
-        mPendingExternalSubtitleSelect = false;
+        cancelExternalSubtitleSelect();
         mMediaSourceHelper.clearExternalSubtitle();
         rebuildMediaSource("clearExternalSubtitle");
     }
@@ -318,6 +341,9 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         if (mappedInfo == null) return false;
         int targetRenderer = C.INDEX_UNSET;
         int targetGroup = C.INDEX_UNSET;
+        int targetTrack = 0;
+        int fallbackRenderer = C.INDEX_UNSET;
+        int fallbackGroup = C.INDEX_UNSET;
         for (int r = 0; r < mappedInfo.getRendererCount(); r++) {
             if (mappedInfo.getRendererType(r) != C.TRACK_TYPE_TEXT) continue;
             TrackGroupArray groups = mappedInfo.getTrackGroups(r);
@@ -325,26 +351,57 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
             for (int g = 0; g < groups.length; g++) {
                 TrackGroup group = groups.get(g);
                 if (group == null || group.length <= 0) continue;
-                Format format = group.getFormat(0);
-                if (format == null) continue;
-                // xuameng 标识优先；再兜底比对格式串，两套链(软解 sidecar / 硬解 Media3 sidecar)都能命中
-                boolean matched = ExoMediaSourceHelper.EXTERNAL_SUBTITLE_ID.equals(format.id)
-                        || mExternalSubtitleMime.equals(format.codecs)
-                        || mExternalSubtitleMime.equals(format.sampleMimeType);
-                if (matched) {
-                    targetRenderer = r;
-                    targetGroup = g;
+                // xuameng 合并播放源时外挂侧载轨追加在末尾，先记住最后一个文本组留着兜底
+                fallbackRenderer = r;
+                fallbackGroup = g;
+                for (int t = 0; t < group.length; t++) {
+                    Format format = group.getFormat(t);
+                    if (format == null) continue;
+                    // xuameng 标识优先；再比对 mime，两套链(软解 sidecar / 硬解 Media3 sidecar)都能命中
+                    if (ExoMediaSourceHelper.EXTERNAL_SUBTITLE_ID.equals(format.id)
+                            || mExternalSubtitleMime.equals(format.codecs)
+                            || mExternalSubtitleMime.equals(format.sampleMimeType)) {
+                        targetRenderer = r;
+                        targetGroup = g;
+                        targetTrack = t;
+                        break;
+                    }
                 }
+                if (targetRenderer != C.INDEX_UNSET) break;
             }
+            if (targetRenderer != C.INDEX_UNSET) break;
         }
-        if (targetRenderer == C.INDEX_UNSET) return false;
-        DefaultTrackSelector.Parameters.Builder builder = mTrackSelector.buildUponParameters()
-                .setRendererDisabled(targetRenderer, false)
-                .setSelectionOverride(targetRenderer, mappedInfo.getTrackGroups(targetRenderer),
-                        new DefaultTrackSelector.SelectionOverride(targetGroup, 0));
-        mTrackSelector.setParameters(builder.build());
-        Log.i("EXOPLAYER", "external subtitle track selected, renderer=" + targetRenderer + " group=" + targetGroup);
+        if (targetRenderer == C.INDEX_UNSET) {
+            // xuameng 一条都没比对上时用最后一个文本组兜底（外挂侧载轨合并后位于末尾）
+            if (fallbackRenderer == C.INDEX_UNSET) return false;
+            targetRenderer = fallbackRenderer;
+            targetGroup = fallbackGroup;
+            targetTrack = 0;
+        }
+        TrackGroup target = mappedInfo.getTrackGroups(targetRenderer).get(targetGroup);
+        // xuameng 写进播放器自己那份参数：它会被保存下来，媒体源重建或内部刷新后都不会丢；
+        // 只写 TrackSelector 那份则只在当前这一轮生效，重建后就失效，这正是之前“挂上了却不出字”的原因
+        mMediaPlayer.setTrackSelectionParameters(
+                mMediaPlayer.getTrackSelectionParameters().buildUpon()
+                        .clearOverrides()
+                        .addOverride(new TrackSelectionOverride(target, targetTrack))
+                        .build());
+        Log.i("EXOPLAYER", "external subtitle track selected, renderer=" + targetRenderer + " group=" + targetGroup + " track=" + targetTrack);
         return true;
+    }
+
+    /** xuameng 重建后安排主动选中：轨道异步加载，立即尝试通常还看不到，延时补选直到选中或超出次数 */
+    private void scheduleExternalSubtitleSelect() {
+        mExternalSubtitleSelectRetry = 0;
+        mExternalSubtitleHandler.removeCallbacks(mExternalSubtitleSelectTask);
+        mExternalSubtitleHandler.postDelayed(mExternalSubtitleSelectTask, EXTERNAL_SUBTITLE_SELECT_RETRY_DELAY_MS);
+    }
+
+    /** xuameng 取消主动选中（清除外挂字幕、换集换源时调用） */
+    private void cancelExternalSubtitleSelect() {
+        mPendingExternalSubtitleSelect = false;
+        mExternalSubtitleSelectRetry = 0;
+        mExternalSubtitleHandler.removeCallbacks(mExternalSubtitleSelectTask);
     }
 
     @Override
@@ -554,12 +611,20 @@ public class ExoMediaPlayer extends AbstractPlayer implements Player.Listener {
         // xuameng 外挂字幕重建后主动选中新轨，避免“挂上了却不出字、要再手动选一次”
         if (mPendingExternalSubtitleSelect && selectExternalSubtitleTrack()) {
             mPendingExternalSubtitleSelect = false;
+            mExternalSubtitleSelectRetry = 0;
+            mExternalSubtitleHandler.removeCallbacks(mExternalSubtitleSelectTask);
         }
     }
 
     @Override
     public void onPlaybackStateChanged(int playbackState) {
         if (mPlayerEventListener == null) return;
+        // xuameng 外挂字幕轨可能晚于就绪状态才加载完，就绪时再补一次主动选中
+        if (mPendingExternalSubtitleSelect && playbackState == Player.STATE_READY && selectExternalSubtitleTrack()) {
+            mPendingExternalSubtitleSelect = false;
+            mExternalSubtitleSelectRetry = 0;
+            mExternalSubtitleHandler.removeCallbacks(mExternalSubtitleSelectTask);
+        }
         if (mIsPreparing) {
             if (playbackState == Player.STATE_READY) {
                 mPlayerEventListener.onPrepared();

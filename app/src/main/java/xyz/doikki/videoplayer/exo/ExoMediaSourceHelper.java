@@ -3,8 +3,10 @@ package xyz.doikki.videoplayer.exo;
 import android.content.Context;
 import android.net.Uri;
 import android.text.TextUtils;
+import android.util.Log;   //xuameng EXO外挂字幕编码归一
 
 import androidx.media3.common.C;
+import androidx.media3.common.Format;   //xuameng EXO外挂字幕编码归一
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
@@ -23,15 +25,26 @@ import androidx.media3.exoplayer.rtsp.RtspMediaSource;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.source.MediaSource;
 import androidx.media3.exoplayer.source.ProgressiveMediaSource;
+import java.util.function.Consumer;   //xuameng EXO外挂字幕编码归一
 import androidx.media3.extractor.DefaultExtractorsFactory;
 import androidx.media3.extractor.ExtractorsFactory;
+import androidx.media3.extractor.text.CuesWithTiming;   //xuameng EXO外挂字幕编码归一
+import androidx.media3.extractor.text.DefaultSubtitleParserFactory;   //xuameng EXO外挂字幕编码归一
+import androidx.media3.extractor.text.SubtitleParser;   //xuameng EXO外挂字幕编码归一
 import androidx.media3.extractor.ts.DefaultTsPayloadReaderFactory;
 import androidx.media3.extractor.ts.TsExtractor;
+import kotlin.jvm.functions.Function1;   //xuameng EXO外挂字幕编码归一(ASS脚本转换钩子)
 
 import com.github.tvbox.osc.util.FileUtils;
 
 import java.io.File;
 import java.lang.reflect.Field;
+import java.nio.ByteBuffer;   //xuameng EXO外挂字幕编码归一
+import java.nio.charset.CharacterCodingException;   //xuameng EXO外挂字幕编码归一
+import java.nio.charset.Charset;   //xuameng EXO外挂字幕编码归一
+import java.nio.charset.CodingErrorAction;   //xuameng EXO外挂字幕编码归一
+import java.nio.charset.StandardCharsets;   //xuameng EXO外挂字幕编码归一
+import java.util.Arrays;   //xuameng EXO外挂字幕编码归一
 import java.util.Collections;
 import java.util.Map;
 
@@ -144,8 +157,17 @@ public final class ExoMediaSourceHelper {
             // 自定义 HLS/DASH 子工厂无法注入；HLS 切片快速重试策略仍可由 setLoadErrorHandlingPolicy 传下去。
             DefaultMediaSourceFactory nextlibFactory = new DefaultMediaSourceFactory(factory, nextlibExtractors)
                     .setLoadErrorHandlingPolicy(new HlsErrorHandlingPolicy());
+            // xuameng 外挂文本字幕编码归一：GBK/GB18030 等非 UTF-8 的 SRT/VTT 在交给 Media3 解析器之前先转成 UTF-8；
+            // 外挂 ASS/SSA 由 libass 直接读原始脚本，用脚本转换钩子在读之前转码；位图(PGS/VobSub)不做文本转换。
+            SubtitleParser.Factory charsetParserFactory = new CharsetAwareSubtitleParserFactory(new DefaultSubtitleParserFactory());
+            Function1<byte[], byte[]> assTransform = new Function1<byte[], byte[]>() {
+                @Override
+                public byte[] invoke(byte[] bytes) {
+                    return toUtf8(bytes, 0, bytes.length);
+                }
+            };
             // xuameng 外挂字幕共享视频的请求头与缓存，必须传同一个数据源工厂
-            MediaSource.Factory wrappedFactory = FfmpegSubtitleSourceKt.withFfmpegSubtitles(nextlibFactory, factory);
+            MediaSource.Factory wrappedFactory = FfmpegSubtitleSourceKt.withFfmpegSubtitles(nextlibFactory, factory, charsetParserFactory, assTransform);
             boolean forceHls = errorCode == 3001 || errorCode == 3002 || errorCode == 3003 || errorCode == 3004 || errorCode == 2000
                     || errorCode == PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED;
             return wrappedFactory.createMediaSource(buildMediaItem(contentUri, forceHls));
@@ -217,6 +239,7 @@ public final class ExoMediaSourceHelper {
                     new MediaItem.SubtitleConfiguration.Builder(mExternalSubtitleUri)
                             .setMimeType(mExternalSubtitleMime)
                             .setId(EXTERNAL_SUBTITLE_ID)
+                            .setLanguage("zh")   //xuameng 标注中文，让默认选择策略优先挑中这条外挂轨
                             .setSelectionFlags(C.SELECTION_FLAG_DEFAULT)
                             .build()));
         }
@@ -304,6 +327,103 @@ public final class ExoMediaSourceHelper {
 
     public void setCache(Cache cache) {
         this.mCache = cache;
+    }
+
+    // ===== xuameng 外挂字幕编码归一：EXO 原生字幕链只按 UTF-8 解码，GBK/GB18030 字幕后必然乱码 =====
+
+    /** xuameng 打包默认解析器：文本类外挂字幕在解析前统一转成 UTF-8，图形字幕(PGS/VobSub/DVB)原样交给各自的解析器 */
+    private static final class CharsetAwareSubtitleParserFactory implements SubtitleParser.Factory {
+        private final SubtitleParser.Factory delegate;
+
+        CharsetAwareSubtitleParserFactory(SubtitleParser.Factory delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public boolean supportsFormat(Format format) {
+            return delegate.supportsFormat(format);
+        }
+
+        @Override
+        public int getCueReplacementBehavior(Format format) {
+            return delegate.getCueReplacementBehavior(format);
+        }
+
+        @Override
+        public SubtitleParser create(Format format) {
+            SubtitleParser parser = delegate.create(format);
+            if (isTextSubtitleFormat(format)) {
+                return new CharsetAwareSubtitleParser(parser);
+            }
+            return parser;   //xuameng 图形字幕是位图数据，做文本转码会把内容破坏掉
+        }
+    }
+
+    /** xuameng 单个文本字幕解析器包装：先按编码探测转成 UTF-8，再交回原来那个解析器 */
+    private static final class CharsetAwareSubtitleParser implements SubtitleParser {
+        private final SubtitleParser delegate;
+
+        CharsetAwareSubtitleParser(SubtitleParser delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public void parse(byte[] data, int offset, int length, SubtitleParser.OutputOptions outputOptions, Consumer<CuesWithTiming> output) {
+            byte[] converted = toUtf8(data, offset, length);
+            delegate.parse(converted, 0, converted.length, outputOptions, output);
+        }
+
+        @Override
+        public int getCueReplacementBehavior() {
+            return delegate.getCueReplacementBehavior();
+        }
+
+        @Override
+        public void reset() {
+            delegate.reset();
+        }
+    }
+
+    /** xuameng 只对文本字幕做编码转换：外挂文本字幕是整份读入后一次性解析的，图形字幕不能碰 */
+    private static boolean isTextSubtitleFormat(Format format) {
+        if (format == null) return false;
+        String mime = format.sampleMimeType;
+        if (TextUtils.isEmpty(mime)) return false;
+        return MimeTypes.APPLICATION_SUBRIP.equals(mime)
+                || MimeTypes.TEXT_VTT.equals(mime)
+                || MimeTypes.APPLICATION_TTML.equals(mime)
+                || MimeTypes.TEXT_SSA.equals(mime);
+    }
+
+    /** xuameng 编码探测：BOM 优先，其次严格校验 UTF-8，最后按 GB18030 回退，统一输出 UTF-8 字节 */
+    static byte[] toUtf8(byte[] data, int offset, int length) {
+        if (data == null || data.length == 0 || length <= 0) return data;
+        byte[] raw = (offset == 0 && length == data.length) ? data : Arrays.copyOfRange(data, offset, offset + length);
+        try {
+            if (raw.length >= 2 && ((raw[0] == (byte) 0xFF && raw[1] == (byte) 0xFE) || (raw[0] == (byte) 0xFE && raw[1] == (byte) 0xFF))) {
+                //xuameng UTF-16 带 BOM
+                return new String(raw, raw[0] == (byte) 0xFF ? StandardCharsets.UTF_16LE : StandardCharsets.UTF_16BE)
+                        .getBytes(StandardCharsets.UTF_8);
+            }
+            if (isUtf8(raw)) return raw;   //xuameng 已经是 UTF-8（含纯 ASCII）就不用动
+            return new String(raw, Charset.forName("GB18030")).getBytes(StandardCharsets.UTF_8);
+        } catch (Throwable t) {
+            Log.w("EXOPLAYER", "subtitle charset convert failed: " + t);
+            return raw;
+        }
+    }
+
+    /** xuameng 严格校验是否合法 UTF-8：GBK/GB18030 的中文双字节绝大多数过不了这一关，能据此区分两种编码 */
+    private static boolean isUtf8(byte[] data) {
+        try {
+            Charset.forName("UTF-8").newDecoder()
+                    .onMalformedInput(CodingErrorAction.REPORT)
+                    .onUnmappableCharacter(CodingErrorAction.REPORT)
+                    .decode(ByteBuffer.wrap(data));
+            return true;
+        } catch (CharacterCodingException e) {
+            return false;
+        }
     }
 
 }
